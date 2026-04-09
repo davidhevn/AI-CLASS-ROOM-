@@ -1,13 +1,14 @@
 # ================================================
-# Keep-Alive: Chống Supabase auto-pause
-# Chạy mỗi 3 ngày tự động
+# Keep-Alive: Chống Supabase auto-pause & Render sleep
+# Render free tier sleep sau 15 phút không dùng
+# → Ping mỗi 10 phút để giữ backend luôn awake
 # ================================================
 name: Keep Alive
 
 on:
   schedule:
-    # Chạy lúc 8:00 AM UTC mỗi 3 ngày
-    - cron: '0 8 */3 * *'
+    # Chạy mỗi 10 phút để prevent Render sleep
+    - cron: '*/10 * * * *'
   workflow_dispatch: # Cho phép chạy thủ công
 
 jobs:
@@ -16,10 +17,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Ping Backend (Koyeb)
+      - name: Ping Backend (Render)
         run: |
-          echo "Pinging backend..."
-          curl -sf "${{ secrets.NEXT_PUBLIC_API_URL }}/health" || echo "Backend ping failed"
+          echo "Pinging Render backend..."
+          curl -sf "${{ secrets.NEXT_PUBLIC_API_URL }}/health" || echo "Backend not ready yet (may be first deploy)"
 
       - name: Ping Supabase
         run: |
@@ -28,8 +29,8 @@ jobs:
 
       - name: Ping Frontend (Vercel)
         run: |
-          echo "Pinging frontend..."
-          curl -sf "${{ secrets.FRONTEND_URL }}" || echo "Frontend ping failed"
+          echo "Pinging Vercel frontend..."
+          curl -sf "https://ai-class-room-lac.vercel.app" || echo "Frontend ping failed"
 
       - name: Log result
         run: echo "✅ Keep-alive ping completed at $(date)"

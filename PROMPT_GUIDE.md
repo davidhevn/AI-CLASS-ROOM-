@@ -56,7 +56,7 @@ Frontend (Next.js + Supabase Auth) + Backend middleware bảo vệ route.
 **Prompt 4.5:**
 ```
 Đọc file ROADMAP.md rồi làm Phase 4.5:
-Hướng dẫn deploy frontend lên Vercel, backend lên Koyeb.
+Hướng dẫn deploy frontend lên Vercel, backend lên Render.
 Setup cron-job.org keep-alive và UptimeRobot.
 Tạo file GitHub Actions CI/CD.
 ```

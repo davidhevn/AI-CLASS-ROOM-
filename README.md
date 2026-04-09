@@ -4,7 +4,7 @@
 > **100% FREE Infrastructure** – Dự án NCKH cấp sinh viên, Trường ĐH CNTT&TT Thái Nguyên (ICTU) 2026.
 
 [![Deploy Frontend](https://img.shields.io/badge/Frontend-Vercel-000?logo=vercel)](https://vercel.com)
-[![Deploy Backend](https://img.shields.io/badge/Backend-Koyeb-121212?logo=koyeb)](https://koyeb.com)
+[![Deploy Backend](https://img.shields.io/badge/Backend-Render-46E3B7?logo=render)](https://render.com)
 [![Database](https://img.shields.io/badge/Database-Supabase-3ECF8E?logo=supabase)](https://supabase.com)
 [![AI](https://img.shields.io/badge/AI-Gemini_2.0-4285F4?logo=google)](https://ai.google.dev)
 
@@ -27,7 +27,7 @@
 | Layer | Technology | Hosting |
 |-------|-----------|---------|
 | Frontend | Next.js 14+ (App Router) | Vercel (Free) |
-| Backend | FastAPI (Python 3.12) | Koyeb (Free) |
+| Backend | FastAPI (Python 3.12) | Render (Free) |
 | Database | PostgreSQL + pgvector | Supabase (Free) |
 | Auth | Supabase Auth | Supabase (Free) |
 | AI/LLM | Gemini 2.0 Flash + Groq | Google AI + Groq (Free) |
@@ -48,7 +48,7 @@ ai-classroom/
 │   ├── lib/                # Utilities & API client
 │   └── stores/             # Zustand state management
 │
-├── backend/                # FastAPI (Koyeb)
+├── backend/                # FastAPI (Render)
 │   ├── app/
 │   │   ├── routers/        # API endpoints
 │   │   ├── services/       # Business logic

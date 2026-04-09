@@ -38,7 +38,7 @@ NỘI DUNG 3 (Thuyết minh): T09–T12  →  Phase 10 → 12
 | Thành phần | Công nghệ | Platform | Chi phí |
 |---|---|---|---|
 | Frontend | Next.js 14+ | Vercel (Free) | $0 |
-| Backend | FastAPI / Python | Koyeb (Free, no sleep) | $0 |
+| Backend | FastAPI / Python | Render (Free, keep-alive via cron) | $0 |
 | Database | PostgreSQL | Supabase (Free 500MB) | $0 |
 | Auth | OAuth / Magic Link | Supabase Auth | $0 |
 | Storage | File / Video | Supabase Storage (1GB) + Cloudflare R2 (10GB) | $0 |
@@ -297,7 +297,7 @@ CREATE INDEX idx_video_jobs_status ON video_jobs(status);
                      │ REST API
                      ▼
 ┌─────────────────────────────────────────────────────┐
-│                  KOYEB (Backend)                     │
+│                  RENDER (Backend)                    │
 │                  FastAPI + Python                    │
 │   ┌──────────┬──────────┬──────────┬──────────┐     │
 │   │Auth      │LLM       │Video    │Quiz      │     │
@@ -350,10 +350,10 @@ CREATE INDEX idx_video_jobs_status ON video_jobs(status);
   - [ ] Middleware bảo vệ route (auth guard)
 - [ ] Deploy lần đầu
   - [ ] Frontend → Vercel (connect GitHub repo)
-  - [ ] Backend → Koyeb (connect GitHub repo)
+  - [ ] Backend → Render (connect GitHub repo)
   - [ ] Verify: Auth flow hoạt động end-to-end
 - [ ] Setup dịch vụ phụ trợ
-  - [ ] cron-job.org: ping Supabase + Koyeb mỗi 3 ngày
+  - [ ] GitHub Actions keep-alive: ping Supabase + Render mỗi 10 phút
   - [ ] UptimeRobot: monitor cả 3 endpoints
   - [ ] GitHub Actions: auto deploy on push
 
@@ -392,7 +392,7 @@ ai-classroom/
 │   ├── stores/                   # Zustand stores
 │   └── package.json
 │
-├── backend/                     # FastAPI (deploy Koyeb)
+├── backend/                     # FastAPI (deploy Render)
 │   ├── app/
 │   │   ├── main.py              # FastAPI app entry
 │   │   ├── config.py            # Environment variables
@@ -417,7 +417,7 @@ ai-classroom/
 │   │       ├── supabase_client.py
 │   │       └── prompts.py           # LLM prompt templates
 │   ├── requirements.txt
-│   ├── Procfile                     # Koyeb deployment
+│   ├── render.yaml                  # Render deployment config
 │   └── Dockerfile
 │
 ├── database/
@@ -827,7 +827,7 @@ POST   /api/lectures/{id}/watch-progress → Cập nhật tiến độ xem
   - [ ] Upload demo video lên YouTube/Drive
 
 ### Sản phẩm cuối cùng:
-- [ ] Hệ thống AI Class Room demo hoạt động (URL trên Vercel + Koyeb)
+- [ ] Hệ thống AI Class Room demo hoạt động (URL trên Vercel + Render)
 - [ ] Source code trên GitHub (public/private)
 - [ ] Báo cáo tổng kết đề tài KHCN cấp sinh viên
 - [ ] User Manual
