@@ -3,6 +3,15 @@ import { createClient } from "@/lib/supabase/server";
 import { getLectures } from "@/app/actions/lectures";
 import Link from "next/link";
 
+interface Lecture {
+  id: string;
+  title: string;
+  description?: string;
+  embedding_status?: string;
+  created_at: string;
+  profiles?: { full_name?: string } | null;
+}
+
 export default async function LecturesPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -65,7 +74,7 @@ export default async function LecturesPage() {
         ) : (
           /* Lecture grid */
           <div className="lec-grid">
-            {lectures.map((lec: Record<string, string>) => (
+            {lectures.map((lec: Lecture) => (
               <Link
                 key={lec.id}
                 href={`/dashboard/lectures/${lec.id}`}
