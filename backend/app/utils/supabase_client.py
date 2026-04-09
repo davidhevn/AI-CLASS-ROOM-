@@ -3,7 +3,8 @@ Supabase Client - Singleton pattern for database connections.
 Provides both anon (user-context) and service (admin) clients.
 """
 
-from supabase import create_client, Client
+from supabase import Client, create_client
+
 from app.config import get_settings
 
 _supabase_client: Client | None = None

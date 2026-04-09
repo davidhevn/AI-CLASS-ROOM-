@@ -3,8 +3,9 @@ Health Check Router
 Used by CI/CD, keep-alive cron, and monitoring services.
 """
 
-from fastapi import APIRouter
 from datetime import datetime, timezone
+
+from fastapi import APIRouter
 
 router = APIRouter()
 
