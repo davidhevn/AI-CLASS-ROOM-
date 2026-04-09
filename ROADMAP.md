@@ -21,7 +21,7 @@ NỘI DUNG 3 (Thuyết minh): T09–T12  →  Phase 10 → 12
 | 1 | Nghiên cứu tổng quan & Khảo sát | T01/2026 | ✅ Hoàn thành |
 | 2 | Phân tích yêu cầu (SRS) | T02/2026 | ✅ Hoàn thành |
 | 3 | Thiết kế Database & Kiến trúc hệ thống | T03/2026 (nửa đầu) | ✅ Hoàn thành |
-| 4 | Setup hạ tầng & Auth Module | T03/2026 (nửa sau) | 🔵 Đang làm |
+| 4 | Setup hạ tầng & Auth Module | T03/2026 (nửa sau) | 🔵 Đang làm (4.1-4.3 ✅) |
 | 5 | Dashboard & Upload Module | T04/2026 | ⏳ Tiếp theo |
 | 6 | LLM – Sinh câu hỏi tự động (Bloom) | T05/2026 | ⏳ |
 | 7 | RAG Chatbot – Hỏi-đáp ngữ cảnh | T06/2026 | ⏳ |
