@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "AI Class Room API"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = False
-    ALLOWED_ORIGINS: str = "http://localhost:3000"
+    ALLOWED_ORIGINS: str = "http://localhost:3000,https://ai-class-room-lac.vercel.app"
 
     # --- Supabase ---
     SUPABASE_URL: str = ""
