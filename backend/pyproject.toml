@@ -1,0 +1,20 @@
+# Ruff linter configuration for AI Class Room backend
+# https://docs.astral.sh/ruff/configuration/
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# Enable: E (pycodestyle), F (pyflakes), I (isort)
+select = ["E", "F", "I"]
+
+# Ignore:
+# F401 - unused imports (common in skeleton/TODO code)
+# E501 - line too long (handled by formatter)
+ignore = ["E501"]
+
+# Allow TODO comments in stub code
+[tool.ruff.lint.per-file-ignores]
+"app/routers/*.py" = ["F401"]   # Skeleton routers may have unused imports
+"tests/*.py" = ["F401", "F811"] # Tests often re-import for clarity

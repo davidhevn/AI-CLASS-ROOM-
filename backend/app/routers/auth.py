@@ -3,7 +3,7 @@ Auth Router - User authentication endpoints.
 Delegates to Supabase Auth (signup, login, profile management).
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
 router = APIRouter()
 
