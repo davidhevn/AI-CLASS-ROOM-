@@ -175,3 +175,25 @@ class ApiResponse(BaseModel):
     success: bool = True
     message: str = ""
     data: Optional[dict] = None
+
+
+# ========================
+# Lecture Schemas (Phase 5)
+# ========================
+
+class LectureCreate(BaseModel):
+    title: str
+    description: Optional[str] = ""
+
+
+class LectureResponse(BaseModel):
+    id: str
+    teacher_id: str
+    title: str
+    description: Optional[str] = None
+    pdf_url: Optional[str] = None
+    transcript: Optional[str] = None
+    embedding_status: str = "pending"
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+

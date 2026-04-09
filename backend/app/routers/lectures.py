@@ -1,64 +1,335 @@
 """
-Lectures Router - CRUD operations for lectures/courses.
-Handles document upload, text extraction, and embedding generation.
+Lectures Router - Full CRUD + Document Upload + Embedding pipeline.
+Phase 5 implementation.
 """
 
-from fastapi import APIRouter
+import logging
+from typing import Optional
+from fastapi import APIRouter, Depends, File, HTTPException, Header, UploadFile, BackgroundTasks
 
+from app.models.schemas import (
+    ApiResponse,
+    LectureCreate,
+    LectureResponse,
+)
+from app.services.document_service import extract_text, validate_upload
+from app.services.embedding_service import embed_and_store
+from app.utils.supabase_client import get_supabase, get_supabase_admin
+
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.post("/")
-async def create_lecture():
-    """Create a new lecture."""
-    # TODO: Phase 5.1
-    return {"message": "Create lecture - Coming in Phase 5"}
+# ──────────────────────────────
+# Auth helper
+# ──────────────────────────────
+
+def get_token(authorization: Optional[str] = Header(None)) -> str:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Token không hợp lệ")
+    return authorization.replace("Bearer ", "")
 
 
-@router.get("/")
-async def list_lectures():
-    """List all lectures (filtered by user role)."""
-    # TODO: Phase 5.1
-    return {"message": "List lectures - Coming in Phase 5"}
+def get_user_from_token(token: str, supabase_admin):
+    """Verify JWT and return user dict."""
+    try:
+        resp = supabase_admin.auth.get_user(token)
+        if not resp.user:
+            raise HTTPException(status_code=401, detail="Không xác thực được người dùng")
+        return resp.user
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=str(e))
 
 
-@router.get("/{lecture_id}")
-async def get_lecture(lecture_id: str):
-    """Get lecture details."""
-    # TODO: Phase 5.1
-    return {"message": f"Get lecture {lecture_id} - Coming in Phase 5"}
+def get_profile(user_id: str, supabase_admin) -> dict:
+    """Get user profile from DB."""
+    result = supabase_admin.table("profiles").select("*").eq("id", user_id).single().execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Profile không tồn tại")
+    return result.data
 
 
-@router.put("/{lecture_id}")
-async def update_lecture(lecture_id: str):
-    """Update lecture details."""
-    # TODO: Phase 5.1
-    return {"message": f"Update lecture {lecture_id} - Coming in Phase 5"}
+def require_teacher(profile: dict):
+    if profile.get("role") != "teacher":
+        raise HTTPException(status_code=403, detail="Chỉ giảng viên mới có quyền thực hiện")
 
 
-@router.delete("/{lecture_id}")
-async def delete_lecture(lecture_id: str):
-    """Delete a lecture and all related data."""
-    # TODO: Phase 5.1
-    return {"message": f"Delete lecture {lecture_id} - Coming in Phase 5"}
+# ──────────────────────────────
+# CRUD Endpoints
+# ──────────────────────────────
+
+@router.post("/", response_model=ApiResponse)
+async def create_lecture(
+    body: LectureCreate,
+    token: str = Depends(get_token),
+):
+    """Create a new lecture. Teacher only."""
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_teacher(profile)
+
+    try:
+        result = supabase_admin.table("lectures").insert({
+            "teacher_id": user.id,
+            "title": body.title,
+            "description": body.description or "",
+            "embedding_status": "pending",
+        }).execute()
+
+        lecture = result.data[0] if result.data else {}
+        return ApiResponse(
+            success=True,
+            message="Tạo bài giảng thành công",
+            data=lecture,
+        )
+    except Exception as e:
+        logger.error(f"Create lecture error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/{lecture_id}/upload")
-async def upload_document(lecture_id: str):
-    """Upload PDF/Word/Slide and extract text."""
-    # TODO: Phase 5.3
-    return {"message": f"Upload doc to {lecture_id} - Coming in Phase 5.3"}
+@router.get("/", response_model=ApiResponse)
+async def list_lectures(token: str = Depends(get_token)):
+    """
+    List lectures.
+    - Teacher: only their own lectures
+    - Student: all lectures (all teachers)
+    """
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+
+    try:
+        query = supabase_admin.table("lectures").select(
+            "*, profiles(full_name)"
+        ).order("created_at", desc=True)
+
+        if profile.get("role") == "teacher":
+            query = query.eq("teacher_id", user.id)
+
+        result = query.execute()
+        return ApiResponse(
+            success=True,
+            message="",
+            data={"lectures": result.data or [], "total": len(result.data or [])},
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/{lecture_id}/embed")
-async def create_embeddings(lecture_id: str):
-    """Generate vector embeddings from lecture transcript."""
-    # TODO: Phase 5.4
-    return {"message": f"Create embeddings for {lecture_id} - Coming in Phase 5.4"}
+@router.get("/{lecture_id}", response_model=ApiResponse)
+async def get_lecture(lecture_id: str, token: str = Depends(get_token)):
+    """Get lecture detail."""
+    supabase_admin = get_supabase_admin()
+    get_user_from_token(token, supabase_admin)  # just verify auth
+
+    try:
+        result = supabase_admin.table("lectures").select(
+            "*, profiles(full_name, avatar_url)"
+        ).eq("id", lecture_id).single().execute()
+
+        if not result.data:
+            raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
+
+        return ApiResponse(success=True, message="", data=result.data)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/{lecture_id}/generate-questions")
-async def generate_questions(lecture_id: str):
-    """Generate quiz questions from lecture content using LLM."""
-    # TODO: Phase 6.1
-    return {"message": f"Generate questions for {lecture_id} - Coming in Phase 6"}
+@router.put("/{lecture_id}", response_model=ApiResponse)
+async def update_lecture(
+    lecture_id: str,
+    body: LectureCreate,
+    token: str = Depends(get_token),
+):
+    """Update lecture. Teacher (owner) only."""
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_teacher(profile)
+
+    try:
+        # Verify ownership
+        existing = supabase_admin.table("lectures").select("teacher_id").eq(
+            "id", lecture_id
+        ).single().execute()
+
+        if not existing.data or existing.data["teacher_id"] != user.id:
+            raise HTTPException(status_code=403, detail="Không có quyền chỉnh sửa bài giảng này")
+
+        result = supabase_admin.table("lectures").update({
+            "title": body.title,
+            "description": body.description or "",
+        }).eq("id", lecture_id).execute()
+
+        return ApiResponse(
+            success=True,
+            message="Cập nhật bài giảng thành công",
+            data=result.data[0] if result.data else {},
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/{lecture_id}", response_model=ApiResponse)
+async def delete_lecture(lecture_id: str, token: str = Depends(get_token)):
+    """Delete lecture and all related data. Teacher (owner) only."""
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_teacher(profile)
+
+    try:
+        existing = supabase_admin.table("lectures").select("teacher_id").eq(
+            "id", lecture_id
+        ).single().execute()
+
+        if not existing.data or existing.data["teacher_id"] != user.id:
+            raise HTTPException(status_code=403, detail="Không có quyền xóa bài giảng này")
+
+        supabase_admin.table("lectures").delete().eq("id", lecture_id).execute()
+        return ApiResponse(success=True, message="Xóa bài giảng thành công")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ──────────────────────────────
+# Upload & Embed Endpoints
+# ──────────────────────────────
+
+@router.post("/{lecture_id}/upload", response_model=ApiResponse)
+async def upload_document(
+    lecture_id: str,
+    file: UploadFile = File(...),
+    token: str = Depends(get_token),
+):
+    """
+    Upload PDF/DOCX/PPTX → extract text → save transcript to DB.
+    Also uploads raw file to Supabase Storage.
+    Teacher (owner) only.
+    """
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_teacher(profile)
+
+    # Verify lecture ownership
+    existing = supabase_admin.table("lectures").select("teacher_id").eq(
+        "id", lecture_id
+    ).single().execute()
+    if not existing.data or existing.data["teacher_id"] != user.id:
+        raise HTTPException(status_code=403, detail="Không có quyền upload cho bài giảng này")
+
+    # Read file
+    file_bytes = await file.read()
+    filename = file.filename or "upload"
+
+    # Validate
+    try:
+        validate_upload(filename, len(file_bytes))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    # Upload to Supabase Storage
+    storage_path = f"{user.id}/{lecture_id}/{filename}"
+    pdf_url = None
+    try:
+        supabase_admin.storage.from_("documents").upload(
+            path=storage_path,
+            file=file_bytes,
+            file_options={"content-type": file.content_type or "application/octet-stream"},
+        )
+        # Get public URL (if bucket is public)
+        url_resp = supabase_admin.storage.from_("documents").get_public_url(storage_path)
+        pdf_url = url_resp
+    except Exception as e:
+        logger.warning(f"Storage upload failed (continuing): {e}")
+
+    # Extract text
+    try:
+        doc = extract_text(filename, file_bytes)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+    # Save transcript + pdf_url to DB
+    update_data = {
+        "transcript": doc.text,
+        "embedding_status": "pending",
+    }
+    if pdf_url:
+        update_data["pdf_url"] = pdf_url
+
+    supabase_admin.table("lectures").update(update_data).eq("id", lecture_id).execute()
+
+    return ApiResponse(
+        success=True,
+        message=f"Upload thành công! Trích xuất được {doc.word_count} từ từ {doc.page_count} trang.",
+        data={
+            "file_type":  doc.file_type,
+            "page_count": doc.page_count,
+            "char_count": doc.char_count,
+            "word_count": doc.word_count,
+            "preview":    doc.text[:500] + "..." if len(doc.text) > 500 else doc.text,
+            "pdf_url":    pdf_url,
+        },
+    )
+
+
+@router.post("/{lecture_id}/embed", response_model=ApiResponse)
+async def create_embeddings(
+    lecture_id: str,
+    background_tasks: BackgroundTasks,
+    token: str = Depends(get_token),
+):
+    """
+    Generate vector embeddings from lecture transcript.
+    Runs as background task to avoid timeout.
+    Teacher (owner) only.
+    """
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_teacher(profile)
+
+    # Get lecture & transcript
+    result = supabase_admin.table("lectures").select(
+        "teacher_id, transcript, embedding_status"
+    ).eq("id", lecture_id).single().execute()
+
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
+
+    lecture = result.data
+    if lecture["teacher_id"] != user.id:
+        raise HTTPException(status_code=403, detail="Không có quyền")
+
+    if not lecture.get("transcript"):
+        raise HTTPException(
+            status_code=400,
+            detail="Chưa có transcript. Vui lòng upload tài liệu trước."
+        )
+
+    if lecture.get("embedding_status") == "processing":
+        raise HTTPException(status_code=400, detail="Đang xử lý embedding, vui lòng chờ...")
+
+    # Run embedding in background
+    background_tasks.add_task(
+        embed_and_store,
+        lecture_id,
+        lecture["transcript"],
+        supabase_admin,
+    )
+
+    return ApiResponse(
+        success=True,
+        message="Bắt đầu tạo embeddings! Quá trình này mất vài phút. Refresh lại trang để kiểm tra trạng thái.",
+        data={"status": "processing"},
+    )
