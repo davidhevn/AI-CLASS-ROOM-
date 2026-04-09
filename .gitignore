@@ -1,0 +1,62 @@
+# ===========================
+# AI CLASS ROOM - .gitignore
+# ===========================
+
+# --- Node.js / Next.js ---
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+
+# --- Python / FastAPI ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+
+# --- Environment Variables ---
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+frontend/.env.local
+backend/.env
+
+# --- IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Build ---
+dist/
+build/
+*.egg-info/
+
+# --- Logs ---
+*.log
+npm-debug.log*
+
+# --- Testing ---
+coverage/
+.pytest_cache/
+htmlcov/
+
+# --- Temporary ---
+*.tmp
+*.bak
+thuyet_minh.txt

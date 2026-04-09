@@ -1,0 +1,69 @@
+"""
+AI Class Room - FastAPI Application Entry Point
+
+Architecture: Modular with clear separation of concerns
+- routers/   → HTTP endpoints (thin layer, delegates to services)
+- services/  → Business logic (AI, document processing, grading)
+- models/    → Pydantic schemas for request/response validation
+- utils/     → Shared utilities (Supabase client, prompts)
+"""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
+
+from app.config import get_settings
+from app.routers import auth, lectures, questions, quizzes, chat, video, health
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifecycle: startup and shutdown events."""
+    # Startup
+    settings = get_settings()
+    print(f"🚀 {settings.APP_NAME} v{settings.APP_VERSION} starting...")
+    print(f"📡 Supabase: {'Connected' if settings.SUPABASE_URL else 'NOT configured'}")
+    print(f"🤖 Gemini: {'Configured' if settings.GEMINI_API_KEY else 'NOT configured'}")
+    yield
+    # Shutdown
+    print("👋 Shutting down...")
+
+
+def create_app() -> FastAPI:
+    """Factory function to create and configure the FastAPI application."""
+    settings = get_settings()
+
+    app = FastAPI(
+        title=settings.APP_NAME,
+        version=settings.APP_VERSION,
+        description="Hệ thống AI hỗ trợ dạy-học tích hợp Video Lip-sync, "
+                    "sinh câu hỏi và chấm điểm tự động.",
+        docs_url="/docs",
+        redoc_url="/redoc",
+        lifespan=lifespan,
+    )
+
+    # --- CORS Middleware ---
+    origins = settings.ALLOWED_ORIGINS.split(",")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    # --- Register Routers ---
+    app.include_router(health.router, tags=["Health"])
+    app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
+    app.include_router(lectures.router, prefix="/api/lectures", tags=["Lectures"])
+    app.include_router(questions.router, prefix="/api/questions", tags=["Questions"])
+    app.include_router(quizzes.router, prefix="/api/quizzes", tags=["Quizzes"])
+    app.include_router(chat.router, prefix="/api/chat", tags=["Chat"])
+    app.include_router(video.router, prefix="/api/video", tags=["Video"])
+
+    return app
+
+
+# Create the app instance
+app = create_app()

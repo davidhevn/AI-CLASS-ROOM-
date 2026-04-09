@@ -1,0 +1,35 @@
+# ================================================
+# Keep-Alive: Chống Supabase auto-pause
+# Chạy mỗi 3 ngày tự động
+# ================================================
+name: Keep Alive
+
+on:
+  schedule:
+    # Chạy lúc 8:00 AM UTC mỗi 3 ngày
+    - cron: '0 8 */3 * *'
+  workflow_dispatch: # Cho phép chạy thủ công
+
+jobs:
+  keep-alive:
+    name: Ping Services
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ping Backend (Koyeb)
+        run: |
+          echo "Pinging backend..."
+          curl -sf "${{ secrets.NEXT_PUBLIC_API_URL }}/health" || echo "Backend ping failed"
+
+      - name: Ping Supabase
+        run: |
+          echo "Pinging Supabase..."
+          curl -sf "${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}/rest/v1/?apikey=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" || echo "Supabase ping failed"
+
+      - name: Ping Frontend (Vercel)
+        run: |
+          echo "Pinging frontend..."
+          curl -sf "${{ secrets.FRONTEND_URL }}" || echo "Frontend ping failed"
+
+      - name: Log result
+        run: echo "✅ Keep-alive ping completed at $(date)"
