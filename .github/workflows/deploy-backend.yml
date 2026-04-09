@@ -47,7 +47,7 @@ jobs:
           pip install pytest httpx ruff
 
       - name: Run linter
-        run: ruff check app/
+        run: ruff check app/ --select E,F --ignore E501
 
       - name: Run tests
         run: pytest tests/ -v --tb=short
