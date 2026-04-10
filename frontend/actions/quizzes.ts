@@ -20,7 +20,7 @@ export async function getLectureQuestions(lectureId: string) {
       },
     });
     return await res.json();
-  } catch (error) {
+  } catch (_error) {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }
@@ -58,7 +58,7 @@ export async function createQuiz(data: {
     }
 
     return payload;
-  } catch (error) {
+  } catch (_error) {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }
@@ -79,7 +79,7 @@ export async function listQuizzes(lectureId: string) {
       },
     });
     return await res.json();
-  } catch (error) {
+  } catch (_error) {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }
@@ -101,7 +101,7 @@ export async function startQuiz(quizId: string) {
       },
     });
     return await res.json();
-  } catch (error) {
+  } catch (_error) {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }
@@ -128,7 +128,7 @@ export async function submitQuiz(quizId: string, data: {
       body: JSON.stringify(data),
     });
     return await res.json();
-  } catch (error) {
+  } catch (_error) {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }
@@ -152,7 +152,7 @@ export async function getQuizResults(quizId: string, sessionId?: string) {
       },
     });
     return await res.json();
-  } catch (error) {
+  } catch (_error) {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }

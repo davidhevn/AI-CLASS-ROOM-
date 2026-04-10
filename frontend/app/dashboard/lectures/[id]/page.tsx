@@ -44,6 +44,15 @@ interface Question {
   created_at?: string;
 }
 
+interface Quiz {
+  id: string;
+  title: string;
+  total_questions: number;
+  time_limit_minutes: number;
+  is_published: boolean;
+  created_at: string;
+}
+
 type Tab = "overview" | "questions" | "quiz" | "video";
 
 export default function LectureDetailPage() {
@@ -52,7 +61,6 @@ export default function LectureDetailPage() {
 
   const [lecture, setLecture]     = useState<Lecture | null>(null);
   const [loading, setLoading]     = useState(true);
-  const [isTeacher, setIsTeacher] = useState(false);
   const [isOwner, setIsOwner]     = useState(false);
   const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
   const [uploadError, setUploadError]   = useState<string | null>(null);
@@ -66,7 +74,7 @@ export default function LectureDetailPage() {
   const [questionsLoading, setQuestionsLoading] = useState(false);
 
   // Phase 8 quiz state
-  const [quizzes, setQuizzes] = useState<any[]>([]);
+  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [quizzesLoading, setQuizzesLoading] = useState(false);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -86,7 +94,8 @@ export default function LectureDetailPage() {
 
       const { data: profile } = await supabase
         .from("profiles").select("role").eq("id", user.id).single();
-      setIsTeacher(profile?.role === "teacher");
+      // role used for isOwner
+      const isTeacher = profile?.role === "teacher";
 
       const token = await getToken();
       const res = await fetch(`${apiUrl}/api/lectures/${id}`, {
@@ -96,48 +105,52 @@ export default function LectureDetailPage() {
       if (!res.ok) { router.push("/dashboard/lectures"); return; }
       const data = await res.json();
       setLecture(data.data);
-      setIsOwner(data.data?.teacher_id === user.id);
+      setIsOwner(isTeacher && data.data?.teacher_id === user.id);
       setLoading(false);
     }
     load();
   }, [id, apiUrl, getToken, router]);
 
   // Load questions when tab activates
+  const loadQuizzes = useCallback(async () => {
+    setQuizzesLoading(true);
+    try {
+      const token = await getToken();
+      const res = await fetch(`${apiUrl}/api/quizzes/lecture/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setQuizzes(data.data || []);
+    } catch {
+      //
+    } finally {
+      setQuizzesLoading(false);
+    }
+  }, [id, apiUrl, getToken]);
+
+  const loadQuestions = useCallback(async () => {
+    setQuestionsLoading(true);
+    try {
+      const token = await getToken();
+      const res = await fetch(`${apiUrl}/api/lectures/${id}/questions`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setQuestions(data.data || []);
+    } catch {
+      //
+    } finally {
+      setQuestionsLoading(false);
+    }
+  }, [id, apiUrl, getToken]);
+
   useEffect(() => {
     if (activeTab !== "questions" && activeTab !== "quiz") return;
     loadQuestions();
     if (activeTab === "quiz") loadQuizzes();
-  }, [activeTab]);
-
-  async function loadQuizzes() {
-    setQuizzesLoading(true);
-    try {
-      const token = await getToken();
-      const res = await fetch(`${apiUrl}/api/quizzes?lecture_id=${id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (data.success) {
-        setQuizzes(data.data || []);
-      }
-    } catch { /* silent */ }
-    setQuizzesLoading(false);
-  }
-
-  async function loadQuestions() {
-    setQuestionsLoading(true);
-    try {
-      const token = await getToken();
-      const res = await fetch(`${apiUrl}/api/questions/?lecture_id=${id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (data.success) {
-        setQuestions(data.data?.questions || []);
-      }
-    } catch { /* silent */ }
-    setQuestionsLoading(false);
-  }
+  }, [activeTab, loadQuestions, loadQuizzes]);
 
   async function handleEmbed() {
     setEmbedding(true);
@@ -547,7 +560,7 @@ export default function LectureDetailPage() {
               </div>
             ) : (
               <div className="qb-list">
-                {quizzes.map((quiz: any) => (
+                {quizzes.map((quiz: Quiz) => (
                   <div key={quiz.id} className="qb-card" style={{ cursor: "default" }}>
                     <div className="qb-card-header" style={{ padding: "16px 20px" }}>
                       <div className="qb-card-body" style={{ flex: 1 }}>

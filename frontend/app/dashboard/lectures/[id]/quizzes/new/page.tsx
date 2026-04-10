@@ -30,7 +30,7 @@ export default function NewQuizPage({ params }: Props) {
   // UI state
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [___error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadQuestions() {
@@ -46,7 +46,7 @@ export default function NewQuizPage({ params }: Props) {
         } else {
           setError(res.message);
         }
-      } catch (err) {
+      } catch (___err) {
         setError("Không thể tải danh sách câu hỏi.");
       } finally {
         setLoading(false);
@@ -97,7 +97,7 @@ export default function NewQuizPage({ params }: Props) {
       } else {
         setError(res.message);
       }
-    } catch (err) {
+    } catch (___err) {
       setError("Có lỗi xảy ra khi tạo đề thi.");
     } finally {
       setSubmitting(false);
@@ -125,12 +125,12 @@ export default function NewQuizPage({ params }: Props) {
           <p className="db-topbar-subtitle">Chọn câu hỏi từ ngân hàng để tạo đề kiểm tra cho sinh viên.</p>
         </header>
 
-        {error && (
-          <div className="auth-alert-error mb-6">
+        {___error && (
+          <div className="auth-alert-___error mb-6">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
             </svg>
-            {error}
+            {___error}
           </div>
         )}
 
@@ -184,12 +184,12 @@ export default function NewQuizPage({ params }: Props) {
             {questionList.length === 0 ? (
               <div className="qb-empty">
                 <p className="text-neutral-500 text-sm italic">
-                  Chưa có câu hỏi nào trong ngân hàng. <br/>Vui lòng sinh câu hỏi ở tab "Câu hỏi" trước.
+                  Chưa có câu hỏi nào trong ngân hàng. <br/>Vui lòng sinh câu hỏi ở tab &quot;Câu hỏi&quot; trước.
                 </p>
               </div>
             ) : (
               <div className="qb-list">
-                {questionList.map((q, idx) => (
+                {questionList.map((q, ___idx) => (
                   <div
                     key={q.id}
                     className={`qb-card cursor-pointer transition-all ${selectedIds.has(q.id) ? 'border-brand-500 bg-brand-500/5' : ''}`}

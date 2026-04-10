@@ -206,7 +206,7 @@ export default function QuizResultsPage({ params }: Props) {
                           <div className="relative z-10 space-y-4">
                              {ans.ai_feedback && (
                                 <p className="text-base sm:text-lg font-medium text-neutral-300 leading-relaxed italic border-l-4 border-brand-500/50 pl-4 py-1">
-                                   "{ans.ai_feedback}"
+                                   &quot;{ans.ai_feedback}&quot;
                                 </p>
                              )}
                              {ans.explanation && (
