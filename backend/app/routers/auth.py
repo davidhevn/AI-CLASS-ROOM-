@@ -3,12 +3,13 @@ Auth Router - User authentication endpoints.
 Delegates to Supabase Auth (signup, login, profile management).
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Header
 from typing import Optional
 
-from app.models.schemas import RegisterRequest, LoginRequest, UserProfile, ApiResponse
-from app.utils.supabase_client import get_supabase, get_supabase_admin
+from fastapi import APIRouter, Depends, Header, HTTPException
+
 from app.config import get_settings
+from app.models.schemas import ApiResponse, LoginRequest, RegisterRequest, UserProfile
+from app.utils.supabase_client import get_supabase, get_supabase_admin
 
 router = APIRouter()
 
@@ -17,7 +18,12 @@ def get_current_user(authorization: Optional[str] = Header(None)):
     """Extract and verify JWT token from Authorization header."""
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing or invalid token")
-    return authorization.replace("Bearer ", "")
+    token = authorization.replace("Bearer ", "")
+    supabase = get_supabase_admin()
+    user_response = supabase.auth.get_user(token)
+    if not user_response.user:
+        raise HTTPException(status_code=401, detail="Token không hợp lệ")
+    return user_response.user
 
 
 @router.post("/register", response_model=ApiResponse)
@@ -73,16 +79,11 @@ async def login(body: LoginRequest):
 
 
 @router.get("/me", response_model=ApiResponse)
-async def get_current_user_profile(token: str = Depends(get_current_user)):
+async def get_current_user_profile(user = Depends(get_current_user)):
     """Get current authenticated user profile from Supabase."""
     supabase = get_supabase_admin()
     try:
-        # Verify token and get user
-        user_response = supabase.auth.get_user(token)
-        if not user_response.user:
-            raise HTTPException(status_code=401, detail="Token không hợp lệ")
-
-        user_id = user_response.user.id
+        user_id = user.id
 
         # Get profile from DB
         profile = supabase.table("profiles").select("*").eq("id", user_id).single().execute()
@@ -99,7 +100,7 @@ async def get_current_user_profile(token: str = Depends(get_current_user)):
 
 
 @router.post("/logout", response_model=ApiResponse)
-async def logout(token: str = Depends(get_current_user)):
+async def logout(user = Depends(get_current_user)):
     """Logout and invalidate current session."""
     supabase = get_supabase()
     try:
