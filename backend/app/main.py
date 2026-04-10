@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import auth, chat, health, lectures, questions, quizzes, video
+from app.routers import auth, chat, health, lectures, questions, quizzes, video, analytics
 
 
 @asynccontextmanager
@@ -67,6 +67,7 @@ def create_app() -> FastAPI:
     app.include_router(quizzes.router, prefix="/api/quizzes", tags=["Quizzes"])
     app.include_router(chat.router, prefix="/api/chat", tags=["Chat"])
     app.include_router(video.router, prefix="/api/video", tags=["Video"])
+    app.include_router(analytics.router, prefix="/api/analytics", tags=["Analytics"])
 
     return app
 

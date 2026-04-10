@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
+import { getDashboardAnalytics } from "@/app/actions/analytics";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -14,6 +15,16 @@ export default async function DashboardPage() {
   const role      = profile?.role || "student";
   const fullName  = profile?.full_name || user.email || "User";
   const isTeacher = role === "teacher";
+
+  let analyticsData: Record<string, number | string | undefined> = {};
+  try {
+    const res = await getDashboardAnalytics();
+    if (res.success && res.data) {
+      analyticsData = res.data;
+    }
+  } catch {
+    //
+  }
 
   return (
     <main className="db-main">
@@ -50,8 +61,8 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Chưa có bài giảng nào</div>
+                <div className="db-stat-value">{analyticsData.total_lectures || 0}</div>
+                <div className="db-stat-trend">Tổng số bài giảng đã tạo</div>
               </div>
               <div className="db-stat" id="stat-questions">
                 <div className="db-stat-header">
@@ -64,8 +75,8 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Chưa sinh câu hỏi</div>
+                <div className="db-stat-value">{analyticsData.total_questions || 0}</div>
+                <div className="db-stat-trend">Đã sinh tự động</div>
               </div>
               <div className="db-stat" id="stat-students">
                 <div className="db-stat-header">
@@ -79,8 +90,8 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Chưa có sinh viên</div>
+                <div className="db-stat-value">{analyticsData.total_students || 0}</div>
+                <div className="db-stat-trend">Học viên tham gia</div>
               </div>
               <div className="db-stat" id="stat-quizzes">
                 <div className="db-stat-header">
@@ -92,8 +103,8 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Chưa tạo quiz</div>
+                <div className="db-stat-value">{analyticsData.total_quizzes || 0}</div>
+                <div className="db-stat-trend">Tổng số đề thi</div>
               </div>
             </>
           ) : (
@@ -108,8 +119,8 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Bắt đầu học ngay</div>
+                <div className="db-stat-value">{analyticsData.completed_lectures || 0}</div>
+                <div className="db-stat-trend">Tiếp tục học tập</div>
               </div>
               <div className="db-stat" id="stat-done-quiz">
                 <div className="db-stat-header">
@@ -121,8 +132,8 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Chưa làm bài nào</div>
+                <div className="db-stat-value">{analyticsData.total_quizzes_done || 0}</div>
+                <div className="db-stat-trend">Đã nộp bài</div>
               </div>
               <div className="db-stat" id="stat-score">
                 <div className="db-stat-header">
@@ -134,8 +145,8 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">—</div>
-                <div className="db-stat-trend">Chưa có dữ liệu</div>
+                <div className="db-stat-value">{analyticsData.avg_score !== undefined ? `${analyticsData.avg_score}/10` : '—'}</div>
+                <div className="db-stat-trend">{analyticsData.avg_score ? "Kết quả học tập" : "Chưa có dữ liệu"}</div>
               </div>
               <div className="db-stat" id="stat-streak">
                 <div className="db-stat-header">
@@ -147,7 +158,7 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
+                <div className="db-stat-value">{analyticsData.streak_days || 0}</div>
                 <div className="db-stat-trend">Học mỗi ngày</div>
               </div>
             </>
@@ -235,10 +246,9 @@ export default async function DashboardPage() {
             </svg>
           </div>
           <div>
-            <p className="db-notice-title">Phase 5 đang triển khai</p>
+            <p className="db-notice-title">Phase 10: Tích hợp hệ thống đang triển khai</p>
             <p className="db-notice-desc">
-              Upload tài liệu & Embedding đã hoạt động. Tiếp theo:
-              Sinh câu hỏi Bloom AI (Phase 6) → RAG Chatbot (Phase 7) → Quiz Engine (Phase 8)
+              Các tính năng cốt lõi (Phase 5 đến Phase 9) đã hoàn thành. Tiếp theo sẽ tập trung vào Dashboard Learning Analytics và Tích hợp LMS.
             </p>
           </div>
         </div>
