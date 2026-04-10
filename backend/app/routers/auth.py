@@ -3,12 +3,13 @@ Auth Router - User authentication endpoints.
 Delegates to Supabase Auth (signup, login, profile management).
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Header
 from typing import Optional
 
-from app.models.schemas import RegisterRequest, LoginRequest, UserProfile, ApiResponse
-from app.utils.supabase_client import get_supabase, get_supabase_admin
+from fastapi import APIRouter, Depends, Header, HTTPException
+
 from app.config import get_settings
+from app.models.schemas import ApiResponse, LoginRequest, RegisterRequest, UserProfile
+from app.utils.supabase_client import get_supabase, get_supabase_admin
 
 router = APIRouter()
 

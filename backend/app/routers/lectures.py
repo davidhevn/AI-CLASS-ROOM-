@@ -5,7 +5,8 @@ Phase 5 & 6 implementation.
 
 import logging
 from typing import Optional
-from fastapi import APIRouter, Depends, File, HTTPException, Header, UploadFile, BackgroundTasks
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Header, HTTPException, UploadFile
 
 from app.models.schemas import (
     ApiResponse,
@@ -194,6 +195,18 @@ async def delete_lecture(lecture_id: str, token: str = Depends(get_token)):
         if not existing.data or existing.data["teacher_id"] != user.id:
             raise HTTPException(status_code=403, detail="Không có quyền xóa bài giảng này")
 
+        # Delete associated files from storage
+        storage_folder = f"{user.id}/{lecture_id}"
+        try:
+            files = supabase_admin.storage.from_("documents").list(storage_folder)
+            if files:
+                paths_to_remove = [f"{storage_folder}/{f['name']}" for f in files if f['name'] != '.emptyFolderPlaceholder']
+                if paths_to_remove:
+                    supabase_admin.storage.from_("documents").remove(paths_to_remove)
+        except Exception as e:
+            logger.warning(f"Failed to delete files from storage for lecture {lecture_id}: {e}")
+
+        # Delete lecture from database
         supabase_admin.table("lectures").delete().eq("id", lecture_id).execute()
         return ApiResponse(success=True, message="Xóa bài giảng thành công")
     except HTTPException:
@@ -351,8 +364,8 @@ async def generate_questions_from_lecture(
     Saves generated questions to the questions table.
     Teacher (owner) only.
     """
-    from app.services.question_gen import generate_questions
     from app.config import get_settings
+    from app.services.question_gen import generate_questions
 
     settings = get_settings()
     supabase_admin = get_supabase_admin()
