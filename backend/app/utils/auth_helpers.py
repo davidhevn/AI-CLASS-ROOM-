@@ -7,7 +7,6 @@ import logging
 from typing import Optional
 from fastapi import Header, HTTPException
 
-from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
 
