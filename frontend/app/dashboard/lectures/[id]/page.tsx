@@ -7,6 +7,7 @@ import UploadZone from "@/components/lecture/UploadZone";
 import GenerateQuestionsPanel from "@/components/lecture/GenerateQuestionsPanel";
 import QuestionBankTable from "@/components/lecture/QuestionBankTable";
 import ChatWidget from "@/components/chat/ChatWidget";
+import VideoStudio from "@/components/lecture/VideoStudio";
 import { createClient } from "@/lib/supabase/client";
 
 interface Lecture {
@@ -15,6 +16,7 @@ interface Lecture {
   description?: string;
   transcript?: string;
   pdf_url?: string;
+  video_url?: string;
   embedding_status: string;
   created_at: string;
   teacher_id: string;
@@ -42,7 +44,7 @@ interface Question {
   created_at?: string;
 }
 
-type Tab = "overview" | "questions" | "quiz";
+type Tab = "overview" | "questions" | "quiz" | "video";
 
 export default function LectureDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -230,6 +232,11 @@ export default function LectureDetailPage() {
       key: "quiz",
       label: "Quiz",
       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>,
+    },
+    {
+      key: "video",
+      label: "Video Bài Giảng",
+      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>,
     },
   ];
 
@@ -605,6 +612,13 @@ export default function LectureDetailPage() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* ========== TAB: VIDEO ========== */}
+        {activeTab === "video" && (
+          <div className="lec-video-tab">
+            <VideoStudio lectureId={id} initialVideoUrl={lecture.video_url} />
           </div>
         )}
 
