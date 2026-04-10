@@ -6,8 +6,6 @@ Phase 9 implementation.
 import logging
 import os
 import shutil
-import tempfile
-from typing import Optional
 from gradio_client import Client, handle_file
 
 from app.config import get_settings
