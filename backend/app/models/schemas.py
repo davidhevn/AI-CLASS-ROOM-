@@ -218,3 +218,29 @@ class GradedAnswer(BaseModel):
 class QuizResultResponse(BaseModel):
     session: QuizSessionResponse
     answers: List[GradedAnswer]
+
+
+# ========================
+# Analytics Schemas (Phase 10)
+# ========================
+
+class DifficultQuestion(BaseModel):
+    question_id: str
+    content: str
+    correct_percentage: float
+    total_attempts: int
+
+
+class ScoreDistribution(BaseModel):
+    range: str
+    count: int
+
+
+class QuizAnalyticsResponse(BaseModel):
+    quiz_id: str
+    total_submissions: int
+    average_score: float
+    highest_score: float
+    lowest_score: float
+    difficult_questions: List[DifficultQuestion]
+    score_distribution: List[ScoreDistribution]

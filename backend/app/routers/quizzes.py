@@ -10,7 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.models.schemas import (
     ApiResponse, QuizCreate, QuizResponse, 
-    QuizSubmission, QuizResultResponse
+    QuizSubmission, QuizResultResponse,
+    QuizAnalyticsResponse
 )
 from app.services.grading_service import grade_quiz_submission
 from app.utils.auth_helpers import get_token, get_user_from_token, get_profile
@@ -271,4 +272,117 @@ async def get_results(
             "session": session.data[0],
             "answers": formatted_answers
         }
+    )
+
+# ──────────────────────────────────────────
+# 6. Quiz Analytics (Phase 10)
+# ──────────────────────────────────────────
+
+@router.get("/{quiz_id}/analytics", response_model=ApiResponse)
+async def get_analytics(
+    quiz_id: str,
+    token: str = Depends(get_token),
+):
+    """Get quiz analytics for teacher dashboard."""
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+
+    if profile.get("role") not in ["teacher", "admin"]:
+        raise HTTPException(status_code=403, detail="Chỉ giảng viên mới có quyền xem thống kê")
+
+    # 1. Verify quiz and ownership
+    try:
+        quiz_res = supabase_admin.table("quizzes").select("*, lectures!inner(teacher_id)").eq("id", quiz_id).single().execute()
+        if not quiz_res.data:
+            raise HTTPException(status_code=404, detail="Không tìm thấy đề thi")
+    except Exception as e:
+        if "HTTPException" in str(type(e)):
+            raise
+        raise HTTPException(status_code=404, detail="Không tìm thấy đề thi")
+
+    if profile.get("role") == "teacher" and quiz_res.data["lectures"]["teacher_id"] != user.id:
+        raise HTTPException(status_code=403, detail="Không có quyền xem thống kê của đề thi này")
+
+    # 2. Get all completed sessions
+    sessions_res = supabase_admin.table("quiz_sessions").select("*").eq("quiz_id", quiz_id).eq("status", "completed").execute()
+    sessions = sessions_res.data
+
+    total_submissions = len(sessions)
+    if total_submissions == 0:
+        return ApiResponse(success=True, message="Chưa có lượt nộp bài nào", data=None)
+
+    # 3. Calculate basic score metrics
+    scores = [s.get("score") for s in sessions if s.get("score") is not None]
+    average_score = sum(scores) / len(scores) if scores else 0.0
+    highest_score = max(scores) if scores else 0.0
+    lowest_score = min(scores) if scores else 0.0
+
+    # 4. Calculate score distribution dynamically based on max score if needed, using standard 10 scale for now
+    max_possible = quiz_res.data.get("total_questions", 10) # assuming 1 point per question if not specified
+    # We will stick to 10 points for simplicity, scale if needed.
+    distribution = {"0-20%": 0, "20-40%": 0, "40-60%": 0, "60-80%": 0, "80-100%": 0}
+    for score in scores:
+        percentage = (score / max_possible) * 100 if max_possible > 0 else 0
+        if percentage <= 20:
+            distribution["0-20%"] += 1
+        elif percentage <= 40:
+            distribution["20-40%"] += 1
+        elif percentage <= 60:
+            distribution["40-60%"] += 1
+        elif percentage <= 80:
+            distribution["60-80%"] += 1
+        else:
+            distribution["80-100%"] += 1
+
+    score_distribution = [{"range": k, "count": v} for k, v in distribution.items()]
+
+    # 5. Get difficult questions
+    session_ids = [s["id"] for s in sessions]
+    if not session_ids:
+        difficult_questions = []
+    else:
+        answers_res = supabase_admin.table("student_answers").select("question_id, is_correct, questions(content)").in_("session_id", session_ids).execute()
+        answers = answers_res.data
+
+        q_stats = {}
+        for ans in answers:
+            q_id = ans["question_id"]
+            if q_id not in q_stats:
+                q_stats[q_id] = {
+                    "question_id": q_id,
+                    "content": ans.get("questions", {}).get("content", ""),
+                    "correct": 0,
+                    "total": 0
+                }
+            q_stats[q_id]["total"] += 1
+            if ans.get("is_correct"):
+                q_stats[q_id]["correct"] += 1
+
+        difficult_questions = []
+        for stat in q_stats.values():
+            correct_percentage = (stat["correct"] / stat["total"]) * 100 if stat["total"] > 0 else 0
+            difficult_questions.append({
+                "question_id": stat["question_id"],
+                "content": stat["content"],
+                "correct_percentage": round(correct_percentage, 2),
+                "total_attempts": stat["total"]
+            })
+
+        difficult_questions.sort(key=lambda x: x["correct_percentage"])
+        difficult_questions = difficult_questions[:5]
+
+    analytics_data = QuizAnalyticsResponse(
+        quiz_id=quiz_id,
+        total_submissions=total_submissions,
+        average_score=round(average_score, 2),
+        highest_score=round(highest_score, 2),
+        lowest_score=round(lowest_score, 2),
+        score_distribution=score_distribution,
+        difficult_questions=difficult_questions
+    )
+
+    return ApiResponse(
+        success=True,
+        data=analytics_data
     )
