@@ -42,6 +42,8 @@ async def register(body: RegisterRequest):
             message="Đăng ký thành công! Vui lòng kiểm tra email để xác nhận.",
             data={"user_id": response.user.id}
         )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
