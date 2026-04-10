@@ -6,8 +6,9 @@ Hỗ trợ cả Tiếng Việt (HoaiMy, NamMinh) và Tiếng Anh.
 
 import logging
 import os
-import edge_tts
 from typing import Optional
+
+import edge_tts
 
 logger = logging.getLogger(__name__)
 

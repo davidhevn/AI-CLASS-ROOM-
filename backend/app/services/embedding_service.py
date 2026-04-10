@@ -52,6 +52,7 @@ def embed_text(text: str) -> Optional[list[float]]:
     """
     try:
         import google.generativeai as genai
+
         from app.config import get_settings
 
         settings = get_settings()

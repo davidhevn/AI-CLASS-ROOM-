@@ -3,9 +3,9 @@ Grading Service - Phase 8: Automatic quiz grading.
 Supports MCQ, True/False, and AI-powered Short Answer scoring.
 """
 
-import logging
 import json
-from typing import List, Dict, Any, Optional
+import logging
+from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
 

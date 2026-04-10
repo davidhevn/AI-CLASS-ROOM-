@@ -6,13 +6,14 @@ Phase 9 implementation: Integrates TTS and LivePortrait AI.
 import logging
 import os
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Header
 from typing import Optional
 
-from app.services.tts_service import generate_speech
-from app.services.video_service import create_lipsync_video, cleanup_temp_files
-from app.utils.supabase_client import get_supabase_admin
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
+
 from app.models.schemas import ApiResponse
+from app.services.tts_service import generate_speech
+from app.services.video_service import cleanup_temp_files, create_lipsync_video
+from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
 router = APIRouter()

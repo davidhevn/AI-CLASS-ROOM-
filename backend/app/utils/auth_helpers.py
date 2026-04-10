@@ -5,9 +5,8 @@ Used by FastAPI routers to verify users and roles via Supabase.
 
 import logging
 from typing import Optional
-from fastapi import Header, HTTPException
 
-from app.utils.supabase_client import get_supabase_admin
+from fastapi import Header, HTTPException
 
 logger = logging.getLogger(__name__)
 

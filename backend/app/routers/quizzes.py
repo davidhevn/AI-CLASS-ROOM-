@@ -3,19 +3,23 @@ Quizzes Router - Phase 8: Quiz management and automatic grading.
 """
 
 import logging
-from typing import List, Optional
+import random
 from datetime import datetime, timezone
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from app.config import get_settings
 from app.models.schemas import (
-    ApiResponse, QuizCreate, QuizResponse, 
-    QuizSubmission, QuizResultResponse
+    ApiResponse,
+    QuizCreate,
+    QuizResponse,
+    QuizResultResponse,
+    QuizSubmission,
 )
 from app.services.grading_service import grade_quiz_submission
-from app.utils.auth_helpers import get_token, get_user_from_token, get_profile
+from app.utils.auth_helpers import get_profile, get_token, get_user_from_token
 from app.utils.supabase_client import get_supabase_admin
-from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -49,12 +53,31 @@ async def create_quiz(
         if profile.get("role") == "teacher" and lecture_res.data.get("teacher_id") != user.id:
             raise HTTPException(status_code=403, detail="Không có quyền tạo đề thi cho bài giảng này")
 
-        # 1. Insert quiz record
+        # 1. Determine question_ids
+        selected_q_ids = body.question_ids
+        if not selected_q_ids:
+            query = supabase_admin.table("questions").select("id").eq("lecture_id", body.lecture_id)
+            if body.difficulty is not None:
+                query = query.eq("difficulty", body.difficulty)
+            if body.type is not None:
+                query = query.eq("type", body.type)
+            if body.bloom_level is not None:
+                query = query.eq("bloom_level", body.bloom_level)
+
+            q_res = query.execute()
+            candidate_ids = [q["id"] for q in (q_res.data or [])]
+
+            if len(candidate_ids) < body.total_questions:
+                raise HTTPException(status_code=400, detail="Không đủ câu hỏi phù hợp trong ngân hàng")
+
+            selected_q_ids = random.sample(candidate_ids, body.total_questions)
+
+        # 2. Insert quiz record
         quiz_res = supabase_admin.table("quizzes").insert({
             "lecture_id": body.lecture_id,
             "title": body.title,
             "time_limit_minutes": body.time_limit_minutes,
-            "total_questions": len(body.question_ids),
+            "total_questions": len(selected_q_ids),
             "is_published": True
         }).execute()
         
@@ -63,9 +86,9 @@ async def create_quiz(
             
         quiz_id = quiz_res.data[0]["id"]
         
-        # 2. Insert quiz_questions links
+        # 3. Insert quiz_questions links
         links = []
-        for idx, q_id in enumerate(body.question_ids):
+        for idx, q_id in enumerate(selected_q_ids):
             links.append({
                 "quiz_id": quiz_id,
                 "question_id": q_id,

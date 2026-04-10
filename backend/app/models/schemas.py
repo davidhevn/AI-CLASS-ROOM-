@@ -5,7 +5,7 @@ Shared across routers for input validation and API documentation.
 
 from datetime import datetime
 from enum import Enum
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel
 
@@ -167,7 +167,12 @@ class QuizCreate(BaseModel):
     title: str
     time_limit_minutes: int = 15
     total_questions: int = 10
-    question_ids: List[str]  # List of IDs from question bank
+    question_ids: Optional[List[str]] = None  # List of IDs from question bank
+
+    # Optional filtering criteria for random question selection
+    difficulty: Optional[int] = None
+    type: Optional[QuestionType] = None
+    bloom_level: Optional[BloomLevel] = None
 
 
 class QuizResponse(BaseModel):
