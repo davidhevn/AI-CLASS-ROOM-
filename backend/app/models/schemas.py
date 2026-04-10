@@ -84,6 +84,11 @@ class LectureCreate(BaseModel):
     description: Optional[str] = ""
 
 
+class LectureUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+
+
 class LectureResponse(BaseModel):
     id: str
     teacher_id: str

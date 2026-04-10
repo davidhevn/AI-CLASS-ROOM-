@@ -12,6 +12,7 @@ from app.models.schemas import (
     GenerateQuestionsRequest,
     LectureCreate,
     LectureResponse,
+    LectureUpdate,
 )
 from app.services.document_service import extract_text, validate_upload
 from app.services.embedding_service import embed_and_store
@@ -144,7 +145,7 @@ async def get_lecture(lecture_id: str, token: str = Depends(get_token)):
 @router.put("/{lecture_id}", response_model=ApiResponse)
 async def update_lecture(
     lecture_id: str,
-    body: LectureCreate,
+    body: LectureUpdate,
     token: str = Depends(get_token),
 ):
     """Update lecture. Teacher (owner) only."""
@@ -162,10 +163,15 @@ async def update_lecture(
         if not existing.data or existing.data["teacher_id"] != user.id:
             raise HTTPException(status_code=403, detail="Không có quyền chỉnh sửa bài giảng này")
 
-        result = supabase_admin.table("lectures").update({
-            "title": body.title,
-            "description": body.description or "",
-        }).eq("id", lecture_id).execute()
+        update_data = body.model_dump(exclude_unset=True)
+        if not update_data:
+            return ApiResponse(
+                success=True,
+                message="Không có thông tin cần cập nhật",
+                data={},
+            )
+
+        result = supabase_admin.table("lectures").update(update_data).eq("id", lecture_id).execute()
 
         return ApiResponse(
             success=True,
