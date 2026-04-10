@@ -1,0 +1,245 @@
+"""
+RAG Service - Retrieval-Augmented Generation for lecture Q&A.
+
+Pipeline:
+  1. Embed user query via Gemini text-embedding-004
+  2. pgvector cosine similarity search → top-k chunks
+  3. Build context window from retrieved chunks
+  4. Call Gemini (fallback Groq) with system prompt constraining answer to lecture content
+  5. Return answer + source references
+"""
+
+import logging
+from typing import Optional
+
+logger = logging.getLogger(__name__)
+
+# ──────── Constants ────────
+EMBEDDING_MODEL   = "models/gemini-embedding-001"
+TOP_K             = 5        # number of chunks to retrieve
+MAX_CONTEXT_CHARS = 6000     # max chars fed to LLM as context
+SYSTEM_PROMPT = """Bạn là trợ lý AI thông minh hỗ trợ học tập tại AI Class Room. \
+Nhiệm vụ của bạn là giải thích các khái niệm trong bài giảng một cách dễ hiểu, sư phạm.
+
+Cấu trúc câu trả lời ưu tiên:
+1. **Tóm tắt ngắn gọn**: Câu trả lời trực tiếp cho câu hỏi (1-2 câu).
+2. **Giải thích chi tiết**: Trình bày các ý chính, định nghĩa hoặc quy trình (sử dụng danh sách gạch đầu dòng nếu cần).
+3. **Liên hệ bài giảng**: Nhấn mạnh phần kiến thức này nằm ở đâu hoặc quan trọng thế nào.
+
+**Lưu ý quan trọng**:
+- Chỉ trả lời dựa trên nội dung bài giảng được cung cấp.
+- Nếu không tìm thấy thông tin, hãy nói: "Tôi không tìm thấy thông tin này trong bài giảng. Vui lòng hỏi giảng viên hoặc xem thêm tài liệu bổ trợ."
+- Sử dụng định dạng Markdown (đậm, nghiêng, danh sách) để câu trả lời dễ đọc.
+- Giữ tông giọng thân thiện, khuyến khích học tập.
+
+Trả lời bằng ngôn ngữ phù hợp với câu hỏi (Tiếng Việt hoặc Tiếng Anh)."""
+
+
+# ─────────────────────────────────────────────
+# 1. Build query embedding
+# ─────────────────────────────────────────────
+
+def embed_query(query: str, gemini_key: str) -> Optional[list[float]]:
+    """Embed a user query for similarity search (task_type=retrieval_query)."""
+    try:
+        import google.generativeai as genai
+        genai.configure(api_key=gemini_key)
+        result = genai.embed_content(
+            model=EMBEDDING_MODEL,
+            content=query,
+            task_type="retrieval_query",
+            output_dimensionality=768,
+        )
+        return result["embedding"]
+    except Exception as e:
+        logger.error(f"Query embedding error: {e}")
+        return None
+
+
+# ─────────────────────────────────────────────
+# 2. Retrieve relevant chunks from pgvector
+# ─────────────────────────────────────────────
+
+def retrieve_chunks(
+    lecture_id: str,
+    query_embedding: list[float],
+    supabase_admin,
+    top_k: int = TOP_K,
+) -> list[dict]:
+    """
+    Call Supabase RPC `match_document_chunks` to perform cosine similarity search.
+    Falls back to simple text scan if RPC not available.
+
+    Returns list of {chunk_text, chunk_index, page_number, similarity}.
+    """
+    try:
+        result = supabase_admin.rpc(
+            "match_document_chunks",
+            {
+                "query_embedding": query_embedding,
+                "match_lecture_id": lecture_id,
+                "match_count": top_k,
+            },
+        ).execute()
+        return result.data or []
+    except Exception as e:
+        logger.warning(f"pgvector RPC failed ({e}), falling back to text scan")
+        # Fallback: return first top_k chunks ordered by index
+        result = (
+            supabase_admin.table("document_chunks")
+            .select("chunk_text, chunk_index, page_number")
+            .eq("lecture_id", lecture_id)
+            .order("chunk_index")
+            .limit(top_k)
+            .execute()
+        )
+        return result.data or []
+
+
+# ─────────────────────────────────────────────
+# 3. Build context string from chunks
+# ─────────────────────────────────────────────
+
+def build_context(chunks: list[dict]) -> tuple[str, list[dict]]:
+    """
+    Concatenate retrieved chunks into a single context string.
+    Returns (context_text, source_refs).
+    """
+    parts: list[str] = []
+    sources: list[dict] = []
+    total_chars = 0
+
+    for chunk in chunks:
+        text = chunk.get("chunk_text", "")
+        if total_chars + len(text) > MAX_CONTEXT_CHARS:
+            break
+        parts.append(text)
+        total_chars += len(text)
+        sources.append({
+            "chunk_index": chunk.get("chunk_index"),
+            "page_number": chunk.get("page_number"),
+            "similarity": chunk.get("similarity"),
+        })
+
+    context = "\n\n---\n\n".join(parts)
+    return context, sources
+
+
+# ─────────────────────────────────────────────
+# 4. Call LLM with RAG context
+# ─────────────────────────────────────────────
+
+def call_rag_llm(
+    question: str,
+    context: str,
+    history: list[dict],
+    gemini_key: str,
+    groq_key: str = "",
+) -> str:
+    """
+    Send question + context to LLM.
+    Includes last N turns of chat history for multi-turn support.
+    """
+    user_prompt = (
+        f"Nội dung bài giảng:\n{context}\n\n"
+        f"---\n\nCâu hỏi: {question}"
+    )
+
+    # Build message list (last 6 turns max to stay within context)
+    messages = []
+    for turn in history[-6:]:
+        messages.append({"role": turn["role"], "content": turn["content"]})
+    messages.append({"role": "user", "content": user_prompt})
+
+    # Try Gemini first
+    try:
+        import google.generativeai as genai
+        genai.configure(api_key=gemini_key)
+
+        model = genai.GenerativeModel(
+            model_name="gemini-2.0-flash",
+            system_instruction=SYSTEM_PROMPT,
+        )
+
+        # Convert history to Gemini format
+        gemini_history = []
+        for msg in messages[:-1]:
+            role = "user" if msg["role"] == "user" else "model"
+            gemini_history.append({"role": role, "parts": [msg["content"]]})
+
+        chat = model.start_chat(history=gemini_history)
+        response = chat.send_message(messages[-1]["content"])
+        return response.text.strip()
+
+    except Exception as e:
+        logger.warning(f"Gemini RAG failed: {e} — trying Groq")
+
+    # Fallback: Groq
+    try:
+        from groq import Groq
+        client = Groq(api_key=groq_key)
+
+        groq_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+        groq_messages.extend(messages)
+
+        resp = client.chat.completions.create(
+            model="llama-3.1-8b-instant",
+            messages=groq_messages,
+            temperature=0.3,
+            max_tokens=1024,
+        )
+        return resp.choices[0].message.content.strip()
+
+    except Exception as e:
+        logger.error(f"Groq RAG failed: {e}")
+        raise RuntimeError("Không thể kết nối với AI. Vui lòng thử lại sau.")
+
+
+# ─────────────────────────────────────────────
+# 5. Main entry point
+# ─────────────────────────────────────────────
+
+def rag_answer(
+    lecture_id: str,
+    question: str,
+    history: list[dict],
+    supabase_admin,
+    gemini_key: str,
+    groq_key: str = "",
+) -> dict:
+    """
+    Full RAG pipeline. Returns:
+        {
+            "answer": str,
+            "sources": list[{chunk_index, page_number, similarity}],
+            "used_context": bool,
+        }
+    """
+    # 1. Embed query
+    query_vec = embed_query(question, gemini_key)
+
+    sources: list[dict] = []
+    context = ""
+
+    if query_vec:
+        # 2. Retrieve chunks
+        chunks = retrieve_chunks(lecture_id, query_vec, supabase_admin)
+
+        # 3. Build context
+        if chunks:
+            context, sources = build_context(chunks)
+
+    # 4. Call LLM
+    answer = call_rag_llm(
+        question=question,
+        context=context or "(Không có nội dung bài giảng phù hợp)",
+        history=history,
+        gemini_key=gemini_key,
+        groq_key=groq_key,
+    )
+
+    return {
+        "answer": answer,
+        "sources": sources,
+        "used_context": bool(context),
+    }

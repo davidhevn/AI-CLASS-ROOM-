@@ -1,6 +1,6 @@
 """
-Lectures Router - Full CRUD + Document Upload + Embedding pipeline.
-Phase 5 implementation.
+Lectures Router - Full CRUD + Document Upload + Embedding pipeline + Question Generation.
+Phase 5 & 6 implementation.
 """
 
 import logging
@@ -9,12 +9,13 @@ from fastapi import APIRouter, Depends, File, HTTPException, Header, UploadFile,
 
 from app.models.schemas import (
     ApiResponse,
+    GenerateQuestionsRequest,
     LectureCreate,
     LectureResponse,
 )
 from app.services.document_service import extract_text, validate_upload
 from app.services.embedding_service import embed_and_store
-from app.utils.supabase_client import get_supabase, get_supabase_admin
+from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -333,3 +334,109 @@ async def create_embeddings(
         message="Bắt đầu tạo embeddings! Quá trình này mất vài phút. Refresh lại trang để kiểm tra trạng thái.",
         data={"status": "processing"},
     )
+
+
+# ──────────────────────────────
+# Generate Questions (Phase 6)
+# ──────────────────────────────
+
+@router.post("/{lecture_id}/generate-questions", response_model=ApiResponse)
+async def generate_questions_from_lecture(
+    lecture_id: str,
+    body: GenerateQuestionsRequest,
+    token: str = Depends(get_token),
+):
+    """
+    Generate questions from lecture transcript using Gemini/Groq LLM.
+    Saves generated questions to the questions table.
+    Teacher (owner) only.
+    """
+    from app.services.question_gen import generate_questions
+    from app.config import get_settings
+
+    settings = get_settings()
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_teacher(profile)
+
+    # Get lecture & transcript
+    result = supabase_admin.table("lectures").select(
+        "teacher_id, transcript, title"
+    ).eq("id", lecture_id).single().execute()
+
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
+
+    lecture = result.data
+    if lecture["teacher_id"] != user.id:
+        raise HTTPException(status_code=403, detail="Không có quyền")
+
+    if not lecture.get("transcript"):
+        raise HTTPException(
+            status_code=400,
+            detail="Chưa có nội dung bài giảng. Vui lòng upload tài liệu trước.",
+        )
+
+    # Clamp count to reasonable range
+    count = max(1, min(30, body.count))
+
+    try:
+        questions = generate_questions(
+            transcript=lecture["transcript"],
+            count=count,
+            question_type=body.question_type.value,
+            bloom_level=body.bloom_level.value if body.bloom_level else None,
+            language=body.language,
+            gemini_key=settings.GEMINI_API_KEY,
+            groq_key=settings.GROQ_API_KEY,
+        )
+    except (ValueError, RuntimeError) as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        logger.error(f"generate_questions error: {e}")
+        raise HTTPException(status_code=500, detail=f"Lỗi sinh câu hỏi: {e}")
+
+    # Save to DB
+    rows = [{"lecture_id": lecture_id, **q} for q in questions]
+    try:
+        insert_result = supabase_admin.table("questions").insert(rows).execute()
+        saved = insert_result.data or []
+    except Exception as e:
+        logger.error(f"DB insert questions error: {e}")
+        raise HTTPException(status_code=500, detail=f"Lỗi lưu câu hỏi vào DB: {e}")
+
+    return ApiResponse(
+        success=True,
+        message=f"Đã sinh và lưu {len(saved)} câu hỏi vào ngân hàng câu hỏi.",
+        data={"questions": saved, "total": len(saved)},
+    )
+
+
+# ──────────────────────────────
+# Question Bank (Phase 6/8)
+# ──────────────────────────────
+
+@router.get("/{lecture_id}/questions", response_model=ApiResponse)
+async def list_lecture_questions(
+    lecture_id: str,
+    token: str = Depends(get_token),
+):
+    """List all questions generated for a specific lecture."""
+    supabase_admin = get_supabase_admin()
+    get_user_from_token(token, supabase_admin)  # just verify auth
+
+    try:
+        result = supabase_admin.table("questions").select("*").eq(
+            "lecture_id", lecture_id
+        ).order("created_at", desc=True).execute()
+
+        return ApiResponse(
+            success=True,
+            message="",
+            data=result.data or []
+        )
+    except Exception as e:
+        logger.error(f"list_lecture_questions error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+

@@ -5,7 +5,7 @@ Shared across routers for input validation and API documentation.
 
 from datetime import datetime
 from enum import Enum
-from typing import Optional
+from typing import Optional, List, Dict, Any
 
 from pydantic import BaseModel
 
@@ -42,6 +42,16 @@ class JobStatus(str, Enum):
 
 
 # ========================
+# Generic Responses
+# ========================
+
+class ApiResponse(BaseModel):
+    success: bool = True
+    message: str = ""
+    data: Optional[Any] = None
+
+
+# ========================
 # Auth Schemas
 # ========================
 
@@ -59,7 +69,6 @@ class LoginRequest(BaseModel):
 
 class UserProfile(BaseModel):
     id: str
-    email: str
     full_name: str
     role: UserRole
     avatar_url: Optional[str] = None
@@ -68,117 +77,6 @@ class UserProfile(BaseModel):
 
 # ========================
 # Lecture Schemas
-# ========================
-
-class LectureCreate(BaseModel):
-    title: str
-    description: Optional[str] = None
-
-
-class LectureResponse(BaseModel):
-    id: str
-    teacher_id: str
-    title: str
-    description: Optional[str] = None
-    pdf_url: Optional[str] = None
-    video_url: Optional[str] = None
-    embedding_status: str = "pending"
-    created_at: datetime
-
-
-# ========================
-# Question Schemas
-# ========================
-
-class QuestionCreate(BaseModel):
-    content: str
-    type: QuestionType = QuestionType.MCQ
-    bloom_level: BloomLevel
-    options: Optional[list] = None
-    correct_answer: str
-    explanation: Optional[str] = None
-    difficulty: int = 3
-
-
-class QuestionResponse(BaseModel):
-    id: str
-    lecture_id: str
-    content: str
-    type: QuestionType
-    bloom_level: BloomLevel
-    options: Optional[list] = None
-    correct_answer: str
-    explanation: Optional[str] = None
-    difficulty: int
-    created_at: datetime
-
-
-class GenerateQuestionsRequest(BaseModel):
-    """Request to generate questions from lecture content."""
-    count: int = 10
-    question_type: QuestionType = QuestionType.MCQ
-    bloom_level: Optional[BloomLevel] = None
-    language: str = "vi"  # vi = Vietnamese, en = English
-
-
-# ========================
-# Quiz Schemas
-# ========================
-
-class QuizCreate(BaseModel):
-    lecture_id: str
-    title: str
-    time_limit_minutes: int = 15
-    total_questions: int = 10
-
-
-class QuizSubmission(BaseModel):
-    answers: list[dict]  # [{question_id: str, answer: str}]
-
-
-# ========================
-# Chat Schemas
-# ========================
-
-class ChatMessage(BaseModel):
-    message: str
-    lecture_id: str
-
-
-class ChatResponse(BaseModel):
-    reply: str
-    sources: Optional[list] = None  # [{chunk_text, page_number}]
-
-
-# ========================
-# Video Schemas
-# ========================
-
-class VideoCreateRequest(BaseModel):
-    lecture_id: str
-    script_text: str
-    voice: str = "vi-VN-HoaiMyNeural"  # Edge-TTS voice name
-
-
-class VideoJobResponse(BaseModel):
-    job_id: str
-    status: JobStatus
-    output_video_url: Optional[str] = None
-    error_message: Optional[str] = None
-
-
-# ========================
-# Generic
-# ========================
-
-class ApiResponse(BaseModel):
-    success: bool = True
-    message: str = ""
-    data: Optional[dict] = None
-
-
-# ========================
-# Lecture Schemas (Phase 5)
 # ========================
 
 class LectureCreate(BaseModel):
@@ -192,8 +90,131 @@ class LectureResponse(BaseModel):
     title: str
     description: Optional[str] = None
     pdf_url: Optional[str] = None
+    video_url: Optional[str] = None
     transcript: Optional[str] = None
     embedding_status: str = "pending"
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+    created_at: datetime
+    updated_at: datetime
 
+
+# ========================
+# Question Schemas
+# ========================
+
+class QuestionCreate(BaseModel):
+    content: str
+    type: QuestionType = QuestionType.MCQ
+    bloom_level: BloomLevel
+    options: Optional[List[str]] = None
+    correct_answer: str
+    explanation: Optional[str] = None
+    difficulty: int = 3
+
+
+class QuestionUpdate(BaseModel):
+    content: Optional[str] = None
+    type: Optional[QuestionType] = None
+    bloom_level: Optional[BloomLevel] = None
+    options: Optional[List[str]] = None
+    correct_answer: Optional[str] = None
+    explanation: Optional[str] = None
+    difficulty: Optional[int] = None
+
+
+class GenerateQuestionsRequest(BaseModel):
+    count: int = 10
+    question_type: QuestionType = QuestionType.MCQ
+    bloom_level: Optional[BloomLevel] = None
+    language: str = "vi"
+
+
+# ========================
+# Chat Schemas
+# ========================
+
+class ChatMessage(BaseModel):
+    message: str
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    sources: Optional[List[Dict[str, Any]]] = None
+
+
+# ========================
+# Video Schemas
+# ========================
+
+class VideoCreateRequest(BaseModel):
+    script_text: str
+    teacher_image_url: str
+    language: str = "vi"
+
+
+class VideoJobResponse(BaseModel):
+    job_id: str
+    status: JobStatus
+    output_video_url: Optional[str] = None
+    error_message: Optional[str] = None
+
+
+# ========================
+# Quiz & Grading Schemas (Phase 8)
+# ========================
+
+class QuizCreate(BaseModel):
+    lecture_id: str
+    title: str
+    time_limit_minutes: int = 15
+    total_questions: int = 10
+    question_ids: List[str]  # List of IDs from question bank
+
+
+class QuizResponse(BaseModel):
+    id: str
+    lecture_id: str
+    title: str
+    time_limit_minutes: int
+    total_questions: int
+    is_published: bool
+    created_at: datetime
+
+
+class QuizSessionStart(BaseModel):
+    quiz_id: str
+
+
+class StudentAnswerSubmission(BaseModel):
+    question_id: str
+    student_answer: str
+
+
+class QuizSubmission(BaseModel):
+    session_id: str
+    answers: List[StudentAnswerSubmission]
+
+
+class QuizSessionResponse(BaseModel):
+    id: str
+    student_id: str
+    quiz_id: str
+    status: str
+    score: Optional[float] = None
+    total_correct: int = 0
+    total_questions: int = 0
+    started_at: datetime
+    completed_at: Optional[datetime] = None
+
+
+class GradedAnswer(BaseModel):
+    question_id: str
+    student_answer: str
+    is_correct: bool
+    correct_answer: str
+    explanation: Optional[str] = None
+    ai_feedback: Optional[str] = None
+
+
+class QuizResultResponse(BaseModel):
+    session: QuizSessionResponse
+    answers: List[GradedAnswer]

@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 # Chunk settings
 CHUNK_SIZE     = 800   # characters per chunk
 CHUNK_OVERLAP  = 100   # overlap to preserve context
-EMBEDDING_MODEL = "models/text-embedding-004"  # Gemini embedding model
+EMBEDDING_MODEL = "models/gemini-embedding-001"  # Gemini embedding model
 
 
 def chunk_text(text: str) -> list[str]:
@@ -61,6 +61,7 @@ def embed_text(text: str) -> Optional[list[float]]:
             model=EMBEDDING_MODEL,
             content=text,
             task_type="retrieval_document",
+            output_dimensionality=768,  # Thu nhỏ từ 3072 về 768 chiều cho phù hợp DB
         )
         return result["embedding"]
     except Exception as e:
@@ -111,7 +112,6 @@ def embed_and_store(
                 "lecture_id": lecture_id,
                 "chunk_index": idx,
                 "chunk_text": chunk_text_content,
-                "token_count": len(chunk_text_content.split()),
             }
 
             # Only store embedding if available

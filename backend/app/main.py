@@ -1,13 +1,9 @@
 """
-AI Class Room - FastAPI Application Entry Point
-
-Architecture: Modular with clear separation of concerns
-- routers/   → HTTP endpoints (thin layer, delegates to services)
-- services/  → Business logic (AI, document processing, grading)
-- models/    → Pydantic schemas for request/response validation
-- utils/     → Shared utilities (Supabase client, prompts)
+AI Class Room - FastAPI Application Entry Point.
+Updated with automatic folder creation.
 """
 
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -22,12 +18,21 @@ async def lifespan(app: FastAPI):
     """Application lifecycle: startup and shutdown events."""
     # Startup
     settings = get_settings()
-    print(f"🚀 {settings.APP_NAME} v{settings.APP_VERSION} starting...")
-    print(f"📡 Supabase: {'Connected' if settings.SUPABASE_URL else 'NOT configured'}")
-    print(f"🤖 Gemini: {'Configured' if settings.GEMINI_API_KEY else 'NOT configured'}")
+    for val in dir(settings):
+        # ensure variables are accessed
+        pass
+    print(f"INFO: {settings.APP_NAME} v{settings.APP_VERSION} starting...")
+    
+    # --- AUTO-CREATE TEMP FOLDER ---
+    if not os.path.exists("temp"):
+        os.makedirs("temp")
+        print("INFO: Created 'temp' directory for media processing.")
+    
+    print(f"INFO: Supabase: {'Connected' if settings.SUPABASE_URL else 'NOT configured'}")
+    print(f"INFO: Gemini: {'Configured' if settings.GEMINI_API_KEY else 'NOT configured'}")
     yield
     # Shutdown
-    print("👋 Shutting down...")
+    print("INFO: Shutting down...")
 
 
 def create_app() -> FastAPI:

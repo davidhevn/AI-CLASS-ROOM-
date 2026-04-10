@@ -25,21 +25,27 @@ def extract_text_from_pdf(file_bytes: bytes) -> ExtractedDocument:
     try:
         import fitz  # PyMuPDF
 
+        print("[DEBUG] Opening PDF with PyMuPDF")
         doc = fitz.open(stream=file_bytes, filetype="pdf")
         pages_text = []
 
+        print(f"[DEBUG] PDF has {len(doc)} pages")
         for page_num in range(len(doc)):
             page = doc[page_num]
             text = page.get_text("text")
             if text.strip():
                 pages_text.append(f"[Trang {page_num + 1}]\n{text.strip()}")
 
+        page_count = len(doc)
+        print("[DEBUG] Closing PDF")
         doc.close()
+        print("[DEBUG] Generating full_text")
         full_text = "\n\n".join(pages_text)
 
+        print("[DEBUG] Generating ExtractedDocument")
         return ExtractedDocument(
             text=full_text,
-            page_count=len(doc),
+            page_count=page_count,
             file_type="pdf",
             char_count=len(full_text),
             word_count=len(full_text.split()),

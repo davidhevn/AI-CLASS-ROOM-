@@ -17,8 +17,9 @@ export default function NewLecturePage() {
     if (result?.error) {
       setError(result.error);
       setLoading(false);
+    } else if (result?.success && result?.lectureId) {
+      router.push(`/dashboard/lectures/${result.lectureId}`);
     }
-    // On success, createLecture redirects automatically
   }
 
   return (
