@@ -90,14 +90,26 @@ async def list_quizzes(
     lecture_id: Optional[str] = None,
     token: str = Depends(get_token),
 ):
-    """List quizzes, optionally filtered by lecture."""
+    """
+    List quizzes, optionally filtered by lecture.
+    - Teacher: sees only quizzes from their own lectures.
+    - Student: sees all quizzes.
+    """
     supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+
+    query = supabase_admin.table("quizzes").select(
+        "*, lectures!inner(title, teacher_id)"
+    ).order("created_at", desc=True)
     
-    query = supabase_admin.table("quizzes").select("*")
     if lecture_id:
         query = query.eq("lecture_id", lecture_id)
         
-    result = query.order("created_at", desc=True).execute()
+    if profile.get("role") == "teacher":
+        query = query.eq("lectures.teacher_id", user.id)
+
+    result = query.execute()
     return ApiResponse(success=True, data=result.data or [])
 
 # ──────────────────────────────────────────
