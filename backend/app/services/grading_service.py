@@ -5,7 +5,7 @@ Supports MCQ, True/False, and AI-powered Short Answer scoring.
 
 import logging
 import json
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 
 logger = logging.getLogger(__name__)
 
