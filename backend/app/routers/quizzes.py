@@ -3,19 +3,22 @@ Quizzes Router - Phase 8: Quiz management and automatic grading.
 """
 
 import logging
-from typing import List, Optional
 from datetime import datetime, timezone
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from app.config import get_settings
 from app.models.schemas import (
-    ApiResponse, QuizCreate, QuizResponse, 
-    QuizSubmission, QuizResultResponse
+    ApiResponse,
+    QuizCreate,
+    QuizResponse,
+    QuizResultResponse,
+    QuizSubmission,
 )
 from app.services.grading_service import grade_quiz_submission
-from app.utils.auth_helpers import get_token, get_user_from_token, get_profile
+from app.utils.auth_helpers import get_profile, get_token, get_user_from_token
 from app.utils.supabase_client import get_supabase_admin
-from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -171,12 +174,20 @@ async def submit_quiz(
     if not session.data or session.data["student_id"] != user.id:
         raise HTTPException(status_code=403, detail="Phiên làm bài không hợp lệ")
         
+    if session.data.get("quiz_id") != quiz_id:
+        raise HTTPException(status_code=400, detail="Phiên làm bài không khớp với bài thi")
+
     if session.data["status"] == "completed":
         raise HTTPException(status_code=400, detail="Bài thi này đã được nộp trước đó")
 
     # 2. Get original questions with correct answers
-    q_ids = [a.question_id for a in body.answers]
-    full_questions = supabase_admin.table("questions").select("*").in_("id", q_ids).execute().data
+    q_ids_res = supabase_admin.table("quiz_questions").select("question_id").eq("quiz_id", quiz_id).execute()
+    all_q_ids = [item["question_id"] for item in q_ids_res.data]
+
+    if not all_q_ids:
+        full_questions = []
+    else:
+        full_questions = supabase_admin.table("questions").select("*").in_("id", all_q_ids).execute().data
     
     # 3. Grade the submission
     grading_result = grade_quiz_submission(
