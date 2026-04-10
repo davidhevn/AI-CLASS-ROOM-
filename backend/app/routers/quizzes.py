@@ -175,13 +175,17 @@ async def submit_quiz(
         raise HTTPException(status_code=400, detail="Bài thi này đã được nộp trước đó")
 
     # 2. Get original questions with correct answers
-    q_ids = [a.question_id for a in body.answers]
-    full_questions = supabase_admin.table("questions").select("*").in_("id", q_ids).execute().data
+    q_ids_res = supabase_admin.table("quiz_questions").select("question_id").eq("quiz_id", quiz_id).execute()
+    quiz_q_ids = [item["question_id"] for item in q_ids_res.data]
+    if not quiz_q_ids:
+        raise HTTPException(status_code=400, detail="Không tìm thấy câu hỏi cho bài thi này")
+
+    full_questions = supabase_admin.table("questions").select("*").in_("id", quiz_q_ids).execute().data
     
     # 3. Grade the submission
     grading_result = grade_quiz_submission(
         quiz_questions=full_questions,
-        student_answers=[a.dict() for a in body.answers],
+        student_answers=[a.model_dump() for a in body.answers],
         gemini_key=settings.GEMINI_API_KEY
     )
     
