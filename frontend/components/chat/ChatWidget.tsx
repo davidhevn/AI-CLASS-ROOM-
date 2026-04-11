@@ -42,23 +42,7 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
     return session?.access_token || "";
   }, []);
 
-  // Load history when widget opens for first time
-  useEffect(() => {
-    if (!open || historyLoaded || !isReady) return;
-    loadHistory();
-  }, [open]);
-
-  // Scroll to bottom on new messages
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  // Focus input when opened
-  useEffect(() => {
-    if (open) setTimeout(() => inputRef.current?.focus(), 200);
-  }, [open]);
-
-  async function loadHistory() {
+  const loadHistory = useCallback(async () => {
     try {
       const token = await getToken();
       const res = await fetch(`${apiUrl}/api/chat/${lectureId}/history?limit=50`, {
@@ -68,11 +52,34 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
       if (data.success) {
         setMessages(data.data?.messages || []);
       }
-    } catch {/* silent */}
-    setHistoryLoaded(true);
-  }
+    } catch {
+      /* silent */
+    } finally {
+      setHistoryLoaded(true);
+    }
+  }, [apiUrl, getToken, lectureId]);
 
-  async function sendMessage() {
+  // Load history when widget opens for first time
+  useEffect(() => {
+    if (open && !historyLoaded && isReady) {
+      loadHistory();
+    }
+  }, [open, historyLoaded, isReady, loadHistory]);
+
+  // Scroll to bottom on new messages
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  // Focus input when opened
+  useEffect(() => {
+    if (open) {
+      const timer = setTimeout(() => inputRef.current?.focus(), 200);
+      return () => clearTimeout(timer);
+    }
+  }, [open]);
+
+  const sendMessage = useCallback(async () => {
     const question = input.trim();
     if (!question || sending) return;
 
@@ -122,9 +129,9 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
     } finally {
       setSending(false);
     }
-  }
+  }, [input, sending, apiUrl, getToken, lectureId]);
 
-  async function clearHistory() {
+  const clearHistory = useCallback(async () => {
     try {
       const token = await getToken();
       await fetch(`${apiUrl}/api/chat/${lectureId}/history`, {
@@ -132,8 +139,10 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
         headers: { Authorization: `Bearer ${token}` },
       });
       setMessages([]);
-    } catch {/* silent */}
-  }
+    } catch {
+      /* silent */
+    }
+  }, [apiUrl, getToken, lectureId]);
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -156,7 +165,7 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
         ) : (
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
           </svg>
         )}
@@ -241,8 +250,8 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
                   </div>
                 )}
 
-                {messages.map((msg, idx) => (
-                  <div key={idx} className={`chat-msg chat-msg--${msg.role}`}>
+                {messages.map((msg, midx) => (
+                  <div key={midx} className={`chat-msg chat-msg--${msg.role}`}>
                     {msg.role === "assistant" && (
                       <div className="chat-msg-avatar">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

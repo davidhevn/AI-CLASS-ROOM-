@@ -46,7 +46,7 @@ export default function NewQuizPage({ params }: Props) {
         } else {
           setError(res.message);
         }
-      } catch (err) {
+      } catch {
         setError("Không thể tải danh sách câu hỏi.");
       } finally {
         setLoading(false);
@@ -97,7 +97,7 @@ export default function NewQuizPage({ params }: Props) {
       } else {
         setError(res.message);
       }
-    } catch (err) {
+    } catch {
       setError("Có lỗi xảy ra khi tạo đề thi.");
     } finally {
       setSubmitting(false);
@@ -184,12 +184,12 @@ export default function NewQuizPage({ params }: Props) {
             {questionList.length === 0 ? (
               <div className="qb-empty">
                 <p className="text-neutral-500 text-sm italic">
-                  Chưa có câu hỏi nào trong ngân hàng. <br/>Vui lòng sinh câu hỏi ở tab "Câu hỏi" trước.
+                  Chưa có câu hỏi nào trong ngân hàng. <br/>Vui lòng sinh câu hỏi ở tab &quot;Câu hỏi&quot; trước.
                 </p>
               </div>
             ) : (
               <div className="qb-list">
-                {questionList.map((q, idx) => (
+                {questionList.map((q) => (
                   <div
                     key={q.id}
                     className={`qb-card cursor-pointer transition-all ${selectedIds.has(q.id) ? 'border-brand-500 bg-brand-500/5' : ''}`}
