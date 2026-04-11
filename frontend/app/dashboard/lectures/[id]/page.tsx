@@ -44,6 +44,15 @@ interface Question {
   created_at?: string;
 }
 
+interface Quiz {
+  id: string;
+  title: string;
+  total_questions: number;
+  time_limit_minutes: number;
+  is_published: boolean;
+  created_at: string;
+}
+
 type Tab = "overview" | "questions" | "quiz" | "video";
 
 export default function LectureDetailPage() {
@@ -66,7 +75,7 @@ export default function LectureDetailPage() {
   const [questionsLoading, setQuestionsLoading] = useState(false);
 
   // Phase 8 quiz state
-  const [quizzes, setQuizzes] = useState<any[]>([]);
+  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [quizzesLoading, setQuizzesLoading] = useState(false);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -547,7 +556,7 @@ export default function LectureDetailPage() {
               </div>
             ) : (
               <div className="qb-list">
-                {quizzes.map((quiz: any) => (
+                {quizzes.map((quiz: Quiz) => (
                   <div key={quiz.id} className="qb-card" style={{ cursor: "default" }}>
                     <div className="qb-card-header" style={{ padding: "16px 20px" }}>
                       <div className="qb-card-body" style={{ flex: 1 }}>

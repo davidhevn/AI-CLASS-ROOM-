@@ -61,16 +61,10 @@ export default function TakeQuizPage({ params }: Props) {
       });
     }, 1000);
     return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, submitting, timeLeft, sessionId]);
 
-  const handleAutoSubmit = useCallback(() => {
-    if (!submitting) {
-      alert("Đã hết thời gian! Hệ thống sẽ tự động nộp bài.");
-      performSubmit();
-    }
-  }, [answers, sessionId]);
-
-  const performSubmit = async () => {
+  const performSubmit = useCallback(async () => {
     if (!sessionId || submitting) return;
     setSubmitting(true);
     try {
@@ -81,7 +75,16 @@ export default function TakeQuizPage({ params }: Props) {
       if (resp.success) router.push(`/dashboard/lectures/${lectureId}/quizzes/${quizId}/results?session=${sessionId}`);
       else { setError(resp.message); setSubmitting(false); }
     } catch { setError("Lỗi khi nộp bài."); setSubmitting(false); }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, submitting, answers, quizId, lectureId, router]);
+
+  const handleAutoSubmit = useCallback(() => {
+    if (!submitting) {
+      alert("Đã hết thời gian! Hệ thống sẽ tự động nộp bài.");
+      performSubmit();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answers, sessionId, submitting, performSubmit]);
 
   const setAnswer = (qId: string, val: string) => {
     setAnswers(prev => ({ ...prev, [qId]: val }));
