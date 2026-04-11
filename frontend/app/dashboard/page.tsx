@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getLectures } from "@/app/actions/lectures";
 import Link from "next/link";
 
 export default async function DashboardPage() {
@@ -14,6 +15,15 @@ export default async function DashboardPage() {
   const role      = profile?.role || "student";
   const fullName  = profile?.full_name || user.email || "User";
   const isTeacher = role === "teacher";
+
+  // Lấy dữ liệu bài giảng thực tế để hiển thị ở Stat
+  let lectureCount = 0;
+  try {
+    const lectures = await getLectures();
+    lectureCount = Array.isArray(lectures) ? lectures.length : 0;
+  } catch (err) {
+    console.error("Dashboard failed to fetch lectures:", err);
+  }
 
   return (
     <main className="db-main">
@@ -50,8 +60,10 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Chưa có bài giảng nào</div>
+                <div className="db-stat-value">{lectureCount}</div>
+                <div className="db-stat-trend">
+                   {lectureCount > 0 ? `Đang có ${lectureCount} bài giảng` : "Bắt đầu tạo bài giảng đầu tiên"}
+                </div>
               </div>
               <div className="db-stat" id="stat-questions">
                 <div className="db-stat-header">
@@ -65,7 +77,7 @@ export default async function DashboardPage() {
                   </span>
                 </div>
                 <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Chưa sinh câu hỏi</div>
+                <div className="db-stat-trend">Sắp ra mắt (Phase 6)</div>
               </div>
               <div className="db-stat" id="stat-students">
                 <div className="db-stat-header">
@@ -93,7 +105,7 @@ export default async function DashboardPage() {
                   </span>
                 </div>
                 <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Chưa tạo quiz</div>
+                <div className="db-stat-trend">Sắp ra mắt (Phase 8)</div>
               </div>
             </>
           ) : (
@@ -178,7 +190,7 @@ export default async function DashboardPage() {
                 <p className="db-action-name">Quản lý bài giảng</p>
                 <p className="db-action-desc">Xem, sửa và upload tài liệu cho bài giảng</p>
               </Link>
-              <button className="db-action" id="action-gen-q">
+              <div className="db-action db-action-disabled" id="action-gen-q">
                 <div className="db-action-icon">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
@@ -187,7 +199,7 @@ export default async function DashboardPage() {
                 <p className="db-action-name">Sinh câu hỏi AI</p>
                 <p className="db-action-desc">Tự động tạo câu hỏi theo Bloom Taxonomy</p>
                 <span className="db-action-tag">Phase 6</span>
-              </button>
+              </div>
             </>
           ) : (
             <>
@@ -200,7 +212,7 @@ export default async function DashboardPage() {
                 <p className="db-action-name">Khám phá bài giảng</p>
                 <p className="db-action-desc">Xem và học các bài giảng từ giảng viên</p>
               </Link>
-              <button className="db-action" id="action-quiz">
+              <div className="db-action db-action-disabled" id="action-quiz">
                 <div className="db-action-icon">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="9 11 12 14 22 4"/>
@@ -210,8 +222,8 @@ export default async function DashboardPage() {
                 <p className="db-action-name">Làm bài kiểm tra</p>
                 <p className="db-action-desc">Kiểm tra kiến thức với phản hồi AI tức thì</p>
                 <span className="db-action-tag">Phase 8</span>
-              </button>
-              <button className="db-action" id="action-chat">
+              </div>
+              <div className="db-action db-action-disabled" id="action-chat">
                 <div className="db-action-icon">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -220,7 +232,7 @@ export default async function DashboardPage() {
                 <p className="db-action-name">Hỏi AI trợ giảng</p>
                 <p className="db-action-desc">Hỏi-đáp thông minh theo ngữ cảnh bài học</p>
                 <span className="db-action-tag">Phase 7</span>
-              </button>
+              </div>
             </>
           )}
         </div>
@@ -235,10 +247,10 @@ export default async function DashboardPage() {
             </svg>
           </div>
           <div>
-            <p className="db-notice-title">Phase 5 đang triển khai</p>
+            <p className="db-notice-title">Hệ thống đang sẵn sàng</p>
             <p className="db-notice-desc">
-              Upload tài liệu & Embedding đã hoạt động. Tiếp theo:
-              Sinh câu hỏi Bloom AI (Phase 6) → RAG Chatbot (Phase 7) → Quiz Engine (Phase 8)
+              Phần Bài giảng đã hoạt động hoàn thiện. Anh có thể tạo bài giảng và upload PDF ngay bây giờ.
+              Các tính năng AI (Phase 6-8) đang được phát triển tiếp theo.
             </p>
           </div>
         </div>
