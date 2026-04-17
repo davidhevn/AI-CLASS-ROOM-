@@ -16,13 +16,65 @@ export default async function DashboardPage() {
   const fullName  = profile?.full_name || user.email || "User";
   const isTeacher = role === "teacher";
 
-  // Lấy dữ liệu bài giảng thực tế để hiển thị ở Stat
+  // Lấy dữ liệu thống kê thực tế từ DB
   let lectureCount = 0;
+  let questionCount = 0;
+  let studentCount = 0;
+  let quizCount = 0;
+  let completedQuizCount = 0;
+  let avgScore: number | null = null;
+
   try {
     const lectures = await getLectures();
     lectureCount = Array.isArray(lectures) ? lectures.length : 0;
   } catch (err) {
     console.error("Dashboard failed to fetch lectures:", err);
+  }
+
+  try {
+    if (isTeacher) {
+      // Đếm tổng câu hỏi của giảng viên (qua lectures)
+      const { count: qCount } = await supabase
+        .from("questions")
+        .select("id, lectures!inner(teacher_id)", { count: "exact", head: true })
+        .eq("lectures.teacher_id", user.id);
+      questionCount = qCount || 0;
+
+      // Đếm tổng sinh viên (unique students đã làm quiz)
+      const { data: sessionData } = await supabase
+        .from("quiz_sessions")
+        .select("student_id");
+      const uniqueStudents = new Set((sessionData || []).map((s: { student_id: string }) => s.student_id));
+      studentCount = uniqueStudents.size;
+
+      // Đếm quiz
+      const { count: quizC } = await supabase
+        .from("quizzes")
+        .select("id", { count: "exact", head: true });
+      quizCount = quizC || 0;
+    } else {
+      // Student stats
+      const { count: doneQuiz } = await supabase
+        .from("quiz_sessions")
+        .select("id", { count: "exact", head: true })
+        .eq("student_id", user.id)
+        .eq("status", "completed");
+      completedQuizCount = doneQuiz || 0;
+
+      // Điểm trung bình
+      const { data: scores } = await supabase
+        .from("quiz_sessions")
+        .select("score")
+        .eq("student_id", user.id)
+        .eq("status", "completed")
+        .not("score", "is", null);
+      if (scores && scores.length > 0) {
+        const total = scores.reduce((sum: number, s: { score: number }) => sum + Number(s.score), 0);
+        avgScore = Math.round((total / scores.length) * 10) / 10;
+      }
+    }
+  } catch (err) {
+    console.error("Dashboard stats error:", err);
   }
 
   return (
@@ -67,7 +119,7 @@ export default async function DashboardPage() {
               </div>
               <div className="db-stat" id="stat-questions">
                 <div className="db-stat-header">
-                  <span className="db-stat-label">CÂU HỎI AI</span>
+                  <span className="db-stat-label">NGÂN HÀNG CÂU HỎI</span>
                   <span className="db-stat-icon db-stat-icon-indigo">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <circle cx="12" cy="12" r="10"/>
@@ -76,8 +128,8 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Sắp ra mắt (Phase 6)</div>
+                <div className="db-stat-value">{questionCount}</div>
+                <div className="db-stat-trend">{questionCount > 0 ? `${questionCount} câu hỏi đã tạo` : "Chưa có câu hỏi"}</div>
               </div>
               <div className="db-stat" id="stat-students">
                 <div className="db-stat-header">
@@ -91,8 +143,8 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Chưa có sinh viên</div>
+                <div className="db-stat-value">{studentCount}</div>
+                <div className="db-stat-trend">{studentCount > 0 ? `${studentCount} sinh viên đã tham gia` : "Chưa có sinh viên"}</div>
               </div>
               <div className="db-stat" id="stat-quizzes">
                 <div className="db-stat-header">
@@ -104,8 +156,8 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Sắp ra mắt (Phase 8)</div>
+                <div className="db-stat-value">{quizCount}</div>
+                <div className="db-stat-trend">{quizCount > 0 ? `${quizCount} đề thi đã tạo` : "Chưa có đề thi"}</div>
               </div>
             </>
           ) : (
@@ -133,8 +185,8 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Chưa làm bài nào</div>
+                <div className="db-stat-value">{completedQuizCount}</div>
+                <div className="db-stat-trend">{completedQuizCount > 0 ? `Đã hoàn thành ${completedQuizCount} bài` : "Chưa làm bài nào"}</div>
               </div>
               <div className="db-stat" id="stat-score">
                 <div className="db-stat-header">
@@ -146,8 +198,8 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">—</div>
-                <div className="db-stat-trend">Chưa có dữ liệu</div>
+                <div className="db-stat-value">{avgScore !== null ? avgScore : "—"}</div>
+                <div className="db-stat-trend">{avgScore !== null ? `Điểm trung bình: ${avgScore}` : "Chưa có dữ liệu"}</div>
               </div>
               <div className="db-stat" id="stat-streak">
                 <div className="db-stat-header">
@@ -196,9 +248,9 @@ export default async function DashboardPage() {
                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
                   </svg>
                 </div>
-                <p className="db-action-name">Sinh câu hỏi AI</p>
-                <p className="db-action-desc">Tự động tạo câu hỏi theo Bloom Taxonomy</p>
-                <span className="db-action-tag">Phase 6</span>
+                <p className="db-action-name">Sinh câu hỏi tự động</p>
+                <p className="db-action-desc">Tạo nhanh bộ câu hỏi theo nội dung bài giảng</p>
+                <span className="db-action-tag">Sắp có</span>
               </div>
             </>
           ) : (
@@ -220,8 +272,8 @@ export default async function DashboardPage() {
                   </svg>
                 </div>
                 <p className="db-action-name">Làm bài kiểm tra</p>
-                <p className="db-action-desc">Kiểm tra kiến thức với phản hồi AI tức thì</p>
-                <span className="db-action-tag">Phase 8</span>
+                <p className="db-action-desc">Kiểm tra kiến thức và xem phản hồi chi tiết</p>
+                <span className="db-action-tag">Sắp có</span>
               </div>
               <div className="db-action db-action-disabled" id="action-chat">
                 <div className="db-action-icon">
@@ -229,9 +281,9 @@ export default async function DashboardPage() {
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                   </svg>
                 </div>
-                <p className="db-action-name">Hỏi AI trợ giảng</p>
-                <p className="db-action-desc">Hỏi-đáp thông minh theo ngữ cảnh bài học</p>
-                <span className="db-action-tag">Phase 7</span>
+                <p className="db-action-name">Hỏi đáp theo bài học</p>
+                <p className="db-action-desc">Trao đổi nhanh dựa trên nội dung đã học</p>
+                <span className="db-action-tag">Sắp có</span>
               </div>
             </>
           )}
@@ -249,8 +301,8 @@ export default async function DashboardPage() {
           <div>
             <p className="db-notice-title">Hệ thống đang sẵn sàng</p>
             <p className="db-notice-desc">
-              Phần Bài giảng đã hoạt động hoàn thiện. Anh có thể tạo bài giảng và upload PDF ngay bây giờ.
-              Các tính năng AI (Phase 6-8) đang được phát triển tiếp theo.
+              Phân hệ Bài giảng đã hoạt động ổn định. Bạn có thể tạo bài giảng và tải tài liệu PDF ngay.
+              Một số tính năng nâng cao đang được hoàn thiện và sẽ cập nhật trong các bản tiếp theo.
             </p>
           </div>
         </div>

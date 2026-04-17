@@ -37,29 +37,28 @@ export default function RegisterPage() {
           </div>
           <div className="auth-left-hero">
             <h2 className="auth-left-title">
-              Tham gia cùng<br />
-              <span>hàng nghìn người dùng</span>
+              Tạo tài khoản mới<br />
+              <span>và bắt đầu ngay</span>
             </h2>
             <p className="auth-left-desc">
-              Tạo tài khoản miễn phí và bắt đầu trải nghiệm nền tảng AI
-              hỗ trợ dạy-học thông minh nhất Việt Nam.
+              Chọn vai trò phù hợp để quản lý lớp học hoặc tham gia học tập thuận tiện hơn.
             </p>
             <div className="auth-left-stats">
               <div className="auth-stat">
-                <div className="auth-stat-value">FastAPI</div>
-                <div className="auth-stat-label">Backend Python</div>
+                <div className="auth-stat-value">Giảng viên</div>
+                <div className="auth-stat-label">Tạo bài và theo dõi lớp</div>
               </div>
               <div className="auth-stat">
-                <div className="auth-stat-value">Next.js</div>
-                <div className="auth-stat-label">Frontend</div>
+                <div className="auth-stat-value">Sinh viên</div>
+                <div className="auth-stat-label">Học và làm kiểm tra</div>
               </div>
               <div className="auth-stat">
-                <div className="auth-stat-value">Render</div>
-                <div className="auth-stat-label">Deploy backend</div>
+                <div className="auth-stat-value">Tài liệu</div>
+                <div className="auth-stat-label">Tập trung theo môn học</div>
               </div>
               <div className="auth-stat">
-                <div className="auth-stat-value">Vercel</div>
-                <div className="auth-stat-label">Deploy frontend</div>
+                <div className="auth-stat-value">Tiến độ</div>
+                <div className="auth-stat-label">Theo dõi rõ ràng</div>
               </div>
             </div>
           </div>
@@ -132,7 +131,7 @@ export default function RegisterPage() {
                   </div>
                   <div>
                     <div className="role-btn-label">Sinh viên</div>
-                    <div className="role-btn-desc">Học tập, làm quiz và hỏi AI</div>
+                    <div className="role-btn-desc">Học tập, làm bài kiểm tra và xem kết quả</div>
                   </div>
                 </button>
 
@@ -150,7 +149,7 @@ export default function RegisterPage() {
                   </div>
                   <div>
                     <div className="role-btn-label">Giảng viên</div>
-                    <div className="role-btn-desc">Tạo bài giảng và câu hỏi AI</div>
+                    <div className="role-btn-desc">Tạo bài giảng và xây dựng ngân hàng câu hỏi</div>
                   </div>
                 </button>
               </div>
@@ -177,6 +176,10 @@ export default function RegisterPage() {
             <Link href="/login" className="form-link" id="goto-login">
               Đăng nhập
             </Link>
+          </p>
+
+          <p className="auth-back-home">
+            <Link href="/">Quay lại trang chủ</Link>
           </p>
         </div>
       </div>

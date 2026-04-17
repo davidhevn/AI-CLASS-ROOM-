@@ -2,9 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "AI Class Room – Nền tảng học tập thông minh",
+  title: "AI Class Room – Nền tảng hỗ trợ dạy và học",
   description:
-    "Hệ thống AI hỗ trợ dạy-học tích hợp Video Lip-sync, sinh câu hỏi tự động theo Bloom Taxonomy và RAG Chatbot.",
+    "Nền tảng hỗ trợ giảng viên và sinh viên với bài giảng số, bộ câu hỏi và công cụ học tập theo ngữ cảnh.",
 };
 
 export default function HomePage() {
@@ -31,15 +31,14 @@ export default function HomePage() {
       <section className="l-hero">
         <div className="l-hero-label">
           <span className="l-hero-label-dot" />
-          ICTU Research Project · 2026
+          Dự án nghiên cứu ICTU · 2026
         </div>
         <h1 className="l-hero-title">
-          Nền tảng giảng dạy<br />
-          <span>được hỗ trợ bởi AI</span>
+          Nền tảng hỗ trợ<br />
+          <span>dạy và học hiệu quả hơn</span>
         </h1>
         <p className="l-hero-desc">
-          Tự động sinh câu hỏi theo Bloom Taxonomy, hỏi-đáp RAG theo ngữ cảnh bài giảng,
-          và tạo video bài giảng AI — toàn bộ trên hạ tầng miễn phí.
+          Quản lý bài giảng, tạo bộ câu hỏi, theo dõi kết quả và hỗ trợ học tập theo nội dung môn học.
         </p>
         <div className="l-hero-actions">
           <Link href="/register" className="l-btn-primary" id="hero-start">
@@ -51,6 +50,12 @@ export default function HomePage() {
           <Link href="/login" className="l-btn-secondary" id="hero-login">
             Đã có tài khoản
           </Link>
+        </div>
+
+        <div className="l-trust">
+          <span className="l-trust-item">Câu hỏi theo nội dung bài giảng</span>
+          <span className="l-trust-item">Trao đổi theo ngữ cảnh học tập</span>
+          <span className="l-trust-item">Bài giảng video từ kịch bản</span>
         </div>
       </section>
 
@@ -66,7 +71,7 @@ export default function HomePage() {
           </div>
           <h3 className="l-feature-title">Sinh câu hỏi tự động</h3>
           <p className="l-feature-desc">
-            MCQ, True/False, Short Answer theo 6 cấp độ Bloom từ nội dung bài giảng qua Gemini 2.0 Flash.
+            Tạo câu hỏi trắc nghiệm và tự luận ngắn từ tài liệu bài giảng.
           </p>
         </div>
 
@@ -76,9 +81,9 @@ export default function HomePage() {
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
           </div>
-          <h3 className="l-feature-title">RAG Chatbot</h3>
+          <h3 className="l-feature-title">Hỏi đáp theo bài học</h3>
           <p className="l-feature-desc">
-            Hỏi-đáp thông minh theo ngữ cảnh bài giảng nhờ pgvector + LangChain + Gemini.
+            Trao đổi nhanh với trợ lý học tập dựa trên nội dung đã tải lên.
           </p>
         </div>
 
@@ -89,9 +94,9 @@ export default function HomePage() {
               <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
             </svg>
           </div>
-          <h3 className="l-feature-title">Video Lip-sync</h3>
+          <h3 className="l-feature-title">Video bài giảng</h3>
           <p className="l-feature-desc">
-            Tạo video bài giảng từ kịch bản + ảnh giảng viên + giọng đọc Edge-TTS tự động.
+            Tạo video từ kịch bản, ảnh giảng viên và giọng đọc tự động.
           </p>
         </div>
 
@@ -102,9 +107,9 @@ export default function HomePage() {
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
             </svg>
           </div>
-          <h3 className="l-feature-title">Quiz & Chấm điểm AI</h3>
+          <h3 className="l-feature-title">Kiểm tra và phản hồi</h3>
           <p className="l-feature-desc">
-            Làm bài kiểm tra với phản hồi chi tiết tức thì, theo dõi tiến độ học tập cá nhân.
+            Tổ chức bài kiểm tra và xem phản hồi kết quả ngay trên hệ thống.
           </p>
         </div>
       </section>
@@ -122,9 +127,9 @@ export default function HomePage() {
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12"/>
             </svg>
-            $0 / tháng
+            Chi phí thấp
           </span>
-          · 100% Free Infrastructure
+          · Hạ tầng triển khai linh hoạt
         </div>
       </footer>
     </div>

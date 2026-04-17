@@ -36,29 +36,28 @@ export default function LoginPage() {
 
           <div className="auth-left-hero">
             <h2 className="auth-left-title">
-              Dạy và học<br />
-              <span>thông minh hơn</span>
+              Bắt đầu phiên học<br />
+              <span>nhanh và gọn</span>
             </h2>
             <p className="auth-left-desc">
-              Nền tảng AI hỗ trợ giảng dạy tự động hoá sinh câu hỏi,
-              chấm điểm và tạo video bài giảng.
+              Đăng nhập để quản lý bài giảng, câu hỏi và tiến độ học tập trong một nơi duy nhất.
             </p>
             <div className="auth-left-stats">
               <div className="auth-stat">
-                <div className="auth-stat-value">Gemini</div>
-                <div className="auth-stat-label">LLM chính</div>
+                <div className="auth-stat-value">Bài giảng</div>
+                <div className="auth-stat-label">Quản lý tập trung</div>
               </div>
               <div className="auth-stat">
-                <div className="auth-stat-value">pgvector</div>
-                <div className="auth-stat-label">RAG Vector DB</div>
+                <div className="auth-stat-value">Câu hỏi</div>
+                <div className="auth-stat-label">Tạo và chỉnh sửa nhanh</div>
               </div>
               <div className="auth-stat">
-                <div className="auth-stat-value">Bloom</div>
-                <div className="auth-stat-label">Taxonomy câu hỏi</div>
+                <div className="auth-stat-value">Kiểm tra</div>
+                <div className="auth-stat-label">Theo dõi kết quả</div>
               </div>
               <div className="auth-stat">
-                <div className="auth-stat-value">$0</div>
-                <div className="auth-stat-label">Chi phí hạ tầng</div>
+                <div className="auth-stat-value">Ổn định</div>
+                <div className="auth-stat-label">Sử dụng hằng ngày</div>
               </div>
             </div>
           </div>
@@ -126,6 +125,10 @@ export default function LoginPage() {
             <Link href="/register" className="form-link" id="goto-register">
               Tạo tài khoản
             </Link>
+          </p>
+
+          <p className="auth-back-home">
+            <Link href="/">Quay lại trang chủ</Link>
           </p>
         </div>
       </div>
