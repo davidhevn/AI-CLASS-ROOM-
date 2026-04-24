@@ -74,6 +74,15 @@ async def create_quiz(
             
         supabase_admin.table("quiz_questions").insert(links).execute()
         
+        # Invalidate analytics cache when new quiz is created
+        try:
+            from app.utils.cache import get_analytics_cache
+            cache = get_analytics_cache()
+            cache.delete(f"analytics:overview:{user.id}")
+            logger.info(f"Invalidated analytics cache for user {user.id}")
+        except Exception as cache_err:
+            logger.warning(f"Cache invalidation failed: {cache_err}")
+        
         return ApiResponse(success=True, message="Đã tạo đề thi thành công", data=quiz_res.data[0])
     except HTTPException:
         raise
@@ -181,7 +190,7 @@ async def submit_quiz(
     # 3. Grade the submission
     grading_result = grade_quiz_submission(
         quiz_questions=full_questions,
-        student_answers=[a.dict() for a in body.answers],
+        student_answers=[a.model_dump() for a in body.answers],
         gemini_key=settings.GEMINI_API_KEY
     )
     
@@ -208,6 +217,16 @@ async def submit_quiz(
     
     if answer_records:
         supabase_admin.table("student_answers").insert(answer_records).execute()
+        
+        # Invalidate analytics cache when quiz is submitted
+        try:
+            from app.utils.cache import get_analytics_cache
+            cache = get_analytics_cache()
+            # Invalidate overview cache (we don't have user.id here, so invalidate by prefix)
+            cache.invalidate_prefix("analytics:overview:")
+            logger.info("Invalidated analytics cache after quiz submission")
+        except Exception as cache_err:
+            logger.warning(f"Cache invalidation failed: {cache_err}")
         
     return ApiResponse(
         success=True, 
@@ -272,3 +291,135 @@ async def get_results(
             "answers": formatted_answers
         }
     )
+
+# ──────────────────────────────────────────
+# 6. Quiz Analytics (Teacher Dashboard)
+# ──────────────────────────────────────────
+
+@router.get("/{quiz_id}/analytics", response_model=ApiResponse)
+async def get_quiz_analytics(
+    quiz_id: str,
+    token: str = Depends(get_token),
+):
+    """
+    Get analytics for a quiz — teacher only.
+    Returns: average score, pass rate, score distribution,
+    per-student results, and most-missed questions.
+    """
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+
+    if profile.get("role") not in ["teacher", "admin"]:
+        raise HTTPException(status_code=403, detail="Chỉ giảng viên mới có quyền xem analytics")
+
+    try:
+        # 1. Get all completed sessions for this quiz
+        sessions_res = supabase_admin.table("quiz_sessions").select(
+            "id, student_id, score, total_correct, total_questions, completed_at, "
+            "profiles(full_name)"
+        ).eq("quiz_id", quiz_id).eq("status", "completed").order(
+            "completed_at", desc=True
+        ).execute()
+
+        sessions = sessions_res.data or []
+
+        if not sessions:
+            return ApiResponse(
+                success=True,
+                message="Chưa có sinh viên nào hoàn thành bài thi này.",
+                data={
+                    "total_submissions": 0,
+                    "avg_score": 0,
+                    "pass_rate": 0,
+                    "score_distribution": [],
+                    "students": [],
+                    "most_missed": [],
+                }
+            )
+
+        # 2. Calculate stats
+        scores = [s["score"] for s in sessions if s.get("score") is not None]
+        avg_score = round(sum(scores) / len(scores), 1) if scores else 0
+        pass_count = sum(1 for s in scores if s >= 50)
+        pass_rate = round((pass_count / len(scores)) * 100, 1) if scores else 0
+
+        # Score distribution (buckets: 0-20, 20-40, 40-60, 60-80, 80-100)
+        buckets = [0, 0, 0, 0, 0]
+        bucket_labels = ["0-20%", "20-40%", "40-60%", "60-80%", "80-100%"]
+        for s in scores:
+            idx = min(int(s) // 20, 4)
+            buckets[idx] += 1
+        score_distribution = [
+            {"label": bucket_labels[i], "count": buckets[i]}
+            for i in range(5)
+        ]
+
+        # 3. Per-student results
+        students = []
+        for s in sessions:
+            students.append({
+                "student_id": s["student_id"],
+                "full_name": (s.get("profiles") or {}).get("full_name", "N/A"),
+                "score": s.get("score", 0),
+                "total_correct": s.get("total_correct", 0),
+                "total_questions": s.get("total_questions", 0),
+                "completed_at": s.get("completed_at"),
+            })
+
+        # 4. Most-missed questions
+        session_ids = [s["id"] for s in sessions]
+        most_missed = []
+        if session_ids:
+            answers_res = supabase_admin.table("student_answers").select(
+                "question_id, is_correct, questions(content, type)"
+            ).in_("session_id", session_ids).execute()
+
+            answers = answers_res.data or []
+
+            # Aggregate by question_id
+            question_stats: dict = {}
+            for a in answers:
+                qid = a["question_id"]
+                if qid not in question_stats:
+                    q_info = a.get("questions") or {}
+                    question_stats[qid] = {
+                        "question_id": qid,
+                        "content": q_info.get("content", ""),
+                        "type": q_info.get("type", ""),
+                        "total_attempts": 0,
+                        "wrong_count": 0,
+                    }
+                question_stats[qid]["total_attempts"] += 1
+                if not a.get("is_correct"):
+                    question_stats[qid]["wrong_count"] += 1
+
+            # Sort by wrong rate descending
+            for qs in question_stats.values():
+                qs["wrong_rate"] = round(
+                    (qs["wrong_count"] / qs["total_attempts"]) * 100, 1
+                ) if qs["total_attempts"] > 0 else 0
+
+            most_missed = sorted(
+                question_stats.values(),
+                key=lambda x: x["wrong_rate"],
+                reverse=True
+            )[:10]  # Top 10 most missed
+
+        return ApiResponse(
+            success=True,
+            data={
+                "total_submissions": len(sessions),
+                "avg_score": avg_score,
+                "pass_rate": pass_rate,
+                "score_distribution": score_distribution,
+                "students": students,
+                "most_missed": most_missed,
+            }
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Quiz analytics error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

@@ -1,46 +1,65 @@
 """
 LLM Service - Gemini (primary) + Groq/Llama (fallback).
-Phase 6 implementation.
+Phase 6 implementation - Updated with better error handling.
 """
 
 import json
 import logging
 import re
+import time
 from typing import Optional
 
 logger = logging.getLogger(__name__)
 
+# Retry configuration
+MAX_RETRIES = 3
+RETRY_DELAY = 2  # seconds
 
-# ──────────────────────────────────────────
-# Gemini
-# ──────────────────────────────────────────
 
-def _call_gemini(prompt: str, api_key: str) -> str:
-    """Call Gemini 2.0 Flash and return raw text response."""
+def _call_gemini(prompt: str, api_key: str, retries: int = MAX_RETRIES) -> str:
+    """Call Gemini 2.0 Flash with retry logic."""
     import google.generativeai as genai  # type: ignore
 
-    genai.configure(api_key=api_key)
-    model = genai.GenerativeModel("gemini-2.0-flash")
-    response = model.generate_content(prompt)
-    return response.text
+    last_error = None
+    for attempt in range(retries):
+        try:
+            genai.configure(api_key=api_key)
+            model = genai.GenerativeModel("gemini-2.0-flash")
+            response = model.generate_content(prompt)
+            logger.info("LLM: Gemini request successful")
+            return response.text
+        except Exception as e:
+            last_error = e
+            logger.warning(f"LLM: Gemini attempt {attempt + 1} failed: {e}")
+            if attempt < retries - 1:
+                time.sleep(RETRY_DELAY * (attempt + 1))
+
+    raise RuntimeError(f"Gemini failed after {retries} attempts: {last_error}")
 
 
-# ──────────────────────────────────────────
-# Groq (fallback)
-# ──────────────────────────────────────────
-
-def _call_groq(prompt: str, api_key: str) -> str:
-    """Call Groq (Llama-3.1-8b-instant) and return raw text response."""
+def _call_groq(prompt: str, api_key: str, retries: int = MAX_RETRIES) -> str:
+    """Call Groq (Llama-3.1-8b-instant) with retry logic."""
     from groq import Groq  # type: ignore
 
-    client = Groq(api_key=api_key)
-    chat = client.chat.completions.create(
-        model="llama-3.1-8b-instant",
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.7,
-        max_tokens=4096,
-    )
-    return chat.choices[0].message.content or ""
+    last_error = None
+    for attempt in range(retries):
+        try:
+            client = Groq(api_key=api_key)
+            chat = client.chat.completions.create(
+                model="llama-3.1-8b-instant",
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.7,
+                max_tokens=4096,
+            )
+            logger.info("LLM: Groq request successful")
+            return chat.choices[0].message.content or ""
+        except Exception as e:
+            last_error = e
+            logger.warning(f"LLM: Groq attempt {attempt + 1} failed: {e}")
+            if attempt < retries - 1:
+                time.sleep(RETRY_DELAY * (attempt + 1))
+
+    raise RuntimeError(f"Groq failed after {retries} attempts: {last_error}")
 
 
 # ──────────────────────────────────────────
@@ -54,28 +73,43 @@ def call_llm(
     prefer: str = "gemini",
 ) -> str:
     """
-    Call LLM with automatic fallback.
+    Call LLM with automatic fallback and retry logic.
     prefer="gemini" → try Gemini first, fallback to Groq.
     prefer="groq"   → try Groq first, fallback to Gemini.
     Returns raw text from the model.
     """
+    if not gemini_key and not groq_key:
+        raise RuntimeError("No LLM API keys provided")
+
     providers = ["gemini", "groq"] if prefer == "gemini" else ["groq", "gemini"]
 
-    last_error: Optional[Exception] = None
+    # Map to actual key
+    key_map = {"gemini": gemini_key, "groq": groq_key}
+
+    # Try each provider in order
+    tried = []
     for provider in providers:
+        key = key_map.get(provider)
+        if not key:
+            logger.info(f"LLM: Skipping {provider} (no API key)")
+            tried.append(provider)
+            continue
+
+        tried.append(provider)
         try:
-            if provider == "gemini" and gemini_key:
-                logger.info("LLM: using Gemini 2.0 Flash")
-                return _call_gemini(prompt, gemini_key)
-            elif provider == "groq" and groq_key:
-                logger.info("LLM: using Groq / Llama-3.1")
-                return _call_groq(prompt, groq_key)
+            if provider == "gemini":
+                logger.info(f"LLM: Trying {provider}...")
+                return _call_gemini(prompt, key)
+            elif provider == "groq":
+                logger.info(f"LLM: Trying {provider}...")
+                return _call_groq(prompt, key)
         except Exception as e:
             logger.warning(f"LLM {provider} failed: {e}")
-            last_error = e
+            continue
 
     raise RuntimeError(
-        f"Tất cả LLM đều thất bại. Lỗi cuối: {last_error}"
+        f"All LLM providers failed. Tried: {', '.join(tried)}. "
+        f"Please check API keys configuration."
     )
 
 

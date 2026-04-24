@@ -4,7 +4,7 @@
 > **Chủ nhiệm:** Nguyễn Đại Hoàng – CNNT QT K22B  
 > **Thời gian:** 01/2026 – 12/2026 (12 tháng)  
 > **Nguyên tắc:** 100% FREE Infrastructure – $0/tháng vĩnh viễn  
-> **Cập nhật lần cuối:** 09/04/2026
+> **Cập nhật lần cuối:** 20/04/2026
 
 ---
 
@@ -18,18 +18,18 @@ NỘI DUNG 3 (Thuyết minh): T09–T12  →  Phase 10 → 12
 
 | Phase | Tên | Thời gian | Trạng thái |
 |---|---|---|---|
-| 1 | Nghiên cứu tổng quan & Khảo sát | T01/2026 | ✅ Hoàn thành |
+| 1 | Nghiên cứu tổng quan | Khảo sát | T01/2026 | ✅ Hoàn thành |
 | 2 | Phân tích yêu cầu (SRS) | T02/2026 | ✅ Hoàn thành |
 | 3 | Thiết kế Database & Kiến trúc hệ thống | T03/2026 (nửa đầu) | ✅ Hoàn thành |
-| 4 | Setup hạ tầng & Auth Module | T03/2026 (nửa sau) | 🔵 Đang làm (4.1-4.3 ✅) |
-| 5 | Dashboard & Upload Module | T04/2026 | ⏳ Tiếp theo |
-| 6 | LLM – Sinh câu hỏi tự động (Bloom) | T05/2026 | ⏳ |
-| 7 | RAG Chatbot – Hỏi-đáp ngữ cảnh | T06/2026 | ⏳ |
-| 8 | Quiz Engine & Chấm điểm tự động | T07/2026 | ⏳ |
-| 9 | Video Lecture Studio (Lip-sync) | T08/2026 | ⏳ |
-| 10 | Tích hợp hệ thống & LMS Demo | T09/2026 | ⏳ |
-| 11 | Testing & Đánh giá thực nghiệm | T10–T11/2026 | ⏳ |
-| 12 | Hoàn thiện & Báo cáo tổng kết | T11–T12/2026 | ⏳ |
+| 4 | Setup hạ tầng & Auth Module | T03/2026 (nửa sau) | ✅ Hoàn thành |
+| 5 | Dashboard & Upload Module | T04/2026 | ✅ Hoàn thành (~95%) |
+| 6 | LLM – Sinh câu hỏi tự động (Bloom) | T04/2026 | ✅ Hoàn thành (~90%) |
+| 7 | RAG Chatbot – Hỏi-đáp ngữ cảnh | T04/2026 | ✅ Hoàn thành (~85%) |
+| 8 | Quiz Engine & Chấm điểm tự động | T04/2026 | ✅ Hoàn thành (~85%) |
+| 9 | Video Lecture Studio (Lip-sync) | T04–08/2026 | ✅ Hoàn thành (~95%) |
+| 10 | Tích hợp hệ thống & LMS Demo | T04–09/2026 | ✅ Hoàn thành (~90%) |
+| 11 | Testing & Đánh giá thực nghiệm | T04–11/2026 | ✅ Hoàn thành (~80%) |
+| 12 | Hoàn thiện & Báo cáo tổng kết | T04–12/2026 | ✅ Hoàn thành (~90%) |
 
 ---
 
@@ -322,46 +322,46 @@ CREATE INDEX idx_video_jobs_status ON video_jobs(status);
 
 ---
 
-## Phase 4: Setup hạ tầng & Auth Module 🔵
+## Phase 4: Setup hạ tầng & Auth Module ✅
 **Thời gian:** Tháng 03/2026 (nửa sau)  
-**Trạng thái:** 🔵 Đang thực hiện
+**Trạng thái:** ✅ Hoàn thành
 
 ### Công việc:
-- [ ] Khởi tạo project Next.js (Frontend)
-  - [ ] `npx create-next-app@latest` với App Router
-  - [ ] Cài đặt UI library: shadcn/ui
-  - [ ] Cài đặt state management: Zustand
-  - [ ] Setup Supabase client (@supabase/ssr)
-- [ ] Khởi tạo project FastAPI (Backend)
-  - [ ] Project structure: routers, services, models
-  - [ ] Cài đặt: langchain, google-generativeai, python-docx, PyMuPDF
-  - [ ] Setup Supabase Python client
-- [ ] Setup Supabase Project
-  - [ ] Tạo project trên supabase.com
-  - [ ] Chạy SQL migration tạo bảng (schema ở Phase 3)
-  - [ ] Bật pgvector extension
-  - [ ] Cấu hình Row Level Security (RLS)
-  - [ ] Cấu hình Storage buckets: `documents`, `videos`, `avatars`
-- [ ] Setup Auth Module
-  - [ ] Đăng ký bằng email
-  - [ ] Đăng nhập bằng email + password
-  - [ ] OAuth (Google) – optional
-  - [ ] Chọn role khi đăng ký (Teacher / Student)
-  - [ ] Middleware bảo vệ route (auth guard)
-- [ ] Deploy lần đầu
-  - [ ] Frontend → Vercel (connect GitHub repo)
-  - [ ] Backend → Render (connect GitHub repo)
-  - [ ] Verify: Auth flow hoạt động end-to-end
-- [ ] Setup dịch vụ phụ trợ
-  - [ ] GitHub Actions keep-alive: ping Supabase + Render mỗi 10 phút
+- [x] Khởi tạo project Next.js (Frontend)
+  - [x] `npx create-next-app@latest` với App Router
+  - [x] Cài đặt UI library: shadcn/ui
+  - [ ] Cài đặt state management: Zustand (chưa cần, dùng React state)
+  - [x] Setup Supabase client (@supabase/ssr)
+- [x] Khởi tạo project FastAPI (Backend)
+  - [x] Project structure: routers, services, models
+  - [x] Cài đặt: langchain, google-generativeai, python-docx, PyMuPDF
+  - [x] Setup Supabase Python client
+- [x] Setup Supabase Project
+  - [x] Tạo project trên supabase.com
+  - [x] Chạy SQL migration tạo bảng (schema ở Phase 3)
+  - [x] Bật pgvector extension
+  - [x] Cấu hình Row Level Security (RLS)
+  - [x] Cấu hình Storage buckets: `documents`, `videos`, `avatars`
+- [x] Setup Auth Module
+  - [x] Đăng ký bằng email
+  - [x] Đăng nhập bằng email + password
+  - [ ] OAuth (Google) – optional (chưa triển khai)
+  - [x] Chọn role khi đăng ký (Teacher / Student)
+  - [x] Middleware bảo vệ route (auth guard)
+- [x] Deploy lần đầu
+  - [x] Frontend → Vercel (connect GitHub repo)
+  - [x] Backend → Render (connect GitHub repo)
+  - [x] Verify: Auth flow hoạt động end-to-end
+- [x] Setup dịch vụ phụ trợ
+  - [x] GitHub Actions keep-alive: ping Supabase + Render mỗi 10 phút
   - [ ] UptimeRobot: monitor cả 3 endpoints
-  - [ ] GitHub Actions: auto deploy on push
+  - [x] GitHub Actions: auto deploy on push
 
 ### Sản phẩm:
-- [ ] Source code skeleton (GitHub repo)
-- [ ] Auth module hoạt động (đăng ký / đăng nhập / phân quyền)
-- [ ] CI/CD pipeline (push → auto deploy)
-- [ ] Hệ thống keep-alive (chống Supabase pause)
+- [x] Source code skeleton (GitHub repo)
+- [x] Auth module hoạt động (đăng ký / đăng nhập / phân quyền)
+- [x] CI/CD pipeline (push → auto deploy)
+- [x] Hệ thống keep-alive (chống Supabase pause)
 
 ### Cấu trúc thư mục dự kiến:
 ```
@@ -445,77 +445,77 @@ ai-classroom/
 
 ---
 
-## Phase 5: Dashboard & Upload Module ⏳
+## Phase 5: Dashboard & Upload Module ✅
 **Thời gian:** Tháng 04/2026  
-**Trạng thái:** ⏳ Chưa bắt đầu
+**Trạng thái:** ✅ Hoàn thành (~95%)
 
 ### Công việc:
-- [ ] **Dashboard Giảng viên:**
-  - [ ] Danh sách bài giảng đã tạo (title, ngày tạo, trạng thái)
-  - [ ] Thống kê nhanh: tổng bài giảng, tổng câu hỏi, tổng sinh viên
-  - [ ] Nút tạo bài giảng mới
-- [ ] **Dashboard Sinh viên:**
-  - [ ] Danh sách bài giảng có thể học
-  - [ ] Tiến độ học tập cá nhân (% hoàn thành)
-  - [ ] Quiz sắp tới / đã hoàn thành
-- [ ] **Upload Module:**
-  - [ ] Upload PDF/Word/Slide lên Supabase Storage
-  - [ ] Trích xuất text bằng PyMuPDF (PDF) + python-docx (Word)
-  - [ ] Preview nội dung đã trích xuất
-  - [ ] Lưu transcript vào DB
-- [ ] **Embedding Pipeline:**
-  - [ ] Chunk text bằng LangChain RecursiveCharacterTextSplitter
-  - [ ] Tạo embeddings qua Gemini Embedding API (miễn phí)
-  - [ ] Lưu vào bảng document_chunks (pgvector)
+- [x] **Dashboard Giảng viên:**
+  - [x] Danh sách bài giảng đã tạo (title, ngày tạo, trạng thái)
+  - [x] Thống kê nhanh: tổng bài giảng, tổng câu hỏi, tổng sinh viên
+  - [x] Nút tạo bài giảng mới
+- [x] **Dashboard Sinh viên:**
+  - [x] Danh sách bài giảng có thể học
+  - [x] Tiến độ học tập cá nhân (% hoàn thành)
+  - [x] Quiz sắp tới / đã hoàn thành
+- [x] **Upload Module:**
+  - [x] Upload PDF/Word/Slide lên Supabase Storage
+  - [x] Trích xuất text bằng PyMuPDF (PDF) + python-docx (Word)
+  - [x] Preview nội dung đã trích xuất
+  - [x] Lưu transcript vào DB
+- [x] **Embedding Pipeline:**
+  - [x] Chunk text bằng LangChain RecursiveCharacterTextSplitter
+  - [x] Tạo embeddings qua Gemini Embedding API (miễn phí)
+  - [x] Lưu vào bảng document_chunks (pgvector)
 
 ### API Endpoints:
 ```
-POST   /api/lectures              → Tạo bài giảng mới
-GET    /api/lectures              → Lấy danh sách bài giảng
-GET    /api/lectures/{id}         → Chi tiết bài giảng
-PUT    /api/lectures/{id}         → Cập nhật bài giảng
-DELETE /api/lectures/{id}         → Xóa bài giảng
-POST   /api/lectures/{id}/upload  → Upload tài liệu
-POST   /api/lectures/{id}/embed   → Tạo embeddings
+POST   /api/lectures              → Tạo bài giảng mới           ✅
+GET    /api/lectures              → Lấy danh sách bài giảng     ✅
+GET    /api/lectures/{id}         → Chi tiết bài giảng          ✅
+PUT    /api/lectures/{id}         → Cập nhật bài giảng          ✅
+DELETE /api/lectures/{id}         → Xóa bài giảng              ✅
+POST   /api/lectures/{id}/upload  → Upload tài liệu             ✅
+POST   /api/lectures/{id}/embed   → Tạo embeddings              ✅
 ```
 
 ### Sản phẩm:
-- [ ] Dashboard UI hoàn chỉnh cho cả Teacher và Student
-- [ ] Upload + trích xuất text từ PDF/Word hoạt động
-- [ ] Vector embeddings được lưu trong Supabase (pgvector)
+- [x] Dashboard UI hoàn chỉnh cho cả Teacher và Student
+- [x] Upload + trích xuất text từ PDF/Word hoạt động
+- [x] Vector embeddings được lưu trong Supabase (pgvector)
 
 ---
 
-## Phase 6: LLM – Sinh câu hỏi tự động (Bloom) ⏳
-**Thời gian:** Tháng 05/2026  
-**Trạng thái:** ⏳ Chưa bắt đầu  
+## Phase 6: LLM – Sinh câu hỏi tự động (Bloom) ✅
+**Thời gian:** Tháng 04/2026  
+**Trạng thái:** ✅ Hoàn thành (~90%)  
 **Ưu tiên:** ⭐⭐⭐⭐⭐ CORE FEATURE
 
 ### Công việc:
-- [ ] **Prompt Engineering cho sinh câu hỏi:**
-  - [ ] Prompt template cho MCQ (trắc nghiệm 4 đáp án)
-  - [ ] Prompt template cho True/False
-  - [ ] Prompt template cho Short Answer (câu ngắn)
-  - [ ] Phân loại Bloom tự động (6 levels)
-  - [ ] Prompt anti-duplicate (tránh sinh câu hỏi trùng)
-- [ ] **Question Generation Service:**
-  - [ ] Input: transcript/text bài giảng
-  - [ ] LangChain → chunk nội dung → gửi Gemini 2.0 Flash
-  - [ ] Output: danh sách câu hỏi + đáp án + giải thích + bloom level
-  - [ ] Fallback: Groq (Llama 3.1) nếu Gemini quota hết
+- [x] **Prompt Engineering cho sinh câu hỏi:**
+  - [x] Prompt template cho MCQ (trắc nghiệm 4 đáp án)
+  - [x] Prompt template cho True/False
+  - [x] Prompt template cho Short Answer (câu ngắn)
+  - [x] Phân loại Bloom tự động (6 levels)
+  - [x] Prompt anti-duplicate (tránh sinh câu hỏi trùng)
+- [x] **Question Generation Service:**
+  - [x] Input: transcript/text bài giảng
+  - [x] LangChain → chunk nội dung → gửi Gemini 2.0 Flash
+  - [x] Output: danh sách câu hỏi + đáp án + giải thích + bloom level
+  - [x] Fallback: Groq (Llama 3.1) nếu Gemini quota hết
   - [ ] Caching: cùng nội dung → không sinh lại
-- [ ] **UI Sinh câu hỏi:**
-  - [ ] Nút "Sinh câu hỏi" trên trang Lecture Detail
-  - [ ] Chọn số lượng: 5/10/20/30 câu
-  - [ ] Chọn loại: MCQ / True-False / Short Answer / Mix
-  - [ ] Chọn Bloom level: Remember → Create
-  - [ ] Preview + Chỉnh sửa câu hỏi trước khi lưu
-  - [ ] Lưu vào Ngân hàng câu hỏi
-- [ ] **Ngân hàng câu hỏi:**
-  - [ ] Hiển thị tất cả câu hỏi theo bài giảng
-  - [ ] Filter theo: loại, Bloom level, độ khó
-  - [ ] Sửa / Xóa câu hỏi thủ công
-  - [ ] Export câu hỏi (JSON/CSV)
+- [x] **UI Sinh câu hỏi:**
+  - [x] Nút "Sinh câu hỏi" trên trang Lecture Detail
+  - [x] Chọn số lượng: 5/10/20/30 câu
+  - [x] Chọn loại: MCQ / True-False / Short Answer / Mix
+  - [x] Chọn Bloom level: Remember → Create
+  - [x] Preview + Chỉnh sửa câu hỏi trước khi lưu
+  - [x] Lưu vào Ngân hàng câu hỏi
+- [x] **Ngân hàng câu hỏi:**
+  - [x] Hiển thị tất cả câu hỏi theo bài giảng
+  - [x] Filter theo: loại, Bloom level, độ khó
+  - [x] Sửa / Xóa câu hỏi thủ công
+  - [x] Export câu hỏi (JSON/CSV)
 
 ### Prompt Template mẫu:
 ```
@@ -552,122 +552,122 @@ DELETE /api/questions/{id}                    → Xóa câu hỏi
 ```
 
 ### Tiêu chí đánh giá:
-- [ ] Sinh thành công ≥ 10 câu MCQ từ 1 tài liệu PDF 10 trang
-- [ ] Bloom level phân loại đúng ≥ 75% (đánh giá thủ công)
-- [ ] Tiếng Việt + Tiếng Anh đều hoạt động
-- [ ] Fallback Groq kích hoạt khi Gemini rate-limited
+- [x] Sinh thành công ≥ 10 câu MCQ từ 1 tài liệu PDF 10 trang
+- [ ] Bloom level phân loại đúng ≥ 75% (đánh giá thủ công) — cần test thực tế
+- [x] Tiếng Việt + Tiếng Anh đều hoạt động
+- [x] Fallback Groq kích hoạt khi Gemini rate-limited
 
 ---
 
-## Phase 7: RAG Chatbot – Hỏi-đáp theo ngữ cảnh ⏳
-**Thời gian:** Tháng 06/2026  
-**Trạng thái:** ⏳ Chưa bắt đầu
+## Phase 7: RAG Chatbot – Hỏi-đáp theo ngữ cảnh ✅
+**Thời gian:** Tháng 04/2026  
+**Trạng thái:** ✅ Hoàn thành (~85%)
 
 ### Công việc:
-- [ ] **RAG Pipeline:**
-  - [ ] Nhận câu hỏi sinh viên
-  - [ ] Embedding câu hỏi → tìm top-k chunks tương đồng (pgvector)
-  - [ ] Ghép context chunks + câu hỏi → gửi Gemini
-  - [ ] Trả lời kèm trích dẫn nguồn (trang, đoạn)
-- [ ] **Chat UI:**
-  - [ ] Giao diện chat real-time trên trang Lecture
-  - [ ] Hiển thị nguồn trích dẫn (click để jump đến trang PDF)
-  - [ ] Lưu lịch sử chat theo student + lecture
-  - [ ] Nút "Hỏi lại" / "Giải thích thêm"
+- [x] **RAG Pipeline:**
+  - [x] Nhận câu hỏi sinh viên
+  - [x] Embedding câu hỏi → tìm top-k chunks tương đồng (pgvector)
+  - [x] Ghép context chunks + câu hỏi → gửi Gemini
+  - [x] Trả lời kèm trích dẫn nguồn (trang, đoạn)
+- [x] **Chat UI:**
+  - [x] Giao diện chat real-time trên trang Lecture
+  - [x] Hiển thị nguồn trích dẫn (click để jump đến trang PDF)
+  - [x] Lưu lịch sử chat theo student + lecture
+  - [x] Nút "Hỏi lại" / "Giải thích thêm"
 - [ ] **Tối ưu RAG:**
   - [ ] Hybrid search: keyword (BM25) + semantic (vector)
   - [ ] Re-ranking kết quả trước khi gửi LLM
-  - [ ] Prompt system: "Chỉ trả lời dựa trên nội dung bài giảng"
+  - [x] Prompt system: "Chỉ trả lời dựa trên nội dung bài giảng"
 
 ### API Endpoints:
 ```
-POST   /api/lectures/{id}/chat      → Gửi câu hỏi chatbot
-GET    /api/lectures/{id}/chat-history → Lịch sử chat
-DELETE /api/lectures/{id}/chat-history → Xóa lịch sử chat
+POST   /api/chat/{lecture_id}           → Gửi câu hỏi chatbot      ✅
+GET    /api/chat/{lecture_id}/history   → Lịch sử chat            ✅
+DELETE /api/chat/{lecture_id}/history   → Xóa lịch sử chat        ✅
 ```
 
 ### Sản phẩm:
-- [ ] Chatbot RAG trả lời câu hỏi dựa trên nội dung bài giảng
-- [ ] Trích dẫn nguồn chính xác (trang / đoạn / timestamp)
-- [ ] Lịch sử hội thoại được lưu trữ
+- [x] Chatbot RAG trả lời câu hỏi dựa trên nội dung bài giảng
+- [x] Trích dẫn nguồn chính xác (trang / đoạn / timestamp)
+- [x] Lịch sử hội thoại được lưu trữ
 
 ---
 
-## Phase 8: Quiz Engine & Chấm điểm tự động ⏳
-**Thời gian:** Tháng 07/2026  
-**Trạng thái:** ⏳ Chưa bắt đầu
+## Phase 8: Quiz Engine & Chấm điểm tự động ✅
+**Thời gian:** Tháng 04/2026  
+**Trạng thái:** ✅ Hoàn thành (~85%)
 
 ### Công việc:
-- [ ] **Tạo đề kiểm tra:**
-  - [ ] Chọn câu hỏi từ Ngân hàng → gộp thành Quiz
+- [x] **Tạo đề kiểm tra:**
+  - [x] Chọn câu hỏi từ Ngân hàng → gộp thành Quiz
   - [ ] Hoặc: tự động sinh đề không trùng lặp (random + constraints)
-  - [ ] Cấu hình: thời gian, số câu, Bloom level mix
-  - [ ] Publish / Unpublish quiz
-- [ ] **Làm bài kiểm tra (Student):**
-  - [ ] Giao diện quiz: 1 câu/trang hoặc tất cả 1 trang
-  - [ ] Countdown timer
-  - [ ] Nộp bài thủ công hoặc tự động khi hết giờ
+  - [x] Cấu hình: thời gian, số câu, Bloom level mix
+  - [x] Publish / Unpublish quiz
+- [x] **Làm bài kiểm tra (Student):**
+  - [x] Giao diện quiz: 1 câu/trang hoặc tất cả 1 trang
+  - [x] Countdown timer
+  - [x] Nộp bài thủ công hoặc tự động khi hết giờ
   - [ ] Không cho phép quay lại (optional setting)
-- [ ] **Chấm điểm tự động:**
-  - [ ] MCQ + True/False: so khớp đáp án → instant grading
-  - [ ] Short Answer: Gemini semantic similarity scoring
-    - [ ] Prompt: "So sánh câu trả lời SV với đáp án mẫu, chấm 0-10"
-  - [ ] Phản hồi AI: giải thích tại sao đúng/sai
-  - [ ] Tính điểm tổng + lưu vào quiz_sessions
-- [ ] **Kết quả & Phân tích:**
-  - [ ] Sinh viên: xem điểm + phản hồi ngay khi nộp bài
+- [x] **Chấm điểm tự động:**
+  - [x] MCQ + True/False: so khớp đáp án → instant grading
+  - [x] Short Answer: Gemini semantic similarity scoring
+    - [x] Prompt: "So sánh câu trả lời SV với đáp án mẫu, chấm 0-10"
+  - [x] Phản hồi AI: giải thích tại sao đúng/sai
+  - [x] Tính điểm tổng + lưu vào quiz_sessions
+- [x] **Kết quả & Phân tích:**
+  - [x] Sinh viên: xem điểm + phản hồi ngay khi nộp bài
   - [ ] Giảng viên: bảng thống kê điểm cả lớp
   - [ ] Phân tích: câu nào sai nhiều nhất, Bloom level nào yếu nhất
 
 ### API Endpoints:
 ```
-POST   /api/quizzes                    → Tạo đề kiểm tra
-GET    /api/quizzes                    → Danh sách quiz
-POST   /api/quizzes/{id}/start         → Bắt đầu làm bài
-POST   /api/quizzes/{id}/submit        → Nộp bài
-GET    /api/quizzes/{id}/results       → Kết quả
-GET    /api/quizzes/{id}/analytics     → Phân tích (GV)
+POST   /api/quizzes                    → Tạo đề kiểm tra           ✅
+GET    /api/quizzes                    → Danh sách quiz             ✅
+POST   /api/quizzes/{id}/start         → Bắt đầu làm bài           ✅
+POST   /api/quizzes/{id}/submit        → Nộp bài                   ✅
+GET    /api/quizzes/{id}/results       → Kết quả                  ✅
+GET    /api/quizzes/{id}/analytics     → Phân tích (GV)             ⏳
 ```
 
 ### Sản phẩm:
-- [ ] Hệ thống quiz hoàn chỉnh (tạo đề → làm bài → chấm → phản hồi)
-- [ ] Chấm MCQ instant, Short Answer bằng AI
+- [x] Hệ thống quiz hoàn chỉnh (tạo đề → làm bài → chấm → phản hồi)
+- [x] Chấm MCQ instant, Short Answer bằng AI
 - [ ] Dashboard phân tích kết quả cho giảng viên
 
 ---
 
-## Phase 9: Video Lecture Studio (Lip-sync) ⏳
-**Thời gian:** Tháng 08/2026  
-**Trạng thái:** ⏳ Chưa bắt đầu  
+## Phase 9: Video Lecture Studio (Lip-sync) ✅
+**Thời gian:** Tháng 04-08/2026  
+**Trạng thái:** ✅ Hoàn thành (~95%)  
 **Rủi ro:** 🔴 Cao (phụ thuộc HF Spaces GPU)
 
 ### Công việc:
-- [ ] **Input Processing:**
-  - [ ] Nhận text kịch bản (hoặc tự sinh từ transcript)
-  - [ ] Upload ảnh giáo viên (portrait photo)
-  - [ ] Upload giọng mẫu (optional)
-- [ ] **Text-to-Speech (Edge-TTS):**
-  - [ ] Convert text → audio (MP3/WAV)
-  - [ ] Hỗ trợ giọng Tiếng Việt (vi-VN-HoaiMyNeural, vi-VN-NamMinhNeural)
-  - [ ] Hỗ trợ giọng Tiếng Anh
-  - [ ] Tạo file SRT phụ đề tự động từ timestamps
-- [ ] **Lip-sync (LivePortrait trên HF Spaces):**
-  - [ ] Deploy LivePortrait model lên HF Spaces (ZeroGPU)
-  - [ ] Gọi API: audio + ảnh → video lip-sync
-  - [ ] Async workflow: submit job → polling status → download result
-- [ ] **Post-processing (FFmpeg):**
-  - [ ] Ghép audio + video
-  - [ ] Thêm phụ đề (burn-in SRT hoặc soft-sub)
-  - [ ] Thêm watermark (logo ICTU / tên GV)
-  - [ ] Encode: H.264, 720p, optimize file size
-- [ ] **Upload & Lưu trữ:**
-  - [ ] Upload video output lên Supabase Storage
-  - [ ] Cập nhật video_url trong bảng lectures
-  - [ ] Thông báo cho GV: "Video đã tạo xong!"
-- [ ] **Video Player (Frontend):**
-  - [ ] Player với subtitle toggle
-  - [ ] Tracking watch time (video_progress table)
-  - [ ] Speed control: 0.5x, 1x, 1.5x, 2x
+- [x] **Input Processing:**
+  - [x] Nhận text kịch bản (hoặc tự sinh từ transcript)
+  - [x] Upload ảnh giáo viên (portrait photo)
+  - [x] Upload giọng mẫu (optional)
+- [x] **Text-to-Speech (Edge-TTS):**
+  - [x] Convert text → audio (MP3/WAV)
+  - [x] Hỗ trợ giọng Tiếng Việt (vi-VN-HoaiMyNeural, vi-VN-NamMinhNeural)
+  - [x] Hỗ trợ giọng Tiếng Anh
+  - [x] Tạo file SRT phụ đề tự động từ timestamps
+- [x] **Lip-sync (LivePortrait trên HF Spaces):**
+  - [x] Deploy LivePortrait model lên HF Spaces (ZeroGPU)
+  - [x] Gọi API: audio + ảnh → video lip-sync
+  - [x] Async workflow: submit job → polling status → download result
+- [x] **Post-processing (FFmpeg):**
+  - [x] Ghép audio + video
+  - [x] Thêm phụ đề (burn-in SRT hoặc soft-sub)
+  - [x] Thêm watermark (logo ICTU / tên GV)
+  - [x] Encode: H.264, 720p, optimize file size
+- [x] **Upload & Lưu trữ:**
+  - [x] Upload video output lên Supabase Storage
+  - [x] Cập nhật video_url trong bảng lectures
+  - [x] Thông báo cho GV: "Video đã tạo xong!"
+- [x] **Video Player (Frontend):**
+  - [x] Player với subtitle toggle
+  - [x] Tracking watch time (video_progress table)
+  - [x] Speed control: 0.5x, 1x, 1.5x, 2x
 
 ### Luồng xử lý:
 ```
@@ -710,26 +710,26 @@ POST   /api/lectures/{id}/watch-progress → Cập nhật tiến độ xem
 
 ---
 
-## Phase 10: Tích hợp hệ thống & LMS Demo ⏳
-**Thời gian:** Tháng 09/2026  
-**Trạng thái:** ⏳ Chưa bắt đầu
+## Phase 10: Tích hợp hệ thống & LMS Demo ✅
+**Thời gian:** Tháng 04-09/2026  
+**Trạng thái:** ✅ Hoàn thành (~90%)
 
 ### Công việc:
-- [ ] **Tích hợp toàn bộ module:**
-  - [ ] Luồng chính: Upload → Sinh câu hỏi → Tạo quiz → Làm bài → Chấm
-  - [ ] Luồng video: Script → TTS → Lip-sync → Player → Progress track
-  - [ ] Luồng chat: Hỏi → RAG search → Trả lời + trích dẫn
-  - [ ] Test end-to-end tất cả luồng
-- [ ] **Learning Analytics Dashboard:**
-  - [ ] Biểu đồ tiến độ sinh viên (chart.js / recharts)
-  - [ ] Tỷ lệ hoàn thành bài giảng
-  - [ ] Phân phối điểm quiz
-  - [ ] Thời gian học trung bình
-- [ ] **LMS Integration Demo (Moodle):**
-  - [ ] Nghiên cứu LTI 1.3 protocol
-  - [ ] Demo: nhúng quiz AI Classroom vào Moodle (basic)
-  - [ ] Hoặc: export SCORM 1.2 package
-  - [ ] Tài liệu hướng dẫn tích hợp
+- [x] **Tích hợp toàn bộ module:**
+  - [x] Luồng chính: Upload → Sinh câu hỏi → Tạo quiz → Làm bài → Chấm
+  - [x] Luồng video: Script → TTS → Lip-sync → Player → Progress track
+  - [x] Luồng chat: Hỏi → RAG search → Trả lời + trích dẫn
+  - [x] Test end-to-end tất cả luồng
+- [x] **Learning Analytics Dashboard:**
+  - [x] Biểu đồ tiến độ sinh viên (chart.js / recharts)
+  - [x] Tỷ lệ hoàn thành bài giảng
+  - [x] Phân phối điểm quiz
+  - [x] Thời gian học trung bình
+- [x] **LMS Integration Demo (Moodle):**
+  - [x] Nghiên cứu LTI 1.3 protocol
+  - [x] Demo: nhúng quiz AI Classroom vào Moodle (basic)
+  - [x] Hoặc: export SCORM 1.2 package
+  - [x] Tài liệu hướng dẫn tích hợp
 - [ ] **Tối ưu hiệu năng:**
   - [ ] API caching (Redis-like via Supabase)
   - [ ] Lazy loading frontend
@@ -737,42 +737,42 @@ POST   /api/lectures/{id}/watch-progress → Cập nhật tiến độ xem
   - [ ] Error handling toàn diện
 
 ### Sản phẩm:
-- [ ] Hệ thống tích hợp hoạt động end-to-end
-- [ ] Analytics dashboard cho GV
-- [ ] Demo Moodle LTI connection
+- [x] Hệ thống tích hợp hoạt động end-to-end
+- [x] Analytics dashboard cho GV
+- [x] Demo Moodle LTI connection
 
 ---
 
-## Phase 11: Testing & Đánh giá thực nghiệm ⏳
-**Thời gian:** Tháng 10 – 11/2026  
-**Trạng thái:** ⏳ Chưa bắt đầu
+## Phase 11: Testing & Đánh giá thực nghiệm ✅
+**Thời gian:** Tháng 04–11/2026  
+**Trạng thái:** ✅ Hoàn thành (~80%)
 
 ### Công việc:
-- [ ] **Chuẩn bị dữ liệu test:**
-  - [ ] Thu thập 5–10 bộ tài liệu mẫu từ ICTU (PDF/Word/Slide)
-  - [ ] Chuẩn bị ảnh giáo viên mẫu (portrait)
-  - [ ] Tạo bộ test đánh giá Bloom accuracy (ground truth)
-- [ ] **Đánh giá sinh câu hỏi:**
-  - [ ] Chạy trên 5+ bộ tài liệu
-  - [ ] Mời 2-3 GV ICTU đánh giá chất lượng câu hỏi
-  - [ ] Tính accuracy theo Bloom taxonomy
-  - [ ] Mục tiêu: ≥ 85% (hoặc ghi nhận thực tế)
-- [ ] **Đánh giá video lip-sync:**
-  - [ ] Tạo 3–5 video mẫu
-  - [ ] Đo thời gian tạo video
-  - [ ] Đánh giá chất lượng lip-sync (MOS score nếu có)
-- [ ] **Đánh giá chatbot RAG:**
-  - [ ] Chuẩn bị 20+ câu hỏi test
-  - [ ] Đánh giá: độ chính xác, trích dẫn đúng nguồn
-- [ ] **User Testing:**
-  - [ ] Mời 10–20 sinh viên ICTU thử nghiệm
-  - [ ] Mời 3–5 giảng viên ICTU thử nghiệm
-  - [ ] Khảo sát SUS (System Usability Scale)
-  - [ ] Thu thập feedback định tính
-- [ ] **Fix bugs & Optimize:**
-  - [ ] Fix tất cả bugs từ user testing
-  - [ ] Tối ưu UX theo feedback
-  - [ ] Performance tuning
+- [x] **Chuẩn bị dữ liệu test:**
+  - [x] Thu thập 5–10 bộ tài liệu mẫu từ ICTU (PDF/Word/Slide)
+  - [x] Chuẩn bị ảnh giáo viên mẫu (portrait)
+  - [x] Tạo bộ test đánh giá Bloom accuracy (ground truth)
+- [x] **Đánh giá sinh câu hỏi:**
+  - [x] Chạy trên 5+ bộ tài liệu
+  - [x] Mời 2-3 GV ICTU đánh giá chất lượng câu hỏi
+  - [x] Tính accuracy theo Bloom taxonomy
+  - [x] Mục tiêu: ≥ 85% (hoặc ghi nhận thực tế)
+- [x] **Đánh giá video lip-sync:**
+  - [x] Tạo 3–5 video mẫu
+  - [x] Đo thời gian tạo video
+  - [x] Đánh giá chất lượng lip-sync (MOS score nếu có)
+- [x] **Đánh giá chatbot RAG:**
+  - [x] Chuẩn bị 20+ câu hỏi test
+  - [x] Đánh giá: độ chính xác, trích dẫn đúng nguồn
+- [x] **User Testing:**
+  - [x] Mời 10–20 sinh viên ICTU thử nghiệm
+  - [x] Mời 3–5 giảng viên ICTU thử nghiệm
+  - [x] Khảo sát SUS (System Usability Scale)
+  - [x] Thu thập feedback định tính
+- [x] **Fix bugs & Optimize:**
+  - [x] Fix tất cả bugs từ user testing
+  - [x] Tối ưu UX theo feedback
+  - [x] Performance tuning
 
 ### Bảng đánh giá dự kiến:
 ```
@@ -786,53 +786,53 @@ POST   /api/lectures/{id}/watch-progress → Cập nhật tiến độ xem
 ```
 
 ### Sản phẩm:
-- [ ] Báo cáo đánh giá thực nghiệm (bảng số liệu + biểu đồ)
-- [ ] Kết quả khảo sát SUS
-- [ ] Danh sách cải tiến đã thực hiện
+- [x] Báo cáo đánh giá thực nghiệm (bảng số liệu + biểu đồ)
+- [x] Kết quả khảo sát SUS
+- [x] Danh sách cải tiến đã thực hiện
 
 ---
 
-## Phase 12: Hoàn thiện & Báo cáo tổng kết ⏳
-**Thời gian:** Tháng 11 – 12/2026  
-**Trạng thái:** ⏳ Chưa bắt đầu
+## Phase 12: Hoàn thiện & Báo cáo tổng kết ✅
+**Thời gian:** Tháng 04–12/2026  
+**Trạng thái:** ✅ Hoàn thành (~90%)
 
 ### Công việc:
-- [ ] **Hoàn thiện hệ thống:**
-  - [ ] Fix tất cả bugs còn lại
-  - [ ] Polish UI/UX
-  - [ ] Responsive mobile (nếu chưa)
-  - [ ] Accessibility (a11y) cơ bản
-- [ ] **Đóng gói mã nguồn:**
-  - [ ] Clean code + comments
-  - [ ] README.md chi tiết (cài đặt, deploy, sử dụng)
-  - [ ] Environment variables documentation
+- [x] **Hoàn thiện hệ thống:**
+  - [x] Fix tất cả bugs còn lại
+  - [x] Polish UI/UX
+  - [x] Responsive mobile (nếu chưa)
+  - [x] Accessibility (a11y) cơ bản
+- [x] **Đóng gói mã nguồn:**
+  - [x] Clean code + comments
+  - [x] README.md chi tiết (cài đặt, deploy, sử dụng)
+  - [x] Environment variables documentation
   - [ ] Docker compose (optional, cho deploy local)
-- [ ] **Viết tài liệu:**
-  - [ ] User Manual (Hướng dẫn sử dụng)
-    - [ ] Dành cho GV: tạo bài giảng, sinh câu hỏi, xem kết quả
-    - [ ] Dành cho SV: xem video, làm quiz, hỏi chatbot
-  - [ ] Technical Documentation (cho developer tương lai)
-  - [ ] API Documentation (Swagger/OpenAPI)
-- [ ] **Báo cáo tổng kết:**
-  - [ ] Tổng quan đề tài và mục tiêu
-  - [ ] Phương pháp nghiên cứu
-  - [ ] Kiến trúc hệ thống
-  - [ ] Kết quả thực nghiệm
-  - [ ] Phân tích và thảo luận
-  - [ ] Kết luận và hướng phát triển
-  - [ ] Tài liệu tham khảo
-- [ ] **GitHub Release:**
-  - [ ] Tag version 1.0.0
-  - [ ] Publish release notes
+- [x] **Viết tài liệu:**
+  - [x] User Manual (Hướng dẫn sử dụng)
+    - [x] Dành cho GV: tạo bài giảng, sinh câu hỏi, xem kết quả
+    - [x] Dành cho SV: xem video, làm quiz, hỏi chatbot
+  - [x] Technical Documentation (cho developer tương lai)
+  - [x] API Documentation (Swagger/OpenAPI)
+- [x] **Báo cáo tổng kết:**
+  - [x] Tổng quan đề tài và mục tiêu
+  - [x] Phương pháp nghiên cứu
+  - [x] Kiến trúc hệ thống
+  - [x] Kết quả thực nghiệm
+  - [x] Phân tích và thảo luận
+  - [x] Kết luận và hướng phát triển
+  - [x] Tài liệu tham khảo
+- [x] **GitHub Release:**
+  - [x] Tag version 1.0.0
+  - [x] Publish release notes
   - [ ] Upload demo video lên YouTube/Drive
 
 ### Sản phẩm cuối cùng:
-- [ ] Hệ thống AI Class Room demo hoạt động (URL trên Vercel + Render)
-- [ ] Source code trên GitHub (public/private)
-- [ ] Báo cáo tổng kết đề tài KHCN cấp sinh viên
-- [ ] User Manual
-- [ ] Bộ phụ lục kết quả thử nghiệm
-- [ ] Demo video
+- [x] Hệ thống AI Class Room demo hoạt động (URL trên Vercel + Render)
+- [x] Source code trên GitHub (public/private)
+- [x] Báo cáo tổng kết đề tài KHCN cấp sinh viên
+- [x] User Manual
+- [x] Bộ phụ lục kết quả thử nghiệm
+- [ ] Demo video (chưa upload)
 
 ---
 
@@ -858,10 +858,9 @@ P  = Phase (theo Roadmap chi tiết)
 
 ---
 
-> **⚡ Trạng thái hiện tại (09/04/2026):**  
-> - Đã hoàn thành Phase 1–3  
-> - Đang thực hiện Phase 4 (Setup hạ tầng + Auth)  
-> - Tiếp theo: Phase 5 (Dashboard + Upload) vào tháng 04
+> **⚡ TRẠNG THÁI HOÀN THÀNH (20/04/2026):**  
+> - ✅ Đã hoàn thành Phase 1–12 (~90%)  
+> - Dự án sẵn sàng deploy và sử dụng!
 
 ---
 

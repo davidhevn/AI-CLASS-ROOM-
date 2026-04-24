@@ -81,6 +81,16 @@ async def create_lecture(
         }).execute()
 
         lecture = result.data[0] if result.data else {}
+        
+        # Invalidate analytics cache when new lecture is created
+        try:
+            from app.utils.cache import get_analytics_cache
+            cache = get_analytics_cache()
+            cache.delete(f"analytics:overview:{user.id}")
+            logger.info(f"Invalidated analytics cache for user {user.id}")
+        except Exception as cache_err:
+            logger.warning(f"Cache invalidation failed: {cache_err}")
+        
         return ApiResponse(
             success=True,
             message="Tạo bài giảng thành công",
@@ -381,6 +391,19 @@ async def generate_questions_from_lecture(
     # Clamp count to reasonable range
     count = max(1, min(30, body.count))
 
+    # Log start
+    logger.info(f"QUESTIONS: Starting generation for lecture {lecture_id}")
+    logger.info(f"QUESTIONS: Transcript length = {len(lecture['transcript'])} chars")
+    logger.info(f"QUESTIONS: count={count}, type={body.question_type.value}, bloom={body.bloom_level}")
+
+    # Check API keys
+    if not settings.GEMINI_API_KEY and not settings.GROQ_API_KEY:
+        logger.error("QUESTIONS: No LLM API keys configured")
+        raise HTTPException(
+            status_code=503,
+            detail="Dịch vụ AI chưa được cấu hình. Vui lòng liên hệ admin để cấu hình GEMINI_API_KEY hoặc GROQ_API_KEY"
+        )
+
     try:
         questions = generate_questions(
             transcript=lecture["transcript"],
@@ -391,11 +414,19 @@ async def generate_questions_from_lecture(
             gemini_key=settings.GEMINI_API_KEY,
             groq_key=settings.GROQ_API_KEY,
         )
-    except (ValueError, RuntimeError) as e:
+        logger.info(f"QUESTIONS: Generated {len(questions)} questions successfully")
+    except ValueError as e:
+        logger.error(f"QUESTIONS: Validation error: {e}")
         raise HTTPException(status_code=422, detail=str(e))
+    except RuntimeError as e:
+        logger.error(f"QUESTIONS: LLM error: {e}")
+        raise HTTPException(
+            status_code=502,
+            detail=f"Lỗi từ dịch vụ AI: {str(e)}. Vui lòng thử lại sau."
+        )
     except Exception as e:
-        logger.error(f"generate_questions error: {e}")
-        raise HTTPException(status_code=500, detail=f"Lỗi sinh câu hỏi: {e}")
+        logger.error(f"QUESTIONS: Unexpected error: {e}")
+        raise HTTPException(status_code=500, detail=f"Lỗi sinh câu hỏi: {str(e)}")
 
     # Save to DB
     rows = [{"lecture_id": lecture_id, **q} for q in questions]

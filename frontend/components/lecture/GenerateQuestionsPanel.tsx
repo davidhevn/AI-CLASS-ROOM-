@@ -91,14 +91,21 @@ export default function GenerateQuestionsPanel({ lectureId, hasTranscript, onGen
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.detail || data.message || "Sinh câu hỏi thất bại");
+        const errorMsg = data.detail || data.message || "Sinh câu hỏi thất bại";
+        throw new Error(errorMsg);
       }
 
       const questions: Question[] = data.data?.questions || [];
-      setSuccess(`✅ Đã sinh ${questions.length} câu hỏi thành công!`);
-      onGenerated(questions);
+      if (questions.length === 0) {
+        setError("Không sinh được câu hỏi nào. Vui lòng thử lại.");
+      } else {
+        setSuccess(`✅ Đã sinh ${questions.length} câu hỏi thành công!`);
+        onGenerated(questions);
+      }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Lỗi không xác định");
+      const errorMsg = e instanceof Error ? e.message : "Lỗi không xác định";
+      setError(errorMsg);
+      console.error("Question generation error:", e);
     } finally {
       setLoading(false);
     }

@@ -158,6 +158,68 @@ export default function QuestionBankTable({ questions, onDelete, onUpdate }: Pro
           </select>
         </div>
         <span className="qb-count">{filtered.length} / {questions.length} câu</span>
+        <div className="qb-export-group">
+          <button
+            className="qb-btn qb-btn--export"
+            id="btn-export-json"
+            onClick={() => {
+              const exportData = filtered.map(q => ({
+                content: q.content,
+                type: q.type,
+                bloom_level: q.bloom_level,
+                options: q.options,
+                correct_answer: q.correct_answer,
+                explanation: q.explanation,
+                difficulty: q.difficulty,
+              }));
+              const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `questions_${new Date().toISOString().slice(0, 10)}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            JSON
+          </button>
+          <button
+            className="qb-btn qb-btn--export"
+            id="btn-export-csv"
+            onClick={() => {
+              const headers = ["Nội dung", "Loại", "Bloom Level", "Đáp án đúng", "Giải thích", "Độ khó", "Lựa chọn"];
+              const rows = filtered.map(q => [
+                `"${(q.content || "").replace(/"/g, '""')}"`,
+                q.type,
+                q.bloom_level,
+                `"${(q.correct_answer || "").replace(/"/g, '""')}"`,
+                `"${(q.explanation || "").replace(/"/g, '""')}"`,
+                q.difficulty,
+                `"${(q.options || []).join(" | ")}"`,
+              ]);
+              const csv = "\uFEFF" + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+              const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `questions_${new Date().toISOString().slice(0, 10)}.csv`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            CSV
+          </button>
+        </div>
       </div>
 
       {/* Question list */}

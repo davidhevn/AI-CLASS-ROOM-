@@ -78,6 +78,18 @@ export default function LectureDetailPage() {
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [quizzesLoading, setQuizzesLoading] = useState(false);
 
+  // Phase 8 analytics state
+  const [analyticsQuizId, setAnalyticsQuizId] = useState<string | null>(null);
+  const [analytics, setAnalytics] = useState<{
+    total_submissions: number;
+    avg_score: number;
+    pass_rate: number;
+    score_distribution: { label: string; count: number }[];
+    students: { student_id: string; full_name: string; score: number; total_correct: number; total_questions: number; completed_at: string }[];
+    most_missed: { question_id: string; content: string; type: string; wrong_rate: number; wrong_count: number; total_attempts: number }[];
+  } | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
   const getToken = useCallback(async () => {
@@ -146,6 +158,22 @@ export default function LectureDetailPage() {
       }
     } catch { /* silent */ }
     setQuestionsLoading(false);
+  }
+
+  async function loadAnalytics(quizId: string) {
+    setAnalyticsLoading(true);
+    setAnalyticsQuizId(quizId);
+    try {
+      const token = await getToken();
+      const res = await fetch(`${apiUrl}/api/quizzes/${quizId}/analytics`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success) {
+        setAnalytics(data.data);
+      }
+    } catch { /* silent */ }
+    setAnalyticsLoading(false);
   }
 
   async function handleEmbed() {
@@ -611,7 +639,23 @@ export default function LectureDetailPage() {
                                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
                                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
                               </svg>
-                              Copy link cho sinh viên
+                              Copy link
+                            </button>
+                          )}
+                          {isOwner && (
+                            <button
+                              type="button"
+                              onClick={() => loadAnalytics(quiz.id)}
+                              className="l-btn-secondary"
+                              style={{ fontSize: "0.75rem", borderRadius: "8px", padding: "6px 14px" }}
+                              id={`btn-analytics-${quiz.id}`}
+                            >
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <line x1="18" y1="20" x2="18" y2="10"/>
+                                <line x1="12" y1="20" x2="12" y2="4"/>
+                                <line x1="6" y1="20" x2="6" y2="14"/>
+                              </svg>
+                              Analytics
                             </button>
                           )}
                         </div>
@@ -619,6 +663,142 @@ export default function LectureDetailPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {/* Analytics Dashboard */}
+            {analyticsQuizId && (
+              <div className="lec-section" style={{ marginTop: 24 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+                  <p className="db-section-title" style={{ marginBottom: 0 }}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{verticalAlign: "middle", marginRight: 6}}>
+                      <line x1="18" y1="20" x2="18" y2="10"/>
+                      <line x1="12" y1="20" x2="12" y2="4"/>
+                      <line x1="6" y1="20" x2="6" y2="14"/>
+                    </svg>
+                    Phân tích kết quả
+                  </p>
+                  <button className="qb-btn qb-btn--cancel" onClick={() => { setAnalyticsQuizId(null); setAnalytics(null); }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                    Đóng
+                  </button>
+                </div>
+
+                {analyticsLoading ? (
+                  <div style={{ display: "flex", justifyContent: "center", padding: "40px 0" }}>
+                    <div className="upload-spinner" />
+                  </div>
+                ) : analytics ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                    {/* Summary cards */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+                      <div className="lec-side-card" style={{ alignItems: "center", padding: "16px" }}>
+                        <span style={{ fontSize: "1.4rem", fontWeight: 800, color: "white" }}>{analytics.total_submissions}</span>
+                        <span style={{ fontSize: "0.72rem", color: "var(--neutral-500)" }}>Lượt nộp bài</span>
+                      </div>
+                      <div className="lec-side-card" style={{ alignItems: "center", padding: "16px" }}>
+                        <span style={{ fontSize: "1.4rem", fontWeight: 800, color: analytics.avg_score >= 50 ? "#34d399" : "#f87171" }}>{analytics.avg_score}%</span>
+                        <span style={{ fontSize: "0.72rem", color: "var(--neutral-500)" }}>Điểm TB</span>
+                      </div>
+                      <div className="lec-side-card" style={{ alignItems: "center", padding: "16px" }}>
+                        <span style={{ fontSize: "1.4rem", fontWeight: 800, color: analytics.pass_rate >= 50 ? "#34d399" : "#fbbf24" }}>{analytics.pass_rate}%</span>
+                        <span style={{ fontSize: "0.72rem", color: "var(--neutral-500)" }}>Tỉ lệ đạt</span>
+                      </div>
+                    </div>
+
+                    {/* Score distribution bar chart */}
+                    {analytics.score_distribution.length > 0 && (
+                      <div className="lec-side-card">
+                        <p className="lec-side-card-title">Phân bố điểm</p>
+                        <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 100, paddingTop: 10 }}>
+                          {analytics.score_distribution.map((b, i) => {
+                            const maxCount = Math.max(...analytics.score_distribution.map(x => x.count), 1);
+                            const height = maxCount > 0 ? (b.count / maxCount) * 80 : 0;
+                            const colors = ["#ef4444", "#f59e0b", "#fbbf24", "#10b981", "#34d399"];
+                            return (
+                              <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                                <span style={{ fontSize: "0.65rem", color: "var(--neutral-400)", fontWeight: 600 }}>{b.count}</span>
+                                <div style={{
+                                  width: "100%", height: Math.max(height, 4), borderRadius: 4,
+                                  background: colors[i], opacity: b.count === 0 ? 0.2 : 0.8,
+                                  transition: "height 0.3s ease",
+                                }} />
+                                <span style={{ fontSize: "0.6rem", color: "var(--neutral-500)" }}>{b.label}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Per-student table */}
+                    {analytics.students.length > 0 && (
+                      <div className="lec-side-card" style={{ overflow: "auto" }}>
+                        <p className="lec-side-card-title">Bảng điểm sinh viên</p>
+                        <table style={{ width: "100%", fontSize: "0.78rem", borderCollapse: "collapse" }}>
+                          <thead>
+                            <tr style={{ borderBottom: "1px solid var(--border)" }}>
+                              <th style={{ padding: "8px 6px", textAlign: "left", color: "var(--neutral-500)", fontWeight: 600 }}>#</th>
+                              <th style={{ padding: "8px 6px", textAlign: "left", color: "var(--neutral-500)", fontWeight: 600 }}>Họ tên</th>
+                              <th style={{ padding: "8px 6px", textAlign: "center", color: "var(--neutral-500)", fontWeight: 600 }}>Điểm</th>
+                              <th style={{ padding: "8px 6px", textAlign: "center", color: "var(--neutral-500)", fontWeight: 600 }}>Đúng</th>
+                              <th style={{ padding: "8px 6px", textAlign: "right", color: "var(--neutral-500)", fontWeight: 600 }}>Thời gian</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {analytics.students.map((s, i) => (
+                              <tr key={s.student_id + i} style={{ borderBottom: "1px solid var(--border)" }}>
+                                <td style={{ padding: "8px 6px", color: "var(--neutral-400)" }}>{i + 1}</td>
+                                <td style={{ padding: "8px 6px", color: "white", fontWeight: 500 }}>{s.full_name}</td>
+                                <td style={{ padding: "8px 6px", textAlign: "center", color: s.score >= 50 ? "#34d399" : "#f87171", fontWeight: 700 }}>{s.score}%</td>
+                                <td style={{ padding: "8px 6px", textAlign: "center", color: "var(--neutral-300)" }}>{s.total_correct}/{s.total_questions}</td>
+                                <td style={{ padding: "8px 6px", textAlign: "right", color: "var(--neutral-500)", fontSize: "0.72rem" }}>
+                                  {s.completed_at ? new Date(s.completed_at).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    {/* Most missed questions */}
+                    {analytics.most_missed.length > 0 && (
+                      <div className="lec-side-card">
+                        <p className="lec-side-card-title">Câu hỏi sai nhiều nhất</p>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                          {analytics.most_missed.slice(0, 5).map((mm, i) => (
+                            <div key={mm.question_id} style={{
+                              display: "flex", alignItems: "flex-start", gap: 10,
+                              padding: "10px 12px", background: "var(--surface-2)", borderRadius: "var(--r-md)",
+                            }}>
+                              <span style={{
+                                minWidth: 24, height: 24, borderRadius: "var(--r-sm)",
+                                background: mm.wrong_rate > 60 ? "rgba(239,68,68,0.15)" : "rgba(245,158,11,0.15)",
+                                display: "flex", alignItems: "center", justifyContent: "center",
+                                fontSize: "0.7rem", fontWeight: 700,
+                                color: mm.wrong_rate > 60 ? "#f87171" : "#fbbf24",
+                              }}>{i + 1}</span>
+                              <div style={{ flex: 1 }}>
+                                <p style={{ fontSize: "0.8rem", color: "var(--neutral-200)", lineHeight: 1.4, marginBottom: 4 }}>
+                                  {mm.content.length > 120 ? mm.content.slice(0, 120) + "..." : mm.content}
+                                </p>
+                                <span style={{
+                                  fontSize: "0.68rem", fontWeight: 600,
+                                  color: mm.wrong_rate > 60 ? "#f87171" : "#fbbf24",
+                                }}>
+                                  {mm.wrong_rate}% sai ({mm.wrong_count}/{mm.total_attempts})
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
               </div>
             )}
           </div>

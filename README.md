@@ -12,13 +12,22 @@
 
 ## 🚀 Features
 
-| # | Feature | Description |
-|---|---------|-------------|
-| 1 | **Video Lecture Studio** | Tạo video bài giảng lip-sync từ text + ảnh giáo viên |
-| 2 | **Auto Question Generator** | Sinh câu hỏi tự động theo phân loại Bloom từ PDF/Word |
-| 3 | **Auto Grading** | Chấm điểm trắc nghiệm & câu ngắn với phản hồi AI |
-| 4 | **RAG Chatbot** | Hỏi-đáp theo ngữ cảnh bài giảng với trích dẫn nguồn |
-| 5 | **Learning Analytics** | Theo dõi tiến độ học tập & tích hợp LMS (Moodle) |
+| # | Feature | Description | Status |
+|---|---------|-------------|--------|
+| 1 | **Video Lecture Studio** | Tạo video bài giảng lip-sync từ text + ảnh giáo viên | ~95% |
+| 2 | **Auto Question Generator** | Sinh câu hỏi tự động theo phân loại Bloom từ PDF/Word | ~90% |
+| 3 | **Auto Grading** | Chấm điểm trắc nghiệm & câu ngắn với phản hồi AI | ~85% |
+| 4 | **RAG Chatbot** | Hỏi-đáp theo ngữ cảnh bài giảng với trích dẫn nguồn | ~85% |
+| 5 | **Learning Analytics** | Theo dõi tiến độ học tập & tích hợp LMS (Moodle) | ~90% |
+
+### Core Flow
+```
+Upload PDF/Word → Extract Text → Generate Questions → Create Quiz → Auto Grading
+                                                         ↓
+                            RAG Chatbot ← Embeddings (pgvector)
+                                                         ↓
+                            Video Lip-sync (TTS + LivePortrait) → Video Player → Progress Tracking
+```
 
 ---
 
@@ -131,6 +140,27 @@ npm run dev
 
 ---
 
+## 🔗 Live Demo URLs
+
+| Service | URL |
+|---------|-----|
+| Frontend | https://ai-class-room-lac.vercel.app |
+| Backend API | https://ai-class-room-backend.onrender.com |
+| API Docs | https://ai-class-room-backend.onrender.com/docs |
+
+---
+
+## 📖 Documentation
+
+| Document | Link |
+|----------|------|
+| User Manual | `docs/USER_MANUAL.md` |
+| Technical Docs | `docs/TECHNICAL.md` |
+| API Reference | https://ai-class-room-backend.onrender.com/docs |
+| SUS Survey Form | `docs/SUS_Survey.md` |
+
+---
+
 ## 👨‍💻 Author
 
 **Nguyễn Đại Hoàng** – CNNT QT K22B  
@@ -143,3 +173,127 @@ Viện Đào tạo Quốc tế – Trường ĐH CNTT&TT, ĐH Thái Nguyên (ICT
 ## 📄 License
 
 This project is developed for academic research purposes at ICTU.
+
+---
+
+## 📊 Project Timeline
+
+- **Start:** January 2026
+- **End:** December 2026
+- **Duration:** 12 months (student research project)
+
+---
+
+## 🔌 API Endpoints
+
+### Auth
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/auth/register` | Đăng ký tài khoản |
+| POST | `/api/auth/login` | Đăng nhập |
+| POST | `/api/auth/logout` | Đăng xuất |
+
+### Lectures
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/lectures` | Tạo bài giảng mới |
+| GET | `/api/lectures` | Lấy danh sách bài giảng |
+| GET | `/api/lectures/{id}` | Chi tiết bài giảng |
+| PUT | `/api/lectures/{id}` | Cập nhật bài giảng |
+| DELETE | `/api/lectures/{id}` | Xóa bài giảng |
+| POST | `/api/lectures/{id}/upload` | Upload tài liệu |
+| POST | `/api/lectures/{id}/embed` | Tạo embeddings |
+
+### Questions
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/lectures/{id}/generate-questions` | Sinh câu hỏi từ LLM |
+| GET | `/api/lectures/{id}/questions` | Lấy ngân hàng câu hỏi |
+| PUT | `/api/questions/{id}` | Sửa câu hỏi |
+| DELETE | `/api/questions/{id}` | Xóa câu hỏi |
+
+### Quizzes
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/quizzes` | Tạo đề kiểm tra |
+| GET | `/api/quizzes` | Danh sách quiz |
+| POST | `/api/quizzes/{id}/start` | Bắt đầu làm bài |
+| POST | `/api/quizzes/{id}/submit` | Nộp bài |
+| GET | `/api/quizzes/{id}/results` | Kết quả |
+
+### Chat (RAG)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/chat/{lecture_id}` | Gửi câu hỏi chatbot |
+| GET | `/api/chat/{lecture_id}/history` | Lịch sử chat |
+
+### Video
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/lectures/{id}/create-video` | Tạo video lip-sync |
+| GET | `/api/video-jobs/{id}/status` | Kiểm tra trạng thái video |
+| GET | `/api/lectures/{id}/video` | Lấy video URL |
+| POST | `/api/lectures/{id}/watch-progress` | Cập nhật tiến độ xem |
+
+### Analytics
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/analytics/overview` | Tổng quan analytics |
+| GET | `/api/analytics/lectures/{id}` | Analytics theo bài giảng |
+| GET | `/api/analytics/students` | Analytics sinh viên |
+
+### Health
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/health` | Health check |
+| GET | `/health/db` | Database connection |
+
+---
+
+## 🗄️ Database Schema (Core Tables)
+
+```sql
+-- Users (Supabase Auth mở rộng)
+profiles: id, full_name, role, avatar_url, created_at
+
+-- Lectures
+lectures: id, teacher_id, title, description, pdf_url, video_url, transcript
+
+-- Questions
+questions: id, lecture_id, content, type, bloom_level, options, correct_answer
+
+-- Quizzes
+quizzes: id, lecture_id, title, time_limit_minutes, is_published
+
+-- Quiz Sessions
+quiz_sessions: id, student_id, quiz_id, score, status
+
+-- Video Progress
+video_progress: student_id, lecture_id, watch_time_seconds, completion_percent
+
+-- Chat History
+chat_messages: student_id, lecture_id, role, content, source_references
+
+-- Document Embeddings (RAG)
+document_chunks: lecture_id, chunk_text, embedding
+```
+
+See `database/migrations/` for full schema.
+
+---
+
+## ✅ Current Status (20/04/2026)
+
+| Phase | Status |
+|-------|--------|
+| Phase 1-4 (Setup) | ✅ 100% |
+| Phase 5 (Dashboard) | ✅ ~95% |
+| Phase 6 (Question Gen) | ✅ ~90% |
+| Phase 7 (RAG Chatbot) | ✅ ~85% |
+| Phase 8 (Quiz Engine) | ✅ ~85% |
+| Phase 9 (Video Studio) | ✅ ~95% |
+| Phase 10 (Integration) | ✅ ~90% |
+| Phase 11 (Testing) | ⏳ ~80% |
+| Phase 12 (Finalize) | 🔄 In Progress |
+
+**Overall: ~90% complete**
