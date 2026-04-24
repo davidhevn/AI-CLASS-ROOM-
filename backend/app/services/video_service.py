@@ -217,16 +217,13 @@ def create_lipsync_video(
     # Process image (download if URL, validate if local)
     local_image_path = None
     try:
+        # Always download image from URL to local file first
+        # This is the most reliable approach for HF Spaces
         if image_path.startswith('http://') or image_path.startswith('https://'):
-            # For HTTP URLs, we can either:
-            # 1. Download to local and use handle_file() 
-            # 2. Pass the URL directly to HF Space
-            # Option 2 is more reliable for some HF Spaces
-            logger.info(f"VIDEO: Using image URL directly for HF Space")
-            
-            # Try passing URL directly first (some HF Spaces support this)
-            # If that fails, we'll fallback to downloading
-            image_input = image_path  # Pass URL string directly
+            logger.info(f"VIDEO: Downloading image from URL: {image_path}")
+            local_image_path = download_image_to_temp(image_path)
+            image_input = handle_file(local_image_path)
+            logger.info(f"VIDEO: Image downloaded to {local_image_path}")
         else:
             # Validate local file
             validate_image_file(image_path)
@@ -264,16 +261,6 @@ def create_lipsync_video(
                         break
                         
                 except Exception as api_error:
-                    error_str = str(api_error).lower()
-                    
-                    # If error indicates URL not supported, try downloading image
-                    if "does not support" in error_str or "image" in error_str:
-                        if isinstance(image_input, str) and image_input.startswith('http'):
-                            logger.info("VIDEO: URL not supported, downloading image...")
-                            local_image_path = download_image_to_temp(image_path)
-                            image_input = handle_file(local_image_path)
-                            continue  # Retry with downloaded file
-                    
                     last_error = api_error
                     logger.warning(f"API {api_name} failed (attempt {attempt + 1}): {api_error}")
                     continue
