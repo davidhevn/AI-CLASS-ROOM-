@@ -1,4 +1,3 @@
-"use client";
 
 import { useState, useEffect, useCallback } from "react";
 import { getOverview, getLectureAnalytics, getStudentProgress } from "@/app/actions/analytics";
@@ -62,14 +61,16 @@ interface StudentProgress {
 // ─── Color Palette (muted, professional) ─────────────────────────────────────
 
 const colors = {
-  primary: "#818cf8",
-  primaryMuted: "rgba(129,140,248,0.12)",
-  success: "#6ee7b7",
-  successMuted: "rgba(110,231,183,0.12)",
-  warning: "#fcd34d",
-  warningMuted: "rgba(252,211,77,0.12)",
-  danger: "#fca5a5",
-  dangerMuted: "rgba(252,165,165,0.12)",
+  primary: "#6366f1",
+  primaryMuted: "rgba(99,102,241,0.12)",
+  info: "#60a5fa",
+  infoMuted: "rgba(96,165,250,0.12)",
+  success: "#22c55e",
+  successMuted: "rgba(34,197,94,0.12)",
+  warning: "#f59e0b",
+  warningMuted: "rgba(245,158,11,0.12)",
+  danger: "#ef4444",
+  dangerMuted: "rgba(239,68,68,0.12)",
   neutral: "var(--neutral-400)",
   text: "var(--neutral-200)",
   textMuted: "var(--neutral-500)",
@@ -380,8 +381,8 @@ export default function AnalyticsDashboard() {
   // Score distribution
   const scoreRanges = [
     { label: "0–20%", min: 0, max: 20, color: colors.danger },
-    { label: "20–40%", min: 20, max: 40, color: "#f97316" },
-    { label: "40–60%", min: 40, max: 60, color: colors.warning },
+    { label: "20–40%", min: 20, max: 40, color: colors.warning },
+    { label: "40–60%", min: 40, max: 60, color: colors.info },
     { label: "60–80%", min: 60, max: 80, color: colors.success },
     { label: "80–100%", min: 80, max: 100, color: colors.primary },
   ];
@@ -489,7 +490,7 @@ export default function AnalyticsDashboard() {
                 icon={Users}
                 label="Sinh viên"
                 value={overview.total_students}
-                accentColor="#c084fc"
+                accentColor={colors.info}
               />
               <StatCard
                 icon={HelpCircle}
@@ -501,7 +502,7 @@ export default function AnalyticsDashboard() {
                 icon={FileCheck}
                 label="Lượt nộp bài"
                 value={totalSubmissions}
-                accentColor="#67e8f9"
+                accentColor={colors.info}
               />
               <StatCard
                 icon={BarChart3}
@@ -747,12 +748,12 @@ export default function AnalyticsDashboard() {
                             fontWeight: 700,
                             color:
                               i === 0
-                                ? colors.warning
+                                ? colors.primary
                                 : i === 1
                                   ? "var(--neutral-400)"
                                   : i === 2
-                                    ? "#cd7f32"
-                                    : "var(--neutral-500)",
+                                    ? "var(--neutral-500)"
+                                    : "var(--neutral-600)",
                             width: 20,
                             fontVariantNumeric: "tabular-nums",
                           }}
@@ -928,7 +929,7 @@ export default function AnalyticsDashboard() {
                     icon={FileCheck}
                     label="Tỷ lệ đậu TB"
                     value={`${avgPassRate}%`}
-                    accentColor="#67e8f9"
+                    accentColor={colors.info}
                   />
                   <StatCard
                     icon={HelpCircle}
@@ -1197,7 +1198,7 @@ export default function AnalyticsDashboard() {
                     icon={Users}
                     label="Tổng sinh viên"
                     value={students.length}
-                    accentColor="#c084fc"
+                    accentColor={colors.info}
                   />
                   <StatCard
                     icon={BarChart3}
