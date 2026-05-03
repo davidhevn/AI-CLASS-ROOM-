@@ -18,3 +18,7 @@ ignore = ["E501"]
 [tool.ruff.lint.per-file-ignores]
 "app/routers/*.py" = ["F401"]   # Skeleton routers may have unused imports
 "tests/*.py" = ["F401", "F811"] # Tests often re-import for clarity
+
+# Pytest configuration
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
