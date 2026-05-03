@@ -62,10 +62,10 @@ class TestAuth:
         import httpx
         
         async with httpx.AsyncClient() as client:
-            resp = await client.get(f"{API_BASE}/health")
+            resp = await client.get(f"{BACKEND_URL}/health")
             assert resp.status_code == 200
             data = resp.json()
-            assert data.get("status") == "ok"
+            assert data.get("status") == "healthy"
 
     @pytest.mark.asyncio
     async def test_register_teacher(self):

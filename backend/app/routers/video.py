@@ -162,7 +162,7 @@ async def check_video_system():
 
 
 @router.get("/voices", response_model=ApiResponse)
-async def list_voices(language: str = Query("vi", regex="(vi|en)")):
+async def list_voices(language: str = Query("vi", pattern="(vi|en)")):
     """
     Get available TTS voices.
     """
@@ -175,7 +175,7 @@ async def create_video(
     lecture_id: str,
     background_tasks: BackgroundTasks,
     token: str = Depends(get_token),
-    language: str = Query("vi", regex="(vi|en)"),
+    language: str = Query("vi", pattern="(vi|en)"),
     voice: Optional[str] = None,
     add_subtitles: bool = True,
     watermark_text: Optional[str] = None,

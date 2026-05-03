@@ -8,8 +8,10 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 
+import random
+
 from app.models.schemas import (
-    ApiResponse, QuizCreate, QuizResponse, 
+    ApiResponse, QuizCreate, QuizAutoGenerate, QuizResponse, 
     QuizSubmission, QuizResultResponse
 )
 from app.services.grading_service import grade_quiz_submission
@@ -108,6 +110,113 @@ async def list_quizzes(
         
     result = query.order("created_at", desc=True).execute()
     return ApiResponse(success=True, data=result.data or [])
+
+
+# ──────────────────────────────────────────
+# 2b. Auto-Generate Quiz (Random + Constraints)
+# ──────────────────────────────────────────
+
+@router.post("/auto-generate", response_model=ApiResponse)
+async def auto_generate_quiz(
+    body: QuizAutoGenerate,
+    token: str = Depends(get_token),
+):
+    """Auto-generate a quiz with random questions based on constraints."""
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+
+    if profile.get("role") not in ["teacher", "admin"]:
+        raise HTTPException(status_code=403, detail="Chỉ giảng viên mới có quyền tạo đề thi")
+
+    try:
+        # 1. Verify lecture ownership
+        lecture_res = supabase_admin.table("lectures").select("id, teacher_id").eq(
+            "id", body.lecture_id
+        ).single().execute()
+
+        if not lecture_res.data:
+            raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
+
+        if profile.get("role") == "teacher" and lecture_res.data.get("teacher_id") != user.id:
+            raise HTTPException(status_code=403, detail="Không có quyền tạo đề thi cho bài giảng này")
+
+        # 2. Fetch all questions for this lecture with filters
+        query = supabase_admin.table("questions").select("*").eq("lecture_id", body.lecture_id)
+
+        if body.question_type:
+            query = query.eq("type", body.question_type.value)
+
+        if body.bloom_levels:
+            bloom_values = [bl.value for bl in body.bloom_levels]
+            query = query.in_("bloom_level", bloom_values)
+
+        if body.difficulty_range and len(body.difficulty_range) == 2:
+            min_diff, max_diff = body.difficulty_range
+            query = query.gte("difficulty", min_diff).lte("difficulty", max_diff)
+
+        questions_res = query.execute()
+        all_questions = questions_res.data or []
+
+        if len(all_questions) == 0:
+            raise HTTPException(
+                status_code=404,
+                detail="Không tìm thấy câu hỏi phù hợp với bộ lọc. Hãy sinh câu hỏi trước."
+            )
+
+        # 3. Randomly select questions (no duplicates)
+        num_to_select = min(body.total_questions, len(all_questions))
+        selected = random.sample(all_questions, num_to_select)
+
+        # 4. Create quiz record
+        quiz_res = supabase_admin.table("quizzes").insert({
+            "lecture_id": body.lecture_id,
+            "title": body.title,
+            "time_limit_minutes": body.time_limit_minutes,
+            "total_questions": num_to_select,
+            "is_published": True
+        }).execute()
+
+        if not quiz_res.data:
+            raise HTTPException(status_code=500, detail="Không thể tạo đề thi")
+
+        quiz_id = quiz_res.data[0]["id"]
+
+        # 5. Link selected questions to quiz
+        links = [
+            {"quiz_id": quiz_id, "question_id": q["id"], "order_index": idx}
+            for idx, q in enumerate(selected)
+        ]
+        supabase_admin.table("quiz_questions").insert(links).execute()
+
+        # 6. Invalidate analytics cache
+        try:
+            from app.utils.cache import get_analytics_cache
+            cache = get_analytics_cache()
+            cache.delete(f"analytics:overview:{user.id}")
+        except Exception:
+            pass
+
+        return ApiResponse(
+            success=True,
+            message=f"Đã tự động tạo đề thi với {num_to_select} câu hỏi (từ {len(all_questions)} câu khả dụng)",
+            data={
+                "quiz": quiz_res.data[0],
+                "selected_count": num_to_select,
+                "available_count": len(all_questions),
+                "filters_applied": {
+                    "question_type": body.question_type.value if body.question_type else None,
+                    "bloom_levels": [bl.value for bl in body.bloom_levels] if body.bloom_levels else None,
+                    "difficulty_range": body.difficulty_range,
+                }
+            }
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Auto-generate quiz error: {e}")
+        raise HTTPException(status_code=500, detail=f"Lỗi: {e}")
+
 
 # ──────────────────────────────────────────
 # 3. Start a Quiz Session

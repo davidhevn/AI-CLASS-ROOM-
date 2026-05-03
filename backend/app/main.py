@@ -4,10 +4,14 @@ Updated with automatic folder creation.
 """
 
 import os
+import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+logger = logging.getLogger(__name__)
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.routers import auth, chat, health, lectures, questions, quizzes, video, analytics, lti
@@ -58,6 +62,34 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    # --- Global Exception Handler ---
+    @app.exception_handler(Exception)
+    async def global_exception_handler(request: Request, exc: Exception):
+        """Catch-all handler for unhandled exceptions."""
+        logger.error(f"Unhandled exception: {exc}", exc_info=True)
+        return JSONResponse(
+            status_code=500,
+            content={
+                "success": False,
+                "message": "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.",
+                "detail": str(exc) if settings.DEBUG else None,
+            }
+        )
+
+    @app.exception_handler(404)
+    async def not_found_handler(request: Request, exc):
+        return JSONResponse(
+            status_code=404,
+            content={"success": False, "message": "Không tìm thấy tài nguyên yêu cầu."}
+        )
+
+    @app.exception_handler(405)
+    async def method_not_allowed_handler(request: Request, exc):
+        return JSONResponse(
+            status_code=405,
+            content={"success": False, "message": "Phương thức HTTP không được phép."}
+        )
 
     # --- Register Routers ---
     app.include_router(health.router, tags=["Health"])

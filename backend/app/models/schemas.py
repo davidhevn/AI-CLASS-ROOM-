@@ -170,6 +170,18 @@ class QuizCreate(BaseModel):
     question_ids: List[str]  # List of IDs from question bank
 
 
+class QuizAutoGenerate(BaseModel):
+    """Auto-generate quiz with random questions and constraints."""
+    lecture_id: str
+    title: str
+    time_limit_minutes: int = 15
+    total_questions: int = 10
+    question_type: Optional[QuestionType] = None  # Filter by type (None = all)
+    bloom_levels: Optional[List[BloomLevel]] = None  # Filter by bloom levels
+    difficulty_range: Optional[List[int]] = None  # [min, max] difficulty
+    language: str = "vi"
+
+
 class QuizResponse(BaseModel):
     id: str
     lecture_id: str
