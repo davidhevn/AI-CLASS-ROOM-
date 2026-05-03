@@ -19,17 +19,23 @@ async function getToken(): Promise<string> {
 export async function getOverview() {
   try {
     const token = await getToken();
-    const res = await fetch(getUrl("/api/analytics/overview"), {
+    const url = getUrl("/api/analytics/overview");
+    const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
 
-    if (!res.ok) return { error: "Failed to fetch overview" };
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      console.error(`[analytics] GET ${url} → ${res.status}: ${body}`);
+      return { error: `Lỗi server (${res.status}): ${body.slice(0, 200) || res.statusText}` };
+    }
 
     const data = await res.json();
     return { success: true, data: data.data };
-  } catch {
-    return { error: "Connection error" };
+  } catch (e) {
+    console.error("[analytics] Connection error:", e);
+    return { error: `Lỗi kết nối: ${e instanceof Error ? e.message : String(e)}` };
   }
 }
 
@@ -37,35 +43,47 @@ export async function getLectureAnalytics(lectureId?: string) {
   try {
     const token = await getToken();
     const params = lectureId ? `?lecture_id=${lectureId}` : "";
+    const url = getUrl(`/api/analytics/lectures${params}`);
     
-    const res = await fetch(getUrl(`/api/analytics/lectures${params}`), {
+    const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
 
-    if (!res.ok) return { error: "Failed to fetch lecture analytics" };
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      console.error(`[analytics] GET ${url} → ${res.status}: ${body}`);
+      return { error: `Lỗi server (${res.status})` };
+    }
 
     const data = await res.json();
     return { success: true, data: data.data || [] };
-  } catch {
-    return { error: "Connection error" };
+  } catch (e) {
+    console.error("[analytics] Connection error:", e);
+    return { error: `Lỗi kết nối: ${e instanceof Error ? e.message : String(e)}` };
   }
 }
 
 export async function getStudentProgress() {
   try {
     const token = await getToken();
-    const res = await fetch(getUrl("/api/analytics/students"), {
+    const url = getUrl("/api/analytics/students");
+    const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
 
-    if (!res.ok) return { error: "Failed to fetch student progress" };
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      console.error(`[analytics] GET ${url} → ${res.status}: ${body}`);
+      return { error: `Lỗi server (${res.status})` };
+    }
 
     const data = await res.json();
     return { success: true, data: data.data || [] };
-  } catch {
-    return { error: "Connection error" };
+  } catch (e) {
+    console.error("[analytics] Connection error:", e);
+    return { error: `Lỗi kết nối: ${e instanceof Error ? e.message : String(e)}` };
   }
 }
 
