@@ -2,9 +2,9 @@
 Integration Tests for Lectures Router - CRUD, Upload, Embedding, Question Generation.
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
 
+import pytest
 
 # ============================
 # TEST: POST /lectures/

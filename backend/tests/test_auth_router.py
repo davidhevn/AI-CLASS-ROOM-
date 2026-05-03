@@ -3,9 +3,9 @@ Integration Tests for Auth Router - Register, Login, Profile, Logout endpoints.
 Uses TestClient with mocked Supabase.
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
 
+import pytest
 
 # ============================
 # TEST: POST /auth/register

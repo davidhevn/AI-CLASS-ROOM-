@@ -2,18 +2,18 @@
 Unit Tests for Auth Helpers - Token extraction, user verification, role enforcement.
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 from fastapi import HTTPException
 
 from app.utils.auth_helpers import (
+    get_profile,
     get_token,
     get_user_from_token,
-    get_profile,
-    require_teacher,
     require_owner,
+    require_teacher,
 )
-
 
 # ============================
 # TEST: get_token

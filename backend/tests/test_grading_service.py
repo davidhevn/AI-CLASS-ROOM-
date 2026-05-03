@@ -4,12 +4,13 @@ Tests MCQ, True/False, and short answer grading with mocked AI.
 """
 
 import importlib
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock
 
 from app.services.grading_service import (
-    grade_short_answer_with_ai,
     grade_quiz_submission,
+    grade_short_answer_with_ai,
 )
 
 _has_genai = importlib.util.find_spec("google.generativeai") is not None

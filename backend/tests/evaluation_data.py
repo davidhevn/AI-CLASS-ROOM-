@@ -6,8 +6,8 @@ Collect sample documents and ground truth for evaluation.
 import json
 import os
 from dataclasses import dataclass, field
-from typing import List, Dict, Any
 from datetime import datetime
+from typing import Any, Dict, List
 
 
 @dataclass

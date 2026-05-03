@@ -30,7 +30,7 @@ async def health_check_db():
     """Database connection health check."""
     try:
         supabase = get_supabase_admin()
-        result = supabase.table("profiles").select("id").limit(1).execute()
+        supabase.table("profiles").select("id").limit(1).execute()
         return {
             "status": "healthy",
             "database": "connected",
@@ -70,8 +70,7 @@ async def health_check_llm():
     if settings.GROQ_API_KEY:
         try:
             from groq import Groq
-            client = Groq(api_key=settings.GROQ_API_KEY)
-            # Just check if client can be created
+            Groq(api_key=settings.GROQ_API_KEY)
             groq_test = "ok"
         except Exception as e:
             groq_test = f"error: {str(e)[:50]}"

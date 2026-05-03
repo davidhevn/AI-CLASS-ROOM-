@@ -5,7 +5,8 @@ Phase 5 & 6 implementation.
 
 import logging
 from typing import Optional
-from fastapi import APIRouter, Depends, File, HTTPException, Header, UploadFile, BackgroundTasks
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Header, HTTPException, UploadFile
 
 from app.models.schemas import (
     ApiResponse,
@@ -361,8 +362,8 @@ async def generate_questions_from_lecture(
     Saves generated questions to the questions table.
     Teacher (owner) only.
     """
-    from app.services.question_gen import generate_questions
     from app.config import get_settings
+    from app.services.question_gen import generate_questions
 
     settings = get_settings()
     supabase_admin = get_supabase_admin()

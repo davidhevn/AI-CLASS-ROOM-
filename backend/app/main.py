@@ -3,18 +3,18 @@ AI Class Room - FastAPI Application Entry Point.
 Updated with automatic folder creation.
 """
 
-import os
 import logging
+import os
 from contextlib import asynccontextmanager
-
-logger = logging.getLogger(__name__)
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import auth, chat, health, lectures, questions, quizzes, video, analytics, lti
+from app.routers import analytics, auth, chat, health, lectures, lti, questions, quizzes, video
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager

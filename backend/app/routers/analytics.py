@@ -6,13 +6,14 @@ Updated with caching for better performance.
 
 import logging
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Optional
 
-from app.utils.auth_helpers import get_token, get_user_from_token, get_profile
-from app.utils.supabase_client import get_supabase_admin
-from app.utils.cache import get_analytics_cache
+from fastapi import APIRouter, Depends, HTTPException, Query
+
 from app.models.schemas import ApiResponse
+from app.utils.auth_helpers import get_profile, get_token, get_user_from_token
+from app.utils.cache import get_analytics_cache
+from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -60,7 +61,7 @@ async def get_overview_analytics(
         quiz_lecture_ids = supabase.table("lectures").select("id").eq(
             "teacher_id", user.id
         ).execute()
-        lecture_ids = [l["id"] for l in quiz_lecture_ids.data] if quiz_lecture_ids.data else []
+        lecture_ids = [lec["id"] for lec in quiz_lecture_ids.data] if quiz_lecture_ids.data else []
         
         total_quizzes = 0
         if lecture_ids:
@@ -226,7 +227,7 @@ async def get_student_progress(
         lecture_ids_result = supabase.table("lectures").select("id").eq(
             "teacher_id", user.id
         ).execute()
-        lecture_ids = [l["id"] for l in lecture_ids_result.data] if lecture_ids_result.data else []
+        lecture_ids = [lec["id"] for lec in lecture_ids_result.data] if lecture_ids_result.data else []
         
         if not lecture_ids:
             return ApiResponse(success=True, data=[])

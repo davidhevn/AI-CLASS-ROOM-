@@ -11,7 +11,7 @@ Features:
 import logging
 import os
 import subprocess
-from typing import Optional, Dict, Any
+from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +93,7 @@ def add_watermark(
     ]
     
     try:
-        logger.info(f"VIDEO: Adding watermark with FFmpeg...")
+        logger.info("VIDEO: Adding watermark with FFmpeg...")
         result = subprocess.run(cmd, capture_output=True, text=True)
         
         if result.returncode != 0:
@@ -167,7 +167,7 @@ def burn_subtitles(
     ]
     
     try:
-        logger.info(f"VIDEO: Burning subtitles...")
+        logger.info("VIDEO: Burning subtitles...")
         result = subprocess.run(cmd, capture_output=True, text=True)
         
         if result.returncode != 0:
@@ -227,7 +227,7 @@ def reencode_video(
     ]
     
     try:
-        logger.info(f"VIDEO: Re-encoding video...")
+        logger.info("VIDEO: Re-encoding video...")
         result = subprocess.run(cmd, capture_output=True, text=True)
         
         if result.returncode != 0:

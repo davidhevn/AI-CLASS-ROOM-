@@ -3,11 +3,12 @@ Benchmark Tests for Phase 11 - Automated Evaluation
 Tests for Bloom question accuracy, RAG accuracy, and system performance.
 """
 
-import pytest
 import asyncio
-import time
 import json
-from typing import List, Dict, Any
+import time
+from typing import Any, Dict, List
+
+import pytest
 
 # Test configuration
 BENCHMARK_CONFIG = {
@@ -109,7 +110,6 @@ class TestSystemPerformance:
     @pytest.mark.asyncio
     async def test_concurrent_requests(self):
         """Test system handles concurrent requests"""
-        max_concurrent = 10
         
         # Would test with actual concurrent requests
         pass
@@ -117,7 +117,6 @@ class TestSystemPerformance:
     @pytest.mark.asyncio
     async def test_document_upload(self):
         """Test document upload performance"""
-        max_time = 30  # seconds for 10MB file
         
         # Would test actual upload
         pass
@@ -144,7 +143,6 @@ class TestUserExperience:
     @pytest.mark.asyncio
     async def test_page_load_time(self):
         """Test page load time"""
-        max_time = 3.0  # seconds
         pass
 
     @pytest.mark.asyncio

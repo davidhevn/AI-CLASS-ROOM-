@@ -8,19 +8,20 @@ SCORM allows exporting quiz packages for Moodle.
 Note: This is a DEMO implementation. Production needs proper OAuth2.
 """
 
-import logging
-import uuid
 import base64
 import hashlib
 import json
+import logging
+import uuid
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Optional
 from xml.etree import ElementTree as ET
 
-from app.utils.auth_helpers import get_token, get_user_from_token, get_profile
-from app.utils.supabase_client import get_supabase_admin
+from fastapi import APIRouter, Depends, HTTPException, Query
+
 from app.models.schemas import ApiResponse
+from app.utils.auth_helpers import get_profile, get_token, get_user_from_token
+from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -165,7 +166,7 @@ async def get_moodle_quiz_embed_code(
         
         # Generate embed configuration
         embed_config = {
-            "lti_url": f"https://ai-class-room-lac.vercel.app/lti/launch",
+            "lti_url": "https://ai-class-room-lac.vercel.app/lti/launch",
             "quiz_id": quiz_id,
             "quiz_title": quiz.data.get("title"),
             "iframe_code": f'''<iframe 

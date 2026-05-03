@@ -2,36 +2,36 @@
 Unit Tests for Pydantic Schemas - Input validation and model behavior.
 """
 
-import pytest
 from datetime import datetime, timezone
+
+import pytest
 from pydantic import ValidationError
 
 from app.models.schemas import (
     ApiResponse,
-    RegisterRequest,
-    LoginRequest,
-    UserProfile,
-    LectureCreate,
-    LectureResponse,
-    QuestionCreate,
-    QuestionUpdate,
-    GenerateQuestionsRequest,
+    BloomLevel,
     ChatMessage,
     ChatResponse,
-    VideoCreateRequest,
-    VideoJobResponse,
+    GenerateQuestionsRequest,
+    GradedAnswer,
+    JobStatus,
+    LectureCreate,
+    LectureResponse,
+    LoginRequest,
+    QuestionCreate,
+    QuestionType,
+    QuestionUpdate,
     QuizCreate,
     QuizResponse,
-    QuizSubmission,
-    StudentAnswerSubmission,
     QuizResultResponse,
-    GradedAnswer,
+    QuizSubmission,
+    RegisterRequest,
+    StudentAnswerSubmission,
+    UserProfile,
     UserRole,
-    QuestionType,
-    BloomLevel,
-    JobStatus,
+    VideoCreateRequest,
+    VideoJobResponse,
 )
-
 
 # ============================
 # TEST: Enums

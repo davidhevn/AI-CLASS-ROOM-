@@ -7,11 +7,11 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from app.config import get_settings
 from app.models.schemas import ApiResponse, ChatMessage
 from app.services.rag_service import rag_answer
 from app.utils.auth_helpers import get_token, get_user_from_token
 from app.utils.supabase_client import get_supabase_admin
-from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 router = APIRouter()

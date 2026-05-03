@@ -2,8 +2,9 @@
 Integration Tests for Health Router - System health check endpoint.
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 
 class TestHealthCheck:

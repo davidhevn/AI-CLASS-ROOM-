@@ -2,9 +2,9 @@
 Integration Tests for Video Router - System check, Voices, Create, Status, Progress.
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
 
+import pytest
 
 # ============================
 # TEST: GET /video/check

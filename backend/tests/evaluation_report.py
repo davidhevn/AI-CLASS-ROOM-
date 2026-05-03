@@ -3,10 +3,10 @@ Evaluation Report Template - Phase 11
 Structured template for evaluation results.
 """
 
-from dataclasses import dataclass, field
-from typing import List, Dict, Any, Optional
-from datetime import datetime
 import json
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any, Dict, List, Optional
 
 
 @dataclass
@@ -102,19 +102,19 @@ class EvaluationReport:
     
     def export_markdown(self, path: str):
         lines = [
-            f"# Báo cáo đánh giá hệ thống AI Class Room",
-            f"",
+            "# Báo cáo đánh giá hệ thống AI Class Room",
+            "",
             f"**Ngày đánh giá:** {self.created_at}",
-            f"",
-            f"## Tổng quan",
-            f"",
-            f"| Chỉ tiêu | Giá trị |",
-            f"|----------|---------|",
+            "",
+            "## Tổng quan",
+            "",
+            "| Chỉ tiêu | Giá trị |",
+            "|----------|---------|",
             f"| Tổng metrics | {len(self.metrics)} |",
             f"| Đạt | {sum(1 for m in self.metrics if m.achieved)} |",
             f"| Tests | {len(self.user_tests)} |",
             f"| SUS Score | {self.calculate_sus_score()} |",
-            f"",
+            "",
         ]
         
         if self.metrics:

@@ -6,9 +6,9 @@ Supports Vietnamese (HoaiMy, NamMinh) and English.
 
 import logging
 import os
-import json
+from typing import Any, Dict, List, Optional
+
 import edge_tts
-from typing import Optional, List, Dict, Any
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +111,6 @@ async def generate_speech(
                     elif chunk["type"] == "WordBoundary":
                         word_info = chunk["data"]
                         word = word_info.get("text", "")
-                        word_offset = word_info.get("offset", 0) / 10000000.0
                         word_duration = word_info.get("duration", 0) / 10000000.0
                         
                         current_text += word + " "

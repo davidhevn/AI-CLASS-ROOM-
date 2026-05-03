@@ -3,11 +3,11 @@ Pytest configuration and shared fixtures for AI Class Room backend tests.
 Provides mock Supabase client, test app, and authentication helpers.
 """
 
-import pytest
 import os
-from unittest.mock import MagicMock, AsyncMock, patch
-from fastapi.testclient import TestClient
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
+from fastapi.testclient import TestClient
 
 # ─────────────────────────────────────────────
 # Mock Supabase Client Factory

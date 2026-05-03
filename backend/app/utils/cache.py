@@ -5,8 +5,8 @@ Caches API responses for a specified duration to reduce database load.
 
 import logging
 import time
-from typing import Any, Optional
 from dataclasses import dataclass
+from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 

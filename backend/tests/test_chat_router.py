@@ -2,9 +2,9 @@
 Integration Tests for Chat Router - RAG Q&A, History, Clear History.
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
 
+import pytest
 
 # ============================
 # TEST: POST /chat/{lecture_id}

@@ -7,19 +7,20 @@ import logging
 import os
 import uuid
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, Body
 from typing import Optional
 
-from app.services.tts_service import generate_speech_simple, get_available_voices
-from app.services.video_service import create_lipsync_video, cleanup_temp_files, check_space_status
-from app.services.video_postprocess import (
-    add_watermark, 
-    reencode_video,
-    check_ffmpeg,
-)
-from app.utils.auth_helpers import get_token, get_user_from_token, get_profile
-from app.utils.supabase_client import get_supabase_admin
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Query
+
 from app.models.schemas import ApiResponse
+from app.services.tts_service import generate_speech_simple, get_available_voices
+from app.services.video_postprocess import (
+    add_watermark,
+    check_ffmpeg,
+    reencode_video,
+)
+from app.services.video_service import check_space_status, cleanup_temp_files, create_lipsync_video
+from app.utils.auth_helpers import get_profile, get_token, get_user_from_token
+from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -65,7 +66,7 @@ async def run_video_pipeline(
         }).eq("id", job_id).execute()
         
         # Step 1: TTS
-        logger.info(f"VIDEO: Step 1 - Generating speech...")
+        logger.info("VIDEO: Step 1 - Generating speech...")
         await generate_speech_simple(
             script_text, 
             audio_path, 
@@ -74,7 +75,7 @@ async def run_video_pipeline(
         )
         
         # Step 2: Lip-sync with LivePortrait
-        logger.info(f"VIDEO: Step 2 - Lip-sync...")
+        logger.info("VIDEO: Step 2 - Lip-sync...")
         create_lipsync_video(
             teacher_image_url,
             audio_path,
@@ -83,7 +84,7 @@ async def run_video_pipeline(
         
         # Step 3: Post-processing (if FFmpeg available)
         if check_ffmpeg():
-            logger.info(f"VIDEO: Step 3 - Post-processing...")
+            logger.info("VIDEO: Step 3 - Post-processing...")
             
             # Add watermark
             if add_watermark_text:
@@ -106,7 +107,7 @@ async def run_video_pipeline(
             os.rename(raw_video_path, final_video_path)
         
         # Step 4: Upload to Supabase Storage
-        logger.info(f"VIDEO: Step 4 - Uploading to storage...")
+        logger.info("VIDEO: Step 4 - Uploading to storage...")
         storage_path = f"videos/{lecture_id}/{job_id}.mp4"
         
         with open(final_video_path, "rb") as f:
@@ -276,7 +277,7 @@ async def create_video(
         
         return ApiResponse(
             success=True,
-            message=f"Video creation started. This may take several minutes.",
+            message="Video creation started. This may take several minutes.",
             data={
                 "job_id": job_id,
                 "status": "queued",
