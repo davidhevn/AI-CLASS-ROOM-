@@ -72,14 +72,21 @@ async def get_overview_analytics(
         # Total students (unique students who took quizzes)
         total_students = 0
         if lecture_ids:
-            sessions = supabase.table("quiz_sessions").select(
-                "student_id", count="exact"
-            ).in_("lecture_id", lecture_ids).execute()
-            unique_students = set()
-            for s in sessions.data or []:
-                if s.get("student_id"):
-                    unique_students.add(s["student_id"])
-            total_students = len(unique_students)
+            # Get quiz IDs for these lectures first
+            quiz_ids_result = supabase.table("quizzes").select("id").in_(
+                "lecture_id", lecture_ids
+            ).execute()
+            quiz_ids = [q["id"] for q in quiz_ids_result.data] if quiz_ids_result.data else []
+            
+            if quiz_ids:
+                sessions = supabase.table("quiz_sessions").select(
+                    "student_id", count="exact"
+                ).in_("quiz_id", quiz_ids).execute()
+                unique_students = set()
+                for s in sessions.data or []:
+                    if s.get("student_id"):
+                        unique_students.add(s["student_id"])
+                total_students = len(unique_students)
         
         # Recent lectures
         recent_lectures = supabase.table("lectures").select(
@@ -149,16 +156,20 @@ async def get_lecture_analytics(
             ).eq("lecture_id", lecture_id).execute()
             question_count = questions.count or 0
             
-            # Quiz submissions & scores
-            sessions = supabase.table("quiz_sessions").select(
-                "score, total_correct, total_questions, completed_at"
-            ).eq("lecture_id", lecture_id).eq("status", "completed").execute()
+            # Quiz submissions & scores — join through quizzes table
+            quiz_ids_for_lecture = [q["id"] for q in (quizzes.data or [])]
+            sessions = []
+            if quiz_ids_for_lecture:
+                sessions_result = supabase.table("quiz_sessions").select(
+                    "score, total_correct, total_questions, completed_at"
+                ).in_("quiz_id", quiz_ids_for_lecture).eq("status", "completed").execute()
+                sessions = sessions_result.data or []
             
-            total_submissions = len(sessions.data or [])
+            total_submissions = len(sessions)
             avg_score = 0
             pass_rate = 0
-            if sessions.data:
-                scores = [s.get("score", 0) for s in sessions.data if s.get("score") is not None]
+            if sessions:
+                scores = [s.get("score", 0) for s in sessions if s.get("score") is not None]
                 if scores:
                     avg_score = round(sum(scores) / len(scores), 1)
                     pass_rate = round(len([s for s in scores if s >= 50]) / len(scores) * 100, 1)
@@ -220,10 +231,20 @@ async def get_student_progress(
         if not lecture_ids:
             return ApiResponse(success=True, data=[])
         
-        # Get all quiz sessions for these lectures
+        # Get quiz IDs for these lectures
+        quiz_ids_result = supabase.table("quizzes").select("id, lecture_id, title").in_(
+            "lecture_id", lecture_ids
+        ).execute()
+        quiz_map = {q["id"]: {"lecture_id": q["lecture_id"], "title": q.get("title", "")} for q in quiz_ids_result.data or []}
+        quiz_ids = list(quiz_map.keys())
+        
+        if not quiz_ids:
+            return ApiResponse(success=True, data=[])
+        
+        # Get all quiz sessions for these quizzes
         sessions = supabase.table("quiz_sessions").select(
-            "id, student_id, score, completed_at, quizzes(lecture_id, title)"
-        ).in_("lecture_id", lecture_ids).eq("status", "completed").execute()
+            "id, student_id, score, completed_at, quiz_id"
+        ).in_("quiz_id", quiz_ids).eq("status", "completed").execute()
         
         # Group by student
         student_data: dict = {}
@@ -245,9 +266,10 @@ async def get_student_progress(
             if session.get("score") is not None:
                 student_data[student_id]["avg_score"].append(session["score"])
             
-            quiz = session.get("quizzes") or {}
-            if quiz.get("lecture_id"):
-                student_data[student_id]["lectures_completed"].add(quiz["lecture_id"])
+            quiz_id = session.get("quiz_id")
+            quiz_info = quiz_map.get(quiz_id, {}) if quiz_id else {}
+            if quiz_info.get("lecture_id"):
+                student_data[student_id]["lectures_completed"].add(quiz_info["lecture_id"])
             
             completed_at = session.get("completed_at")
             if completed_at:
