@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getLectures } from "@/app/actions/lectures";
 import Link from "next/link";
 
+export const runtime = "edge";
+
 interface Lecture {
   id: string;
   title: string;

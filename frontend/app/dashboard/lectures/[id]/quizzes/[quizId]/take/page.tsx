@@ -1,5 +1,7 @@
 "use client";
 
+export const runtime = "edge";
+
 import { useState, useEffect, use, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { startQuiz, submitQuiz } from "@/actions/quizzes";

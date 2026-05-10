@@ -10,6 +10,8 @@ import ChatWidget from "@/components/chat/ChatWidget";
 import VideoStudio from "@/components/lecture/VideoStudio";
 import { createClient } from "@/lib/supabase/client";
 
+export const runtime = "edge";
+
 interface Lecture {
   id: string;
   title: string;

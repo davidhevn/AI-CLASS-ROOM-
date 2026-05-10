@@ -1,5 +1,7 @@
 "use client";
 
+export const runtime = "edge";
+
 import { useState, useEffect, useCallback } from "react";
 import QuestionBankTable from "@/components/lecture/QuestionBankTable";
 import GenerateQuestionsPanel from "@/components/lecture/GenerateQuestionsPanel";
