@@ -42,7 +42,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy frontend/.vercel/output/static --project-name=ai-class-room-frontend
+          command: pages deploy frontend/.vercel/output --project-name=ai-class-room-frontend
 
       - name: Generate Deployment Report
         run: |
