@@ -21,6 +21,7 @@ router = APIRouter()
 # POST /{lecture_id} — Send a message
 # ──────────────────────────────────────────
 
+
 @router.post("/{lecture_id}", response_model=ApiResponse)
 async def send_message(
     lecture_id: str,
@@ -43,7 +44,13 @@ async def send_message(
         raise HTTPException(status_code=400, detail="Câu hỏi quá dài (tối đa 2000 ký tự)")
 
     # 1. Verify lecture exists
-    lec = supabase_admin.table("lectures").select("id, embedding_status").eq("id", lecture_id).single().execute()
+    lec = (
+        supabase_admin.table("lectures")
+        .select("id, embedding_status")
+        .eq("id", lecture_id)
+        .single()
+        .execute()
+    )
     if not lec.data:
         raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
 
@@ -54,13 +61,15 @@ async def send_message(
         )
 
     # 2. Persist user message immediately (so it's saved even if RAG fails)
-    supabase_admin.table("chat_messages").insert({
-        "student_id": user.id,
-        "lecture_id": lecture_id,
-        "role": "user",
-        "content": question,
-        "source_references": None,
-    }).execute()
+    supabase_admin.table("chat_messages").insert(
+        {
+            "student_id": user.id,
+            "lecture_id": lecture_id,
+            "role": "user",
+            "content": question,
+            "source_references": None,
+        }
+    ).execute()
 
     # 3. Load recent chat history for context (last 10 turns)
     history_res = (
@@ -94,13 +103,15 @@ async def send_message(
     sources = result["sources"]
 
     # 5. Persist assistant reply
-    supabase_admin.table("chat_messages").insert({
-        "student_id": user.id,
-        "lecture_id": lecture_id,
-        "role": "assistant",
-        "content": answer,
-        "source_references": sources if sources else None,
-    }).execute()
+    supabase_admin.table("chat_messages").insert(
+        {
+            "student_id": user.id,
+            "lecture_id": lecture_id,
+            "role": "assistant",
+            "content": answer,
+            "source_references": sources if sources else None,
+        }
+    ).execute()
 
     return ApiResponse(
         success=True,
@@ -116,6 +127,7 @@ async def send_message(
 # ──────────────────────────────────────────
 # GET /{lecture_id}/history — Fetch history
 # ──────────────────────────────────────────
+
 
 @router.get("/{lecture_id}/history", response_model=ApiResponse)
 async def get_chat_history(
@@ -148,6 +160,7 @@ async def get_chat_history(
 # DELETE /{lecture_id}/history — Clear history
 # ──────────────────────────────────────────
 
+
 @router.delete("/{lecture_id}/history", response_model=ApiResponse)
 async def clear_chat_history(
     lecture_id: str,
@@ -157,8 +170,8 @@ async def clear_chat_history(
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
 
-    supabase_admin.table("chat_messages").delete().eq(
-        "student_id", user.id
-    ).eq("lecture_id", lecture_id).execute()
+    supabase_admin.table("chat_messages").delete().eq("student_id", user.id).eq(
+        "lecture_id", lecture_id
+    ).execute()
 
     return ApiResponse(success=True, message="Đã xóa lịch sử chat")

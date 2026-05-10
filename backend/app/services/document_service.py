@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class ExtractedDocument:
     """Result from document text extraction."""
+
     text: str
     page_count: int
     file_type: str
@@ -122,8 +123,7 @@ def extract_text(filename: str, file_bytes: bytes) -> ExtractedDocument:
         return extract_text_from_pptx(file_bytes)
     else:
         raise ValueError(
-            f"Định dạng file không được hỗ trợ: {filename}. "
-            "Vui lòng upload PDF, DOCX hoặc PPTX."
+            f"Định dạng file không được hỗ trợ: {filename}. Vui lòng upload PDF, DOCX hoặc PPTX."
         )
 
 
@@ -138,16 +138,15 @@ def validate_upload(filename: str, file_size: int) -> None:
     Raises ValueError if invalid.
     """
     import os
+
     ext = os.path.splitext(filename.lower())[1]
 
     if ext not in SUPPORTED_EXTENSIONS:
         raise ValueError(
-            f"Định dạng '{ext}' không được hỗ trợ. "
-            f"Chỉ chấp nhận: {', '.join(SUPPORTED_EXTENSIONS)}"
+            f"Định dạng '{ext}' không được hỗ trợ. Chỉ chấp nhận: {', '.join(SUPPORTED_EXTENSIONS)}"
         )
 
     if file_size > MAX_FILE_SIZE_BYTES:
         raise ValueError(
-            f"File quá lớn ({file_size / 1024 / 1024:.1f}MB). "
-            f"Giới hạn: {MAX_FILE_SIZE_MB}MB"
+            f"File quá lớn ({file_size / 1024 / 1024:.1f}MB). Giới hạn: {MAX_FILE_SIZE_MB}MB"
         )

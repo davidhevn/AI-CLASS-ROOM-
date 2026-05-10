@@ -13,6 +13,7 @@ from pydantic import BaseModel
 # Enums
 # ========================
 
+
 class UserRole(str, Enum):
     TEACHER = "teacher"
     STUDENT = "student"
@@ -45,6 +46,7 @@ class JobStatus(str, Enum):
 # Generic Responses
 # ========================
 
+
 class ApiResponse(BaseModel):
     success: bool = True
     message: str = ""
@@ -54,6 +56,7 @@ class ApiResponse(BaseModel):
 # ========================
 # Auth Schemas
 # ========================
+
 
 class RegisterRequest(BaseModel):
     email: str
@@ -79,6 +82,7 @@ class UserProfile(BaseModel):
 # Lecture Schemas
 # ========================
 
+
 class LectureCreate(BaseModel):
     title: str
     description: Optional[str] = ""
@@ -100,6 +104,7 @@ class LectureResponse(BaseModel):
 # ========================
 # Question Schemas
 # ========================
+
 
 class QuestionCreate(BaseModel):
     content: str
@@ -132,6 +137,7 @@ class GenerateQuestionsRequest(BaseModel):
 # Chat Schemas
 # ========================
 
+
 class ChatMessage(BaseModel):
     message: str
 
@@ -144,6 +150,7 @@ class ChatResponse(BaseModel):
 # ========================
 # Video Schemas
 # ========================
+
 
 class VideoCreateRequest(BaseModel):
     script_text: str
@@ -162,6 +169,7 @@ class VideoJobResponse(BaseModel):
 # Quiz & Grading Schemas (Phase 8)
 # ========================
 
+
 class QuizCreate(BaseModel):
     lecture_id: str
     title: str
@@ -172,6 +180,7 @@ class QuizCreate(BaseModel):
 
 class QuizAutoGenerate(BaseModel):
     """Auto-generate quiz with random questions and constraints."""
+
     lecture_id: str
     title: str
     time_limit_minutes: int = 15

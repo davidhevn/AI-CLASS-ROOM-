@@ -24,7 +24,9 @@ class TestHealthCheck:
         """Health check handles DB errors gracefully."""
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
-        mock_sb.table.return_value.select.return_value.limit.return_value.execute.side_effect = Exception("DB connection failed")
+        mock_sb.table.return_value.select.return_value.limit.return_value.execute.side_effect = (
+            Exception("DB connection failed")
+        )
 
         response = client.get("/health/db")
 

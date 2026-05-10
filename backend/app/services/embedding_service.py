@@ -9,8 +9,8 @@ from typing import Optional
 logger = logging.getLogger(__name__)
 
 # Chunk settings
-CHUNK_SIZE     = 800   # characters per chunk
-CHUNK_OVERLAP  = 100   # overlap to preserve context
+CHUNK_SIZE = 800  # characters per chunk
+CHUNK_OVERLAP = 100  # overlap to preserve context
 EMBEDDING_MODEL = "models/gemini-embedding-001"  # Gemini embedding model
 
 
@@ -87,9 +87,9 @@ def embed_and_store(
         dict with {chunks_total, chunks_stored, status}
     """
     # Update status to processing
-    supabase_admin.table("lectures").update(
-        {"embedding_status": "processing"}
-    ).eq("id", lecture_id).execute()
+    supabase_admin.table("lectures").update({"embedding_status": "processing"}).eq(
+        "id", lecture_id
+    ).execute()
 
     try:
         # 1. Chunk the text
@@ -100,9 +100,7 @@ def embed_and_store(
             raise ValueError("Transcript rỗng, không thể tạo embeddings")
 
         # 2. Delete old chunks if re-embedding
-        supabase_admin.table("document_chunks").delete().eq(
-            "lecture_id", lecture_id
-        ).execute()
+        supabase_admin.table("document_chunks").delete().eq("lecture_id", lecture_id).execute()
 
         # 3. Embed and store each chunk
         stored = 0
@@ -123,9 +121,9 @@ def embed_and_store(
             stored += 1
 
         # 4. Update lecture status to done
-        supabase_admin.table("lectures").update(
-            {"embedding_status": "done"}
-        ).eq("id", lecture_id).execute()
+        supabase_admin.table("lectures").update({"embedding_status": "done"}).eq(
+            "id", lecture_id
+        ).execute()
 
         logger.info(f"Lecture {lecture_id}: embedding complete ({stored}/{len(chunks)})")
 
@@ -139,8 +137,8 @@ def embed_and_store(
         logger.error(f"Embedding pipeline error for {lecture_id}: {e}")
 
         # Mark as failed
-        supabase_admin.table("lectures").update(
-            {"embedding_status": "failed"}
-        ).eq("id", lecture_id).execute()
+        supabase_admin.table("lectures").update({"embedding_status": "failed"}).eq(
+            "id", lecture_id
+        ).execute()
 
         raise

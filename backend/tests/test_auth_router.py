@@ -11,6 +11,7 @@ import pytest
 # TEST: POST /auth/register
 # ============================
 
+
 class TestRegisterEndpoint:
     """Test user registration endpoint."""
 
@@ -23,12 +24,15 @@ class TestRegisterEndpoint:
         mock_resp.user = MagicMock(id="new-user-uuid")
         mock_sb.auth.sign_up.return_value = mock_resp
 
-        response = client.post("/api/auth/register", json={
-            "email": "new@example.com",
-            "password": "Test123456!",
-            "full_name": "New User",
-            "role": "student",
-        })
+        response = client.post(
+            "/api/auth/register",
+            json={
+                "email": "new@example.com",
+                "password": "Test123456!",
+                "full_name": "New User",
+                "role": "student",
+            },
+        )
 
         assert response.status_code == 200
         data = response.json()
@@ -44,11 +48,14 @@ class TestRegisterEndpoint:
         mock_resp.user = None
         mock_sb.auth.sign_up.return_value = mock_resp
 
-        response = client.post("/api/auth/register", json={
-            "email": "fail@example.com",
-            "password": "Test123456!",
-            "full_name": "Fail User",
-        })
+        response = client.post(
+            "/api/auth/register",
+            json={
+                "email": "fail@example.com",
+                "password": "Test123456!",
+                "full_name": "Fail User",
+            },
+        )
 
         assert response.status_code == 400
 
@@ -59,25 +66,32 @@ class TestRegisterEndpoint:
         mock_get_supabase.return_value = mock_sb
         mock_sb.auth.sign_up.side_effect = Exception("Email already registered")
 
-        response = client.post("/api/auth/register", json={
-            "email": "dup@example.com",
-            "password": "Test123456!",
-            "full_name": "Dup User",
-        })
+        response = client.post(
+            "/api/auth/register",
+            json={
+                "email": "dup@example.com",
+                "password": "Test123456!",
+                "full_name": "Dup User",
+            },
+        )
 
         assert response.status_code == 400
 
     def test_register_missing_fields(self, client):
         """Registration with missing required fields returns 422."""
-        response = client.post("/api/auth/register", json={
-            "email": "test@example.com",
-        })
+        response = client.post(
+            "/api/auth/register",
+            json={
+                "email": "test@example.com",
+            },
+        )
         assert response.status_code == 422
 
 
 # ============================
 # TEST: POST /auth/login
 # ============================
+
 
 class TestLoginEndpoint:
     """Test user login endpoint."""
@@ -95,10 +109,13 @@ class TestLoginEndpoint:
         )
         mock_sb.auth.sign_in_with_password.return_value = mock_resp
 
-        response = client.post("/api/auth/login", json={
-            "email": "test@example.com",
-            "password": "Test123456!",
-        })
+        response = client.post(
+            "/api/auth/login",
+            json={
+                "email": "test@example.com",
+                "password": "Test123456!",
+            },
+        )
 
         assert response.status_code == 200
         data = response.json()
@@ -116,10 +133,13 @@ class TestLoginEndpoint:
         mock_resp.user = None
         mock_sb.auth.sign_in_with_password.return_value = mock_resp
 
-        response = client.post("/api/auth/login", json={
-            "email": "test@example.com",
-            "password": "WrongPassword!",
-        })
+        response = client.post(
+            "/api/auth/login",
+            json={
+                "email": "test@example.com",
+                "password": "WrongPassword!",
+            },
+        )
 
         assert response.status_code == 401
 
@@ -130,24 +150,31 @@ class TestLoginEndpoint:
         mock_get_supabase.return_value = mock_sb
         mock_sb.auth.sign_in_with_password.side_effect = Exception("Invalid login")
 
-        response = client.post("/api/auth/login", json={
-            "email": "test@example.com",
-            "password": "WrongPassword!",
-        })
+        response = client.post(
+            "/api/auth/login",
+            json={
+                "email": "test@example.com",
+                "password": "WrongPassword!",
+            },
+        )
 
         assert response.status_code == 401
 
     def test_login_missing_fields(self, client):
         """Login with missing fields returns 422."""
-        response = client.post("/api/auth/login", json={
-            "email": "test@example.com",
-        })
+        response = client.post(
+            "/api/auth/login",
+            json={
+                "email": "test@example.com",
+            },
+        )
         assert response.status_code == 422
 
 
 # ============================
 # TEST: GET /auth/me
 # ============================
+
 
 class TestGetProfileEndpoint:
     """Test get current user profile endpoint."""
@@ -204,6 +231,7 @@ class TestGetProfileEndpoint:
 # ============================
 # TEST: POST /auth/logout
 # ============================
+
 
 class TestLogoutEndpoint:
     """Test user logout endpoint."""

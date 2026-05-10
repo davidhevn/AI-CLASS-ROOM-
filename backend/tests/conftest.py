@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 # Mock Supabase Client Factory
 # ─────────────────────────────────────────────
 
+
 def create_mock_supabase():
     """Create a fully mocked Supabase client with chainable query builder."""
     mock = MagicMock()
@@ -41,10 +42,12 @@ def create_mock_supabase():
     mock.table = mock_table
 
     # Storage
-    mock.storage.from_ = MagicMock(return_value=MagicMock(
-        upload=MagicMock(),
-        get_public_url=MagicMock(return_value="https://storage.example.com/file.pdf"),
-    ))
+    mock.storage.from_ = MagicMock(
+        return_value=MagicMock(
+            upload=MagicMock(),
+            get_public_url=MagicMock(return_value="https://storage.example.com/file.pdf"),
+        )
+    )
 
     # RPC
     mock.rpc = MagicMock(return_value=MagicMock(data=[]))
@@ -55,6 +58,7 @@ def create_mock_supabase():
 # ─────────────────────────────────────────────
 # Fixtures
 # ─────────────────────────────────────────────
+
 
 @pytest.fixture
 def mock_supabase():
@@ -71,9 +75,12 @@ def mock_supabase_admin():
 @pytest.fixture
 def app(mock_supabase, mock_supabase_admin):
     """Create a FastAPI TestClient with mocked dependencies."""
-    with patch("app.utils.supabase_client.get_supabase", return_value=mock_supabase), \
-         patch("app.utils.supabase_client.get_supabase_admin", return_value=mock_supabase_admin):
+    with (
+        patch("app.utils.supabase_client.get_supabase", return_value=mock_supabase),
+        patch("app.utils.supabase_client.get_supabase_admin", return_value=mock_supabase_admin),
+    ):
         from app.main import app as fastapi_app
+
         yield fastapi_app
 
 

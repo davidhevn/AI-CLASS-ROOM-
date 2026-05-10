@@ -15,9 +15,10 @@ from typing import Optional
 logger = logging.getLogger(__name__)
 
 # ──────── Constants ────────
-EMBEDDING_MODEL   = "models/gemini-embedding-001"
-TOP_K             = 5        # number of chunks to retrieve
-MAX_CONTEXT_CHARS = 6000     # max chars fed to LLM as context
+EMBEDDING_MODEL = "models/gemini-embedding-001"
+TOP_K_INITIAL = 10  # number of chunks to retrieve before re-ranking
+TOP_K_FINAL = 5  # number of chunks after re-ranking
+MAX_CONTEXT_CHARS = 6000  # max chars fed to LLM as context
 SYSTEM_PROMPT = """Bạn là trợ lý AI thông minh hỗ trợ học tập tại AI Class Room. \
 Nhiệm vụ của bạn là giải thích các khái niệm trong bài giảng một cách dễ hiểu, sư phạm.
 
@@ -39,10 +40,12 @@ Trả lời bằng ngôn ngữ phù hợp với câu hỏi (Tiếng Việt hoặ
 # 1. Build query embedding
 # ─────────────────────────────────────────────
 
+
 def embed_query(query: str, gemini_key: str) -> Optional[list[float]]:
     """Embed a user query for similarity search (task_type=retrieval_query)."""
     try:
         import google.generativeai as genai
+
         genai.configure(api_key=gemini_key)
         result = genai.embed_content(
             model=EMBEDDING_MODEL,
@@ -60,20 +63,26 @@ def embed_query(query: str, gemini_key: str) -> Optional[list[float]]:
 # 2. Retrieve relevant chunks from pgvector
 # ─────────────────────────────────────────────
 
+
 def retrieve_chunks(
     lecture_id: str,
     query_embedding: list[float],
     supabase_admin,
-    top_k: int = TOP_K,
+    top_k: int = TOP_K_INITIAL,
+    query_text: str = "",
 ) -> list[dict]:
     """
-    Call Supabase RPC `match_document_chunks` to perform cosine similarity search.
-    Falls back to simple text scan if RPC not available.
-
-    Returns list of {chunk_text, chunk_index, page_number, similarity}.
+    Perform Hybrid Search (Vector + Keyword).
+    1. Vector search via `match_document_chunks` RPC.
+    2. Keyword search via Supabase FTS (ilike fallback).
+    3. Merge and deduplicate results.
     """
+    all_chunks = []
+    seen_ids = set()
+
+    # 1. Vector Search
     try:
-        result = supabase_admin.rpc(
+        vector_res = supabase_admin.rpc(
             "match_document_chunks",
             {
                 "query_embedding": query_embedding,
@@ -81,13 +90,40 @@ def retrieve_chunks(
                 "match_count": top_k,
             },
         ).execute()
-        return result.data or []
+        for c in vector_res.data or []:
+            if c["id"] not in seen_ids:
+                all_chunks.append(c)
+                seen_ids.add(c["id"])
     except Exception as e:
-        logger.warning(f"pgvector RPC failed ({e}), falling back to text scan")
-        # Fallback: return first top_k chunks ordered by index
+        logger.warning(f"Vector search failed: {e}")
+
+    # 2. Keyword Search (Supabase FTS)
+    if query_text:
+        try:
+            # We use a simple ilike for cross-lecture safety if FTS index is not perfect
+            # but ideally use .text_search('chunk_text', query_text)
+            kw_res = (
+                supabase_admin.table("document_chunks")
+                .select("id, chunk_text, chunk_index, page_number")
+                .eq("lecture_id", lecture_id)
+                .ilike("chunk_text", f"%{query_text}%")
+                .limit(5)
+                .execute()
+            )
+
+            for c in kw_res.data or []:
+                if c["id"] not in seen_ids:
+                    c["similarity"] = 0.5  # Artificial similarity for keyword matches
+                    all_chunks.append(c)
+                    seen_ids.add(c["id"])
+        except Exception as e:
+            logger.warning(f"Keyword search failed: {e}")
+
+    if not all_chunks:
+        # Final fallback
         result = (
             supabase_admin.table("document_chunks")
-            .select("chunk_text, chunk_index, page_number")
+            .select("id, chunk_text, chunk_index, page_number")
             .eq("lecture_id", lecture_id)
             .order("chunk_index")
             .limit(top_k)
@@ -95,10 +131,13 @@ def retrieve_chunks(
         )
         return result.data or []
 
+    return all_chunks
+
 
 # ─────────────────────────────────────────────
 # 3. Build context string from chunks
 # ─────────────────────────────────────────────
+
 
 def build_context(chunks: list[dict]) -> tuple[str, list[dict]]:
     """
@@ -115,19 +154,84 @@ def build_context(chunks: list[dict]) -> tuple[str, list[dict]]:
             break
         parts.append(text)
         total_chars += len(text)
-        sources.append({
-            "chunk_index": chunk.get("chunk_index"),
-            "page_number": chunk.get("page_number"),
-            "similarity": chunk.get("similarity"),
-        })
+        sources.append(
+            {
+                "chunk_index": chunk.get("chunk_index"),
+                "page_number": chunk.get("page_number"),
+                "similarity": chunk.get("similarity"),
+            }
+        )
 
     context = "\n\n---\n\n".join(parts)
     return context, sources
 
 
 # ─────────────────────────────────────────────
+# 3b. Re-ranking (LLM-based)
+# ─────────────────────────────────────────────
+
+
+def re_rank_chunks(
+    query: str,
+    chunks: list[dict],
+    gemini_key: str,
+    top_k: int = TOP_K_FINAL,
+) -> list[dict]:
+    """
+    Use Gemini to re-rank chunks based on relevance to the query.
+    This helps filter out semantically similar but irrelevant chunks.
+    """
+    if len(chunks) <= top_k:
+        return chunks
+
+    try:
+        import google.generativeai as genai
+
+        genai.configure(api_key=gemini_key)
+        model = genai.GenerativeModel("gemini-1.5-flash-8b")  # Use smaller model for speed
+
+        # Build re-ranking prompt
+        candidates = []
+        for i, c in enumerate(chunks):
+            candidates.append(f"[{i}] {c['chunk_text'][:300]}...")
+
+        candidates_str = "\n\n".join(candidates)
+
+        prompt = f"""Bạn là chuyên gia thẩm định thông tin. Hãy chọn ra {top_k} đoạn văn bản liên quan nhất đến câu hỏi của người dùng.
+
+Câu hỏi: "{query}"
+
+Danh sách các đoạn văn bản:
+{candidates_str}
+
+Trả về danh sách ID (0, 1, 2...) của các đoạn văn bản tốt nhất, phân cách bằng dấu phẩy. CHỈ TRẢ VỀ ID, KHÔNG GIẢI THÍCH."""
+
+        response = model.generate_content(prompt)
+        raw_ids = response.text.strip()
+
+        # Parse IDs
+        import re
+
+        ids = [int(idx) for idx in re.findall(r"\d+", raw_ids)]
+
+        # Filter and maintain order
+        ranked_chunks = []
+        for idx in ids:
+            if 0 <= idx < len(chunks):
+                ranked_chunks.append(chunks[idx])
+            if len(ranked_chunks) >= top_k:
+                break
+
+        return ranked_chunks if ranked_chunks else chunks[:top_k]
+    except Exception as e:
+        logger.warning(f"Re-ranking failed: {e}")
+        return chunks[:top_k]
+
+
+# ─────────────────────────────────────────────
 # 4. Call LLM with RAG context
 # ─────────────────────────────────────────────
+
 
 def call_rag_llm(
     question: str,
@@ -140,10 +244,7 @@ def call_rag_llm(
     Send question + context to LLM.
     Includes last N turns of chat history for multi-turn support.
     """
-    user_prompt = (
-        f"Nội dung bài giảng:\n{context}\n\n"
-        f"---\n\nCâu hỏi: {question}"
-    )
+    user_prompt = f"Nội dung bài giảng:\n{context}\n\n---\n\nCâu hỏi: {question}"
 
     # Build message list (last 6 turns max to stay within context)
     messages = []
@@ -154,6 +255,7 @@ def call_rag_llm(
     # Try Gemini first
     try:
         import google.generativeai as genai
+
         genai.configure(api_key=gemini_key)
 
         model = genai.GenerativeModel(
@@ -177,6 +279,7 @@ def call_rag_llm(
     # Fallback: Groq
     try:
         from groq import Groq
+
         client = Groq(api_key=groq_key)
 
         groq_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
@@ -198,6 +301,7 @@ def call_rag_llm(
 # ─────────────────────────────────────────────
 # 5. Main entry point
 # ─────────────────────────────────────────────
+
 
 def rag_answer(
     lecture_id: str,
@@ -222,8 +326,18 @@ def rag_answer(
     context = ""
 
     if query_vec:
-        # 2. Retrieve chunks
-        chunks = retrieve_chunks(lecture_id, query_vec, supabase_admin)
+        # 2. Retrieve chunks (get more candidates for re-ranking)
+        chunks = retrieve_chunks(
+            lecture_id=lecture_id,
+            query_embedding=query_vec,
+            supabase_admin=supabase_admin,
+            top_k=TOP_K_INITIAL,
+            query_text=question,
+        )
+
+        # 2b. Re-rank
+        if chunks:
+            chunks = re_rank_chunks(question, chunks, gemini_key)
 
         # 3. Build context
         if chunks:

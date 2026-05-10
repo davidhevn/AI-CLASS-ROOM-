@@ -26,7 +26,7 @@ from app.models.schemas import (
 
 __all__ = [
     "ApiResponse",
-    "RegisterRequest", 
+    "RegisterRequest",
     "LoginRequest",
     "UserProfile",
     "LectureCreate",

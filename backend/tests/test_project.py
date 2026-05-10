@@ -20,8 +20,11 @@ import pytest
 # CONFIG - Cấu hình Test
 # ============================
 
-BACKEND_URL = os.getenv("BACKEND_URL", "https://ai-class-room-backend.onrender.com")
+BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 API_BASE = f"{BACKEND_URL}/api"
+
+# Tăng timeout mặc định cho các yêu cầu AI/Video
+DEFAULT_TIMEOUT = 30.0
 
 # Test user credentials (Tạo tài khoản test trước khi chạy)
 TEST_TEACHER = {
@@ -32,7 +35,7 @@ TEST_TEACHER = {
 }
 
 TEST_STUDENT = {
-    "email": "student_test@example.com", 
+    "email": "student_test@example.com",
     "password": "Test123456!",
     "full_name": "Sinh Viên Test",
     "role": "student",
@@ -41,6 +44,7 @@ TEST_STUDENT = {
 # ============================
 # HELPER FUNCTIONS
 # ============================
+
 
 def get_headers(token: str) -> dict:
     """Tạo headers cho API request"""
@@ -54,6 +58,7 @@ def get_headers(token: str) -> dict:
 # TEST SUITE 1: AUTH
 # ============================
 
+
 class TestAuth:
     """Test các chức năng xác thực"""
 
@@ -61,8 +66,8 @@ class TestAuth:
     async def test_health_check(self):
         """TC-AUTH-001: Kiểm tra backend hoạt động"""
         import httpx
-        
-        async with httpx.AsyncClient() as client:
+
+        async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
             resp = await client.get(f"{BACKEND_URL}/health")
             assert resp.status_code == 200
             data = resp.json()
@@ -72,8 +77,8 @@ class TestAuth:
     async def test_register_teacher(self):
         """TC-AUTH-002: Đăng ký tài khoản giảng viên mới"""
         import httpx
-        
-        async with httpx.AsyncClient() as client:
+
+        async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
             resp = await client.post(
                 f"{API_BASE}/auth/register",
                 json={
@@ -81,7 +86,7 @@ class TestAuth:
                     "password": TEST_TEACHER["password"],
                     "full_name": TEST_TEACHER["full_name"],
                     "role": "teacher",
-                }
+                },
             )
             # 200 nếu thành công, 400 nếu email đã tồn tại
             assert resp.status_code in [200, 400]
@@ -90,8 +95,8 @@ class TestAuth:
     async def test_register_student(self):
         """TC-AUTH-003: Đăng ký tài khoản sinh viên mới"""
         import httpx
-        
-        async with httpx.AsyncClient() as client:
+
+        async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
             resp = await client.post(
                 f"{API_BASE}/auth/register",
                 json={
@@ -99,7 +104,7 @@ class TestAuth:
                     "password": TEST_STUDENT["password"],
                     "full_name": TEST_STUDENT["full_name"],
                     "role": "student",
-                }
+                },
             )
             assert resp.status_code in [200, 400]
 
@@ -107,14 +112,14 @@ class TestAuth:
     async def test_login_success(self):
         """TC-AUTH-004: Đăng nhập thành công"""
         import httpx
-        
-        async with httpx.AsyncClient() as client:
+
+        async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
             resp = await client.post(
                 f"{API_BASE}/auth/login",
                 json={
                     "email": TEST_TEACHER["email"],
                     "password": TEST_TEACHER["password"],
-                }
+                },
             )
             if resp.status_code == 200:
                 data = resp.json()
@@ -127,14 +132,14 @@ class TestAuth:
     async def test_login_wrong_password(self):
         """TC-AUTH-005: Đăng nhập với mật khẩu sai"""
         import httpx
-        
-        async with httpx.AsyncClient() as client:
+
+        async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
             resp = await client.post(
                 f"{API_BASE}/auth/login",
                 json={
                     "email": TEST_TEACHER["email"],
                     "password": "sai_mat_khau",
-                }
+                },
             )
             assert resp.status_code == 401
 
@@ -149,6 +154,7 @@ class TestAuth:
 # ============================
 # TEST SUITE 2: LECTURES
 # ============================
+
 
 class TestLectures:
     """Test các chức năng quản lý bài giảng"""
@@ -200,6 +206,7 @@ class TestLectures:
 # TEST SUITE 3: QUESTIONS
 # ============================
 
+
 class TestQuestions:
     """Test sinh câu hỏi tự động"""
 
@@ -237,6 +244,7 @@ class TestQuestions:
 # ============================
 # TEST SUITE 4: QUIZZES
 # ============================
+
 
 class TestQuizzes:
     """Test quiz và chấm điểm"""
@@ -281,6 +289,7 @@ class TestQuizzes:
 # TEST SUITE 5: RAG CHATBOT
 # ============================
 
+
 class TestChat:
     """Test chatbot hỏi đáp theo ngữ cảnh"""
 
@@ -313,6 +322,7 @@ class TestChat:
 # ============================
 # TEST SUITE 6: VIDEO (Phase 9)
 # ============================
+
 
 class TestVideo:
     """Test tạo video lip-sync"""

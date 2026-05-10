@@ -26,22 +26,24 @@ async def register(body: RegisterRequest):
     """Register a new user (Teacher or Student) via Supabase Auth."""
     supabase = get_supabase()
     try:
-        response = supabase.auth.sign_up({
-            "email": body.email,
-            "password": body.password,
-            "options": {
-                "data": {
-                    "full_name": body.full_name,
-                    "role": body.role.value,
-                }
+        response = supabase.auth.sign_up(
+            {
+                "email": body.email,
+                "password": body.password,
+                "options": {
+                    "data": {
+                        "full_name": body.full_name,
+                        "role": body.role.value,
+                    }
+                },
             }
-        })
+        )
         if response.user is None:
             raise HTTPException(status_code=400, detail="Registration failed")
         return ApiResponse(
             success=True,
             message="Đăng ký thành công! Vui lòng kiểm tra email để xác nhận.",
-            data={"user_id": response.user.id}
+            data={"user_id": response.user.id},
         )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -52,10 +54,12 @@ async def login(body: LoginRequest):
     """Login with email + password, returns access token."""
     supabase = get_supabase()
     try:
-        response = supabase.auth.sign_in_with_password({
-            "email": body.email,
-            "password": body.password,
-        })
+        response = supabase.auth.sign_in_with_password(
+            {
+                "email": body.email,
+                "password": body.password,
+            }
+        )
         if response.user is None:
             raise HTTPException(status_code=401, detail="Email hoặc mật khẩu không đúng")
 
@@ -67,7 +71,7 @@ async def login(body: LoginRequest):
                 "refresh_token": response.session.refresh_token,
                 "user_id": response.user.id,
                 "email": response.user.email,
-            }
+            },
         )
     except Exception as e:
         raise HTTPException(status_code=401, detail=str(e))
@@ -88,11 +92,7 @@ async def get_current_user_profile(token: str = Depends(get_current_user)):
         # Get profile from DB
         profile = supabase.table("profiles").select("*").eq("id", user_id).single().execute()
 
-        return ApiResponse(
-            success=True,
-            message="",
-            data=profile.data
-        )
+        return ApiResponse(success=True, message="", data=profile.data)
     except HTTPException:
         raise
     except Exception as e:

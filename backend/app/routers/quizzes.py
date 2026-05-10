@@ -29,6 +29,7 @@ router = APIRouter()
 # 1. Create a Quiz (Teacher only)
 # ──────────────────────────────────────────
 
+
 @router.post("/", response_model=ApiResponse)
 async def create_quiz(
     body: QuizCreate,
@@ -38,56 +39,65 @@ async def create_quiz(
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
     profile = get_profile(user.id, supabase_admin)
-    
+
     if profile.get("role") not in ["teacher", "admin"]:
         raise HTTPException(status_code=403, detail="Chỉ giảng viên mới có quyền tạo đề thi")
 
     try:
         # 0. Verify lecture ownership (teacher can only create quiz for own lecture)
-        lecture_res = supabase_admin.table("lectures").select("id, teacher_id").eq(
-            "id", body.lecture_id
-        ).single().execute()
+        lecture_res = (
+            supabase_admin.table("lectures")
+            .select("id, teacher_id")
+            .eq("id", body.lecture_id)
+            .single()
+            .execute()
+        )
 
         if not lecture_res.data:
             raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
 
         if profile.get("role") == "teacher" and lecture_res.data.get("teacher_id") != user.id:
-            raise HTTPException(status_code=403, detail="Không có quyền tạo đề thi cho bài giảng này")
+            raise HTTPException(
+                status_code=403, detail="Không có quyền tạo đề thi cho bài giảng này"
+            )
 
         # 1. Insert quiz record
-        quiz_res = supabase_admin.table("quizzes").insert({
-            "lecture_id": body.lecture_id,
-            "title": body.title,
-            "time_limit_minutes": body.time_limit_minutes,
-            "total_questions": len(body.question_ids),
-            "is_published": True
-        }).execute()
-        
+        quiz_res = (
+            supabase_admin.table("quizzes")
+            .insert(
+                {
+                    "lecture_id": body.lecture_id,
+                    "title": body.title,
+                    "time_limit_minutes": body.time_limit_minutes,
+                    "total_questions": len(body.question_ids),
+                    "is_published": True,
+                }
+            )
+            .execute()
+        )
+
         if not quiz_res.data:
             raise HTTPException(status_code=500, detail="Không thể tạo đề thi")
-            
+
         quiz_id = quiz_res.data[0]["id"]
-        
+
         # 2. Insert quiz_questions links
         links = []
         for idx, q_id in enumerate(body.question_ids):
-            links.append({
-                "quiz_id": quiz_id,
-                "question_id": q_id,
-                "order_index": idx
-            })
-            
+            links.append({"quiz_id": quiz_id, "question_id": q_id, "order_index": idx})
+
         supabase_admin.table("quiz_questions").insert(links).execute()
-        
+
         # Invalidate analytics cache when new quiz is created
         try:
             from app.utils.cache import get_analytics_cache
+
             cache = get_analytics_cache()
             cache.delete(f"analytics:overview:{user.id}")
             logger.info(f"Invalidated analytics cache for user {user.id}")
         except Exception as cache_err:
             logger.warning(f"Cache invalidation failed: {cache_err}")
-        
+
         return ApiResponse(success=True, message="Đã tạo đề thi thành công", data=quiz_res.data[0])
     except HTTPException:
         raise
@@ -95,9 +105,11 @@ async def create_quiz(
         logger.error(f"Create quiz error: {e}")
         raise HTTPException(status_code=500, detail=f"Lỗi: {e}")
 
+
 # ──────────────────────────────────────────
 # 2. List Quizzes
 # ──────────────────────────────────────────
+
 
 @router.get("/", response_model=ApiResponse)
 async def list_quizzes(
@@ -106,11 +118,11 @@ async def list_quizzes(
 ):
     """List quizzes, optionally filtered by lecture."""
     supabase_admin = get_supabase_admin()
-    
+
     query = supabase_admin.table("quizzes").select("*")
     if lecture_id:
         query = query.eq("lecture_id", lecture_id)
-        
+
     result = query.order("created_at", desc=True).execute()
     return ApiResponse(success=True, data=result.data or [])
 
@@ -118,6 +130,7 @@ async def list_quizzes(
 # ──────────────────────────────────────────
 # 2b. Auto-Generate Quiz (Random + Constraints)
 # ──────────────────────────────────────────
+
 
 @router.post("/auto-generate", response_model=ApiResponse)
 async def auto_generate_quiz(
@@ -134,15 +147,21 @@ async def auto_generate_quiz(
 
     try:
         # 1. Verify lecture ownership
-        lecture_res = supabase_admin.table("lectures").select("id, teacher_id").eq(
-            "id", body.lecture_id
-        ).single().execute()
+        lecture_res = (
+            supabase_admin.table("lectures")
+            .select("id, teacher_id")
+            .eq("id", body.lecture_id)
+            .single()
+            .execute()
+        )
 
         if not lecture_res.data:
             raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
 
         if profile.get("role") == "teacher" and lecture_res.data.get("teacher_id") != user.id:
-            raise HTTPException(status_code=403, detail="Không có quyền tạo đề thi cho bài giảng này")
+            raise HTTPException(
+                status_code=403, detail="Không có quyền tạo đề thi cho bài giảng này"
+            )
 
         # 2. Fetch all questions for this lecture with filters
         query = supabase_admin.table("questions").select("*").eq("lecture_id", body.lecture_id)
@@ -164,7 +183,7 @@ async def auto_generate_quiz(
         if len(all_questions) == 0:
             raise HTTPException(
                 status_code=404,
-                detail="Không tìm thấy câu hỏi phù hợp với bộ lọc. Hãy sinh câu hỏi trước."
+                detail="Không tìm thấy câu hỏi phù hợp với bộ lọc. Hãy sinh câu hỏi trước.",
             )
 
         # 3. Randomly select questions (no duplicates)
@@ -172,13 +191,19 @@ async def auto_generate_quiz(
         selected = random.sample(all_questions, num_to_select)
 
         # 4. Create quiz record
-        quiz_res = supabase_admin.table("quizzes").insert({
-            "lecture_id": body.lecture_id,
-            "title": body.title,
-            "time_limit_minutes": body.time_limit_minutes,
-            "total_questions": num_to_select,
-            "is_published": True
-        }).execute()
+        quiz_res = (
+            supabase_admin.table("quizzes")
+            .insert(
+                {
+                    "lecture_id": body.lecture_id,
+                    "title": body.title,
+                    "time_limit_minutes": body.time_limit_minutes,
+                    "total_questions": num_to_select,
+                    "is_published": True,
+                }
+            )
+            .execute()
+        )
 
         if not quiz_res.data:
             raise HTTPException(status_code=500, detail="Không thể tạo đề thi")
@@ -195,6 +220,7 @@ async def auto_generate_quiz(
         # 6. Invalidate analytics cache
         try:
             from app.utils.cache import get_analytics_cache
+
             cache = get_analytics_cache()
             cache.delete(f"analytics:overview:{user.id}")
         except Exception:
@@ -209,10 +235,12 @@ async def auto_generate_quiz(
                 "available_count": len(all_questions),
                 "filters_applied": {
                     "question_type": body.question_type.value if body.question_type else None,
-                    "bloom_levels": [bl.value for bl in body.bloom_levels] if body.bloom_levels else None,
+                    "bloom_levels": [bl.value for bl in body.bloom_levels]
+                    if body.bloom_levels
+                    else None,
                     "difficulty_range": body.difficulty_range,
-                }
-            }
+                },
+            },
         )
     except HTTPException:
         raise
@@ -225,6 +253,7 @@ async def auto_generate_quiz(
 # 3. Start a Quiz Session
 # ──────────────────────────────────────────
 
+
 @router.post("/{quiz_id}/start", response_model=ApiResponse)
 async def start_quiz(
     quiz_id: str,
@@ -233,48 +262,65 @@ async def start_quiz(
     """Initialize a quiz session for the student."""
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
-    
+
     # Check if quiz exists
     quiz = supabase_admin.table("quizzes").select("*").eq("id", quiz_id).single().execute()
     if not quiz.data:
         raise HTTPException(status_code=404, detail="Không tìm thấy đề thi")
 
     # Create new session
-    session_res = supabase_admin.table("quiz_sessions").insert({
-        "student_id": user.id,
-        "quiz_id": quiz_id,
-        "status": "in_progress",
-        "started_at": datetime.now(timezone.utc).isoformat()
-    }).execute()
-    
+    session_res = (
+        supabase_admin.table("quiz_sessions")
+        .insert(
+            {
+                "student_id": user.id,
+                "quiz_id": quiz_id,
+                "status": "in_progress",
+                "started_at": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+        .execute()
+    )
+
     if not session_res.data:
         raise HTTPException(status_code=500, detail="Không thể bắt đầu phiên làm bài")
 
     # Fetch questions for the quiz
-    questions_res = supabase_admin.rpc("get_quiz_questions_details", {"p_quiz_id": quiz_id}).execute()
-    
+    questions_res = supabase_admin.rpc(
+        "get_quiz_questions_details", {"p_quiz_id": quiz_id}
+    ).execute()
+
     # Fallback if RPC fails: use manual join
     questions = questions_res.data
     if not questions:
-        q_ids_res = supabase_admin.table("quiz_questions").select("question_id").eq("quiz_id", quiz_id).execute()
+        q_ids_res = (
+            supabase_admin.table("quiz_questions")
+            .select("question_id")
+            .eq("quiz_id", quiz_id)
+            .execute()
+        )
         q_ids = [item["question_id"] for item in q_ids_res.data]
         if q_ids:
             # We hide correct_answer and explanation when sending to student
-            questions = supabase_admin.table("questions").select("id, content, type, options, difficulty").in_("id", q_ids).execute().data
+            questions = (
+                supabase_admin.table("questions")
+                .select("id, content, type, options, difficulty")
+                .in_("id", q_ids)
+                .execute()
+                .data
+            )
 
     return ApiResponse(
-        success=True, 
-        message="Bắt đầu làm bài", 
-        data={
-            "session_id": session_res.data[0]["id"],
-            "quiz": quiz.data,
-            "questions": questions
-        }
+        success=True,
+        message="Bắt đầu làm bài",
+        data={"session_id": session_res.data[0]["id"], "quiz": quiz.data, "questions": questions},
     )
+
 
 # ──────────────────────────────────────────
 # 4. Submit and Grade Quiz
 # ──────────────────────────────────────────
+
 
 @router.post("/{quiz_id}/submit", response_model=ApiResponse)
 async def submit_quiz(
@@ -286,73 +332,86 @@ async def submit_quiz(
     settings = get_settings()
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
-    
+
     # 1. Verify session
-    session = supabase_admin.table("quiz_sessions").select("*").eq("id", body.session_id).single().execute()
+    session = (
+        supabase_admin.table("quiz_sessions")
+        .select("*")
+        .eq("id", body.session_id)
+        .single()
+        .execute()
+    )
     if not session.data or session.data["student_id"] != user.id:
         raise HTTPException(status_code=403, detail="Phiên làm bài không hợp lệ")
-        
+
     if session.data["status"] == "completed":
         raise HTTPException(status_code=400, detail="Bài thi này đã được nộp trước đó")
 
     # 2. Get original questions with correct answers
     q_ids = [a.question_id for a in body.answers]
     full_questions = supabase_admin.table("questions").select("*").in_("id", q_ids).execute().data
-    
+
     # 3. Grade the submission
     grading_result = grade_quiz_submission(
         quiz_questions=full_questions,
         student_answers=[a.model_dump() for a in body.answers],
-        gemini_key=settings.GEMINI_API_KEY
+        gemini_key=settings.GEMINI_API_KEY,
     )
-    
+
     # 4. Update session
     now = datetime.now(timezone.utc).isoformat()
-    supabase_admin.table("quiz_sessions").update({
-        "status": "completed",
-        "completed_at": now,
-        "score": grading_result["score"],
-        "total_correct": grading_result["total_correct"],
-        "total_questions": grading_result["total_questions"]
-    }).eq("id", body.session_id).execute()
-    
+    supabase_admin.table("quiz_sessions").update(
+        {
+            "status": "completed",
+            "completed_at": now,
+            "score": grading_result["score"],
+            "total_correct": grading_result["total_correct"],
+            "total_questions": grading_result["total_questions"],
+        }
+    ).eq("id", body.session_id).execute()
+
     # 5. Save detailed answers
     answer_records = []
     for g_ans in grading_result["graded_answers"]:
-        answer_records.append({
-            "session_id": body.session_id,
-            "question_id": g_ans["question_id"],
-            "student_answer": g_ans["student_answer"],
-            "is_correct": g_ans["is_correct"],
-            "ai_feedback": g_ans["ai_feedback"]
-        })
-    
+        answer_records.append(
+            {
+                "session_id": body.session_id,
+                "question_id": g_ans["question_id"],
+                "student_answer": g_ans["student_answer"],
+                "is_correct": g_ans["is_correct"],
+                "ai_feedback": g_ans["ai_feedback"],
+            }
+        )
+
     if answer_records:
         supabase_admin.table("student_answers").insert(answer_records).execute()
-        
+
         # Invalidate analytics cache when quiz is submitted
         try:
             from app.utils.cache import get_analytics_cache
+
             cache = get_analytics_cache()
             # Invalidate overview cache (we don't have user.id here, so invalidate by prefix)
             cache.invalidate_prefix("analytics:overview:")
             logger.info("Invalidated analytics cache after quiz submission")
         except Exception as cache_err:
             logger.warning(f"Cache invalidation failed: {cache_err}")
-        
+
     return ApiResponse(
-        success=True, 
-        message="Nộp bài thành công", 
+        success=True,
+        message="Nộp bài thành công",
         data={
             "score": grading_result["score"],
             "total_correct": grading_result["total_correct"],
-            "graded_answers": grading_result["graded_answers"]
-        }
+            "graded_answers": grading_result["graded_answers"],
+        },
     )
+
 
 # ──────────────────────────────────────────
 # 5. Get Quiz Results
 # ──────────────────────────────────────────
+
 
 @router.get("/{quiz_id}/results", response_model=ApiResponse)
 async def get_results(
@@ -363,50 +422,58 @@ async def get_results(
     """Fetch results for a specific quiz session."""
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
-    
+
     # Get session
-    query = supabase_admin.table("quiz_sessions").select("*").eq("quiz_id", quiz_id).eq("student_id", user.id)
+    query = (
+        supabase_admin.table("quiz_sessions")
+        .select("*")
+        .eq("quiz_id", quiz_id)
+        .eq("student_id", user.id)
+    )
     if session_id:
         query = query.eq("id", session_id)
-        
+
     session = query.order("completed_at", desc=True).limit(1).execute()
-    
+
     if not session.data:
         raise HTTPException(status_code=404, detail="Chưa có kết quả cho bài thi này")
-        
+
     s_id = session.data[0]["id"]
-    
+
     # Get answers + question details
-    answers = supabase_admin.table("student_answers").select(
-        "*, questions(content, correct_answer, explanation, type)"
-    ).eq("session_id", s_id).execute()
-    
+    answers = (
+        supabase_admin.table("student_answers")
+        .select("*, questions(content, correct_answer, explanation, type)")
+        .eq("session_id", s_id)
+        .execute()
+    )
+
     # Format response
     formatted_answers = []
     for a in answers.data:
         q = a.get("questions", {})
-        formatted_answers.append({
-            "question_id": a["question_id"],
-            "student_answer": a["student_answer"],
-            "is_correct": a["is_correct"],
-            "content": q.get("content"),
-            "type": q.get("type"),
-            "correct_answer": q.get("correct_answer"),
-            "explanation": q.get("explanation"),
-            "ai_feedback": a["ai_feedback"]
-        })
+        formatted_answers.append(
+            {
+                "question_id": a["question_id"],
+                "student_answer": a["student_answer"],
+                "is_correct": a["is_correct"],
+                "content": q.get("content"),
+                "type": q.get("type"),
+                "correct_answer": q.get("correct_answer"),
+                "explanation": q.get("explanation"),
+                "ai_feedback": a["ai_feedback"],
+            }
+        )
 
     return ApiResponse(
-        success=True, 
-        data={
-            "session": session.data[0],
-            "answers": formatted_answers
-        }
+        success=True, data={"session": session.data[0], "answers": formatted_answers}
     )
+
 
 # ──────────────────────────────────────────
 # 6. Quiz Analytics (Teacher Dashboard)
 # ──────────────────────────────────────────
+
 
 @router.get("/{quiz_id}/analytics", response_model=ApiResponse)
 async def get_quiz_analytics(
@@ -427,12 +494,17 @@ async def get_quiz_analytics(
 
     try:
         # 1. Get all completed sessions for this quiz
-        sessions_res = supabase_admin.table("quiz_sessions").select(
-            "id, student_id, score, total_correct, total_questions, completed_at, "
-            "profiles(full_name)"
-        ).eq("quiz_id", quiz_id).eq("status", "completed").order(
-            "completed_at", desc=True
-        ).execute()
+        sessions_res = (
+            supabase_admin.table("quiz_sessions")
+            .select(
+                "id, student_id, score, total_correct, total_questions, completed_at, "
+                "profiles(full_name)"
+            )
+            .eq("quiz_id", quiz_id)
+            .eq("status", "completed")
+            .order("completed_at", desc=True)
+            .execute()
+        )
 
         sessions = sessions_res.data or []
 
@@ -447,7 +519,7 @@ async def get_quiz_analytics(
                     "score_distribution": [],
                     "students": [],
                     "most_missed": [],
-                }
+                },
             )
 
         # 2. Calculate stats
@@ -462,30 +534,32 @@ async def get_quiz_analytics(
         for s in scores:
             idx = min(int(s) // 20, 4)
             buckets[idx] += 1
-        score_distribution = [
-            {"label": bucket_labels[i], "count": buckets[i]}
-            for i in range(5)
-        ]
+        score_distribution = [{"label": bucket_labels[i], "count": buckets[i]} for i in range(5)]
 
         # 3. Per-student results
         students = []
         for s in sessions:
-            students.append({
-                "student_id": s["student_id"],
-                "full_name": (s.get("profiles") or {}).get("full_name", "N/A"),
-                "score": s.get("score", 0),
-                "total_correct": s.get("total_correct", 0),
-                "total_questions": s.get("total_questions", 0),
-                "completed_at": s.get("completed_at"),
-            })
+            students.append(
+                {
+                    "student_id": s["student_id"],
+                    "full_name": (s.get("profiles") or {}).get("full_name", "N/A"),
+                    "score": s.get("score", 0),
+                    "total_correct": s.get("total_correct", 0),
+                    "total_questions": s.get("total_questions", 0),
+                    "completed_at": s.get("completed_at"),
+                }
+            )
 
         # 4. Most-missed questions
         session_ids = [s["id"] for s in sessions]
         most_missed = []
         if session_ids:
-            answers_res = supabase_admin.table("student_answers").select(
-                "question_id, is_correct, questions(content, type)"
-            ).in_("session_id", session_ids).execute()
+            answers_res = (
+                supabase_admin.table("student_answers")
+                .select("question_id, is_correct, questions(content, type)")
+                .in_("session_id", session_ids)
+                .execute()
+            )
 
             answers = answers_res.data or []
 
@@ -508,14 +582,14 @@ async def get_quiz_analytics(
 
             # Sort by wrong rate descending
             for qs in question_stats.values():
-                qs["wrong_rate"] = round(
-                    (qs["wrong_count"] / qs["total_attempts"]) * 100, 1
-                ) if qs["total_attempts"] > 0 else 0
+                qs["wrong_rate"] = (
+                    round((qs["wrong_count"] / qs["total_attempts"]) * 100, 1)
+                    if qs["total_attempts"] > 0
+                    else 0
+                )
 
             most_missed = sorted(
-                question_stats.values(),
-                key=lambda x: x["wrong_rate"],
-                reverse=True
+                question_stats.values(), key=lambda x: x["wrong_rate"], reverse=True
             )[:10]  # Top 10 most missed
 
         return ApiResponse(
@@ -527,7 +601,7 @@ async def get_quiz_analytics(
                 "score_distribution": score_distribution,
                 "students": students,
                 "most_missed": most_missed,
-            }
+            },
         )
 
     except HTTPException:

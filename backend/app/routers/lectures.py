@@ -16,6 +16,7 @@ from app.models.schemas import (
 )
 from app.services.document_service import extract_text, validate_upload
 from app.services.embedding_service import embed_and_store
+from app.utils.auth_helpers import get_profile, get_token, get_user_from_token, require_teacher
 from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
@@ -23,44 +24,9 @@ router = APIRouter()
 
 
 # ──────────────────────────────
-# Auth helper
-# ──────────────────────────────
-
-def get_token(authorization: Optional[str] = Header(None)) -> str:
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Token không hợp lệ")
-    return authorization.replace("Bearer ", "")
-
-
-def get_user_from_token(token: str, supabase_admin):
-    """Verify JWT and return user dict."""
-    try:
-        resp = supabase_admin.auth.get_user(token)
-        if not resp.user:
-            raise HTTPException(status_code=401, detail="Không xác thực được người dùng")
-        return resp.user
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=401, detail=str(e))
-
-
-def get_profile(user_id: str, supabase_admin) -> dict:
-    """Get user profile from DB."""
-    result = supabase_admin.table("profiles").select("*").eq("id", user_id).single().execute()
-    if not result.data:
-        raise HTTPException(status_code=404, detail="Profile không tồn tại")
-    return result.data
-
-
-def require_teacher(profile: dict):
-    if profile.get("role") != "teacher":
-        raise HTTPException(status_code=403, detail="Chỉ giảng viên mới có quyền thực hiện")
-
-
-# ──────────────────────────────
 # CRUD Endpoints
 # ──────────────────────────────
+
 
 @router.post("/", response_model=ApiResponse)
 async def create_lecture(
@@ -74,24 +40,31 @@ async def create_lecture(
     require_teacher(profile)
 
     try:
-        result = supabase_admin.table("lectures").insert({
-            "teacher_id": user.id,
-            "title": body.title,
-            "description": body.description or "",
-            "embedding_status": "pending",
-        }).execute()
+        result = (
+            supabase_admin.table("lectures")
+            .insert(
+                {
+                    "teacher_id": user.id,
+                    "title": body.title,
+                    "description": body.description or "",
+                    "embedding_status": "pending",
+                }
+            )
+            .execute()
+        )
 
         lecture = result.data[0] if result.data else {}
-        
+
         # Invalidate analytics cache when new lecture is created
         try:
             from app.utils.cache import get_analytics_cache
+
             cache = get_analytics_cache()
             cache.delete(f"analytics:overview:{user.id}")
             logger.info(f"Invalidated analytics cache for user {user.id}")
         except Exception as cache_err:
             logger.warning(f"Cache invalidation failed: {cache_err}")
-        
+
         return ApiResponse(
             success=True,
             message="Tạo bài giảng thành công",
@@ -114,9 +87,11 @@ async def list_lectures(token: str = Depends(get_token)):
     profile = get_profile(user.id, supabase_admin)
 
     try:
-        query = supabase_admin.table("lectures").select(
-            "*, profiles(full_name)"
-        ).order("created_at", desc=True)
+        query = (
+            supabase_admin.table("lectures")
+            .select("*, profiles(full_name)")
+            .order("created_at", desc=True)
+        )
 
         if profile.get("role") == "teacher":
             query = query.eq("teacher_id", user.id)
@@ -138,9 +113,13 @@ async def get_lecture(lecture_id: str, token: str = Depends(get_token)):
     get_user_from_token(token, supabase_admin)  # just verify auth
 
     try:
-        result = supabase_admin.table("lectures").select(
-            "*, profiles(full_name, avatar_url)"
-        ).eq("id", lecture_id).single().execute()
+        result = (
+            supabase_admin.table("lectures")
+            .select("*, profiles(full_name, avatar_url)")
+            .eq("id", lecture_id)
+            .single()
+            .execute()
+        )
 
         if not result.data:
             raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
@@ -166,17 +145,28 @@ async def update_lecture(
 
     try:
         # Verify ownership
-        existing = supabase_admin.table("lectures").select("teacher_id").eq(
-            "id", lecture_id
-        ).single().execute()
+        existing = (
+            supabase_admin.table("lectures")
+            .select("teacher_id")
+            .eq("id", lecture_id)
+            .single()
+            .execute()
+        )
 
         if not existing.data or existing.data["teacher_id"] != user.id:
             raise HTTPException(status_code=403, detail="Không có quyền chỉnh sửa bài giảng này")
 
-        result = supabase_admin.table("lectures").update({
-            "title": body.title,
-            "description": body.description or "",
-        }).eq("id", lecture_id).execute()
+        result = (
+            supabase_admin.table("lectures")
+            .update(
+                {
+                    "title": body.title,
+                    "description": body.description or "",
+                }
+            )
+            .eq("id", lecture_id)
+            .execute()
+        )
 
         return ApiResponse(
             success=True,
@@ -198,9 +188,13 @@ async def delete_lecture(lecture_id: str, token: str = Depends(get_token)):
     require_teacher(profile)
 
     try:
-        existing = supabase_admin.table("lectures").select("teacher_id").eq(
-            "id", lecture_id
-        ).single().execute()
+        existing = (
+            supabase_admin.table("lectures")
+            .select("teacher_id")
+            .eq("id", lecture_id)
+            .single()
+            .execute()
+        )
 
         if not existing.data or existing.data["teacher_id"] != user.id:
             raise HTTPException(status_code=403, detail="Không có quyền xóa bài giảng này")
@@ -216,6 +210,7 @@ async def delete_lecture(lecture_id: str, token: str = Depends(get_token)):
 # ──────────────────────────────
 # Upload & Embed Endpoints
 # ──────────────────────────────
+
 
 @router.post("/{lecture_id}/upload", response_model=ApiResponse)
 async def upload_document(
@@ -234,9 +229,13 @@ async def upload_document(
     require_teacher(profile)
 
     # Verify lecture ownership
-    existing = supabase_admin.table("lectures").select("teacher_id").eq(
-        "id", lecture_id
-    ).single().execute()
+    existing = (
+        supabase_admin.table("lectures")
+        .select("teacher_id")
+        .eq("id", lecture_id)
+        .single()
+        .execute()
+    )
     if not existing.data or existing.data["teacher_id"] != user.id:
         raise HTTPException(status_code=403, detail="Không có quyền upload cho bài giảng này")
 
@@ -281,16 +280,26 @@ async def upload_document(
 
     supabase_admin.table("lectures").update(update_data).eq("id", lecture_id).execute()
 
+    # Invalidate question cache for this lecture when new document is uploaded
+    try:
+        from app.utils.cache import get_question_cache
+
+        cache = get_question_cache()
+        cache.invalidate_prefix(f"q_cache:{lecture_id}")
+        logger.info(f"Invalidated question cache for lecture {lecture_id}")
+    except Exception as cache_err:
+        logger.warning(f"Question cache invalidation failed: {cache_err}")
+
     return ApiResponse(
         success=True,
         message=f"Upload thành công! Trích xuất được {doc.word_count} từ từ {doc.page_count} trang.",
         data={
-            "file_type":  doc.file_type,
+            "file_type": doc.file_type,
             "page_count": doc.page_count,
             "char_count": doc.char_count,
             "word_count": doc.word_count,
-            "preview":    doc.text[:500] + "..." if len(doc.text) > 500 else doc.text,
-            "pdf_url":    pdf_url,
+            "preview": doc.text[:500] + "..." if len(doc.text) > 500 else doc.text,
+            "pdf_url": pdf_url,
         },
     )
 
@@ -312,9 +321,13 @@ async def create_embeddings(
     require_teacher(profile)
 
     # Get lecture & transcript
-    result = supabase_admin.table("lectures").select(
-        "teacher_id, transcript, embedding_status"
-    ).eq("id", lecture_id).single().execute()
+    result = (
+        supabase_admin.table("lectures")
+        .select("teacher_id, transcript, embedding_status")
+        .eq("id", lecture_id)
+        .single()
+        .execute()
+    )
 
     if not result.data:
         raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
@@ -325,8 +338,7 @@ async def create_embeddings(
 
     if not lecture.get("transcript"):
         raise HTTPException(
-            status_code=400,
-            detail="Chưa có transcript. Vui lòng upload tài liệu trước."
+            status_code=400, detail="Chưa có transcript. Vui lòng upload tài liệu trước."
         )
 
     if lecture.get("embedding_status") == "processing":
@@ -351,6 +363,7 @@ async def create_embeddings(
 # Generate Questions (Phase 6)
 # ──────────────────────────────
 
+
 @router.post("/{lecture_id}/generate-questions", response_model=ApiResponse)
 async def generate_questions_from_lecture(
     lecture_id: str,
@@ -372,9 +385,13 @@ async def generate_questions_from_lecture(
     require_teacher(profile)
 
     # Get lecture & transcript
-    result = supabase_admin.table("lectures").select(
-        "teacher_id, transcript, title"
-    ).eq("id", lecture_id).single().execute()
+    result = (
+        supabase_admin.table("lectures")
+        .select("teacher_id, transcript, title")
+        .eq("id", lecture_id)
+        .single()
+        .execute()
+    )
 
     if not result.data:
         raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
@@ -392,17 +409,37 @@ async def generate_questions_from_lecture(
     # Clamp count to reasonable range
     count = max(1, min(30, body.count))
 
+    # 1. Check Cache
+    from app.utils.cache import get_question_cache
+
+    cache = get_question_cache()
+    bloom_str = body.bloom_level.value if body.bloom_level else "mixed"
+    cache_key = (
+        f"q_cache:{lecture_id}:{count}:{body.question_type.value}:{bloom_str}:{body.language}"
+    )
+
+    cached_questions = cache.get(cache_key)
+    if cached_questions:
+        logger.info(f"QUESTIONS: Cache HIT for {cache_key}")
+        return ApiResponse(
+            success=True,
+            message=f"Lấy {len(cached_questions)} câu hỏi từ cache.",
+            data={"questions": cached_questions, "total": len(cached_questions)},
+        )
+
     # Log start
     logger.info(f"QUESTIONS: Starting generation for lecture {lecture_id}")
     logger.info(f"QUESTIONS: Transcript length = {len(lecture['transcript'])} chars")
-    logger.info(f"QUESTIONS: count={count}, type={body.question_type.value}, bloom={body.bloom_level}")
+    logger.info(
+        f"QUESTIONS: count={count}, type={body.question_type.value}, bloom={body.bloom_level}"
+    )
 
     # Check API keys
     if not settings.GEMINI_API_KEY and not settings.GROQ_API_KEY:
         logger.error("QUESTIONS: No LLM API keys configured")
         raise HTTPException(
             status_code=503,
-            detail="Dịch vụ AI chưa được cấu hình. Vui lòng liên hệ admin để cấu hình GEMINI_API_KEY hoặc GROQ_API_KEY"
+            detail="Dịch vụ AI chưa được cấu hình. Vui lòng liên hệ admin để cấu hình GEMINI_API_KEY hoặc GROQ_API_KEY",
         )
 
     try:
@@ -422,8 +459,7 @@ async def generate_questions_from_lecture(
     except RuntimeError as e:
         logger.error(f"QUESTIONS: LLM error: {e}")
         raise HTTPException(
-            status_code=502,
-            detail=f"Lỗi từ dịch vụ AI: {str(e)}. Vui lòng thử lại sau."
+            status_code=502, detail=f"Lỗi từ dịch vụ AI: {str(e)}. Vui lòng thử lại sau."
         )
     except Exception as e:
         logger.error(f"QUESTIONS: Unexpected error: {e}")
@@ -438,6 +474,10 @@ async def generate_questions_from_lecture(
         logger.error(f"DB insert questions error: {e}")
         raise HTTPException(status_code=500, detail=f"Lỗi lưu câu hỏi vào DB: {e}")
 
+    # 4. Save to Cache
+    if saved:
+        cache.set(cache_key, saved)
+
     return ApiResponse(
         success=True,
         message=f"Đã sinh và lưu {len(saved)} câu hỏi vào ngân hàng câu hỏi.",
@@ -449,6 +489,7 @@ async def generate_questions_from_lecture(
 # Question Bank (Phase 6/8)
 # ──────────────────────────────
 
+
 @router.get("/{lecture_id}/questions", response_model=ApiResponse)
 async def list_lecture_questions(
     lecture_id: str,
@@ -459,16 +500,15 @@ async def list_lecture_questions(
     get_user_from_token(token, supabase_admin)  # just verify auth
 
     try:
-        result = supabase_admin.table("questions").select("*").eq(
-            "lecture_id", lecture_id
-        ).order("created_at", desc=True).execute()
-
-        return ApiResponse(
-            success=True,
-            message="",
-            data=result.data or []
+        result = (
+            supabase_admin.table("questions")
+            .select("*")
+            .eq("lecture_id", lecture_id)
+            .order("created_at", desc=True)
+            .execute()
         )
+
+        return ApiResponse(success=True, message="", data=result.data or [])
     except Exception as e:
         logger.error(f"list_lecture_questions error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-

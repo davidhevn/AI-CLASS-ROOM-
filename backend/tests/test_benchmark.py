@@ -80,10 +80,10 @@ class TestVideoGeneration:
         """Test video generation completes within time limit"""
         target_time = 5 * 60  # 5 minutes
         start_time = time.time()
-        
+
         # Would create actual video
         elapsed = time.time() - start_time
-        
+
         assert elapsed < target_time, f"Video took {elapsed}s, expected <{target_time}s"
 
     @pytest.mark.asyncio
@@ -101,23 +101,23 @@ class TestSystemPerformance:
     async def test_api_response_time(self):
         """Test API response time"""
         max_time = 2.0  # seconds
-        
+
         # Would test actual API
         elapsed = 0.1  # placeholder
-        
+
         assert elapsed < max_time, f"API took {elapsed}s"
 
     @pytest.mark.asyncio
     async def test_concurrent_requests(self):
         """Test system handles concurrent requests"""
-        
+
         # Would test with actual concurrent requests
         pass
 
     @pytest.mark.asyncio
     async def test_document_upload(self):
         """Test document upload performance"""
-        
+
         # Would test actual upload
         pass
 
@@ -155,7 +155,7 @@ class TestUserExperience:
 class BenchmarkResults:
     def __init__(self):
         self.results: Dict[str, Any] = {}
-    
+
     def add_result(self, test_name: str, passed: bool, metric: float = None, details: str = None):
         self.results[test_name] = {
             "passed": passed,
@@ -163,11 +163,11 @@ class BenchmarkResults:
             "details": details,
             "timestamp": time.time(),
         }
-    
+
     def get_summary(self) -> Dict[str, Any]:
         total = len(self.results)
         passed = sum(1 for r in self.results.values() if r["passed"])
-        
+
         return {
             "total_tests": total,
             "passed": passed,
@@ -175,7 +175,7 @@ class BenchmarkResults:
             "pass_rate": round(passed / total * 100, 1) if total > 0 else 0,
             "results": self.results,
         }
-    
+
     def export_json(self, path: str):
         with open(path, "w") as f:
             json.dump(self.get_summary(), f, indent=2)
@@ -193,7 +193,7 @@ def sample_lecture_id():
     return "test-lecture-id-123"
 
 
-@pytest.fixture  
+@pytest.fixture
 def sample_quiz_id():
     """Sample quiz ID for testing"""
     return "test-quiz-id-456"

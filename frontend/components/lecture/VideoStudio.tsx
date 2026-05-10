@@ -14,12 +14,11 @@ const [videoUrl, setVideoUrl] = useState<string | null>(initialVideoUrl || null)
   const [teacherImageUrl, setTeacherImageUrl] = useState("");
   const [language, setLanguage] = useState("vi");
   const [voice, setVoice] = useState("");
-  const [watermark, setWatermark] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState("");
-  const [systemStatus, setSystemStatus] = useState<any>(null);
+  const [systemStatus, setSystemStatus] = useState<{ ffmpeg_available: boolean; huggingface_space: string } | null>(null);
   const [lastSavedPosition, setLastSavedPosition] = useState(0);
   
   // Video player state
@@ -36,10 +35,98 @@ const [videoUrl, setVideoUrl] = useState<string | null>(initialVideoUrl || null)
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const saveIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  useEffect(() => {
-    checkSystem();
-    loadSavedProgress();
+  // 1. Core utilities first
+  const formatTime = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  const resetControlsTimer = useCallback(() => {
+    if (controlsTimeoutRef.current) {
+      clearTimeout(controlsTimeoutRef.current);
+    }
+    setShowControls(true);
+    if (isPlaying) {
+      controlsTimeoutRef.current = setTimeout(() => {
+        setShowControls(false);
+      }, 3000);
+    }
+  }, [isPlaying]);
+
+  const loadSavedProgress = useCallback(async () => {
+    if (!videoUrl) return;
+    
+    const result = await getVideoProgress(lectureId);
+    if (result.success && result.data?.last_position_seconds > 0) {
+      const pos = result.data.last_position_seconds;
+      if (videoRef.current) {
+        videoRef.current.currentTime = pos;
+        setCurrentTime(pos);
+        setLastSavedPosition(pos);
+      }
+    }
+  }, [lectureId, videoUrl]);
+
+  const handleSaveProgress = useCallback(async () => {
+    if (!videoUrl || duration === 0) return;
+    
+    const watchTime = Math.floor(currentTime);
+    await saveVideoProgress(
+      lectureId,
+      watchTime,
+      Math.floor(currentTime),
+      Math.floor(duration)
+    );
+    setLastSavedPosition(currentTime);
+  }, [lectureId, videoUrl, currentTime, duration]);
+
+  const checkSystem = useCallback(async () => {
+    const result = await checkVideoSystem();
+    if (result.success) {
+      setSystemStatus(result.data);
+    }
   }, []);
+
+  const togglePlay = useCallback(() => {
+    if (!videoRef.current) return;
+    if (isPlaying) {
+      videoRef.current.pause();
+    } else {
+      videoRef.current.play();
+    }
+    setIsPlaying(!isPlaying);
+    resetControlsTimer();
+  }, [isPlaying, resetControlsTimer]);
+
+  const seek = useCallback((time: number) => {
+    if (!videoRef.current) return;
+    const newTime = Math.max(0, Math.min(time, duration));
+    videoRef.current.currentTime = newTime;
+    setCurrentTime(newTime);
+    resetControlsTimer();
+  }, [duration, resetControlsTimer]);
+
+  const toggleFullscreen = useCallback(() => {
+    if (!containerRef.current) return;
+    
+    if (!isFullscreen) {
+      containerRef.current.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+    setIsFullscreen(!isFullscreen);
+    resetControlsTimer();
+  }, [isFullscreen, resetControlsTimer]);
+
+  // 2. Lifecycle Effects
+  useEffect(() => {
+    const init = async () => {
+      await checkSystem();
+      await loadSavedProgress();
+    };
+    init();
+  }, [checkSystem, loadSavedProgress]);
 
   // Auto-save progress every 10 seconds while playing
   useEffect(() => {
@@ -60,54 +147,7 @@ const [videoUrl, setVideoUrl] = useState<string | null>(initialVideoUrl || null)
         clearInterval(saveIntervalRef.current);
       }
     };
-  }, [videoUrl, duration, isPlaying, currentTime, lastSavedPosition]);
-
-  async function loadSavedProgress() {
-    if (!videoUrl) return;
-    
-    const result = await getVideoProgress(lectureId);
-    if (result.success && result.data?.last_position_seconds > 0) {
-      const pos = result.data.last_position_seconds;
-      if (videoRef.current) {
-        videoRef.current.currentTime = pos;
-        setCurrentTime(pos);
-        setLastSavedPosition(pos);
-      }
-    }
-  }
-
-  async function handleSaveProgress() {
-    if (!videoUrl || duration === 0) return;
-    
-    const watchTime = Math.floor(currentTime);
-    await saveVideoProgress(
-      lectureId,
-      watchTime,
-      Math.floor(currentTime),
-      Math.floor(duration)
-    );
-    setLastSavedPosition(currentTime);
-  }
-
-  async function checkSystem() {
-    const result = await checkVideoSystem();
-    if (result.success) {
-      setSystemStatus(result.data);
-    }
-  }
-
-  // Reset controls timer
-  const resetControlsTimer = useCallback(() => {
-    if (controlsTimeoutRef.current) {
-      clearTimeout(controlsTimeoutRef.current);
-    }
-    setShowControls(true);
-    if (isPlaying) {
-      controlsTimeoutRef.current = setTimeout(() => {
-        setShowControls(false);
-      }, 3000);
-    }
-  }, [isPlaying]);
+  }, [videoUrl, duration, isPlaying, currentTime, lastSavedPosition, handleSaveProgress]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -150,44 +190,7 @@ const [videoUrl, setVideoUrl] = useState<string | null>(initialVideoUrl || null)
     
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentTime, volume]);
-
-  const togglePlay = () => {
-    if (!videoRef.current) return;
-    if (isPlaying) {
-      videoRef.current.pause();
-    } else {
-      videoRef.current.play();
-    }
-    setIsPlaying(!isPlaying);
-    resetControlsTimer();
-  };
-
-  const seek = (time: number) => {
-    if (!videoRef.current) return;
-    const newTime = Math.max(0, Math.min(time, duration));
-    videoRef.current.currentTime = newTime;
-    setCurrentTime(newTime);
-    resetControlsTimer();
-  };
-
-  const toggleFullscreen = () => {
-    if (!containerRef.current) return;
-    
-    if (!isFullscreen) {
-      containerRef.current.requestFullscreen?.();
-    } else {
-      document.exitFullscreen?.();
-    }
-    setIsFullscreen(!isFullscreen);
-    resetControlsTimer();
-  };
-
-  const formatTime = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, "0")}`;
-  };
+  }, [currentTime, volume, togglePlay, seek, toggleFullscreen]);
 
   const handleTimeUpdate = () => {
     if (!videoRef.current) return;
@@ -273,9 +276,8 @@ const [videoUrl, setVideoUrl] = useState<string | null>(initialVideoUrl || null)
     setLoading(true);
     setStatusMsg("⏳ Đang gửi yêu cầu...");
 
-    const options: any = { language };
+    const options: { language: string; voice?: string } = { language };
     if (voice) options.voice = voice;
-    if (watermark) options.watermarkText = watermark;
 
     const result = await createVideoJob(lectureId, scriptText, teacherImageUrl, options);
     if (result.error) {

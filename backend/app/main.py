@@ -26,12 +26,12 @@ async def lifespan(app: FastAPI):
         # ensure variables are accessed
         pass
     print(f"INFO: {settings.APP_NAME} v{settings.APP_VERSION} starting...")
-    
+
     # --- AUTO-CREATE TEMP FOLDER ---
     if not os.path.exists("temp"):
         os.makedirs("temp")
         print("INFO: Created 'temp' directory for media processing.")
-    
+
     print(f"INFO: Supabase: {'Connected' if settings.SUPABASE_URL else 'NOT configured'}")
     print(f"INFO: Gemini: {'Configured' if settings.GEMINI_API_KEY else 'NOT configured'}")
     yield
@@ -47,7 +47,7 @@ def create_app() -> FastAPI:
         title=settings.APP_NAME,
         version=settings.APP_VERSION,
         description="Hệ thống AI hỗ trợ dạy-học tích hợp Video Lip-sync, "
-                    "sinh câu hỏi và chấm điểm tự động.",
+        "sinh câu hỏi và chấm điểm tự động.",
         docs_url="/docs",
         redoc_url="/redoc",
         lifespan=lifespan,
@@ -74,21 +74,21 @@ def create_app() -> FastAPI:
                 "success": False,
                 "message": "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.",
                 "detail": str(exc) if settings.DEBUG else None,
-            }
+            },
         )
 
     @app.exception_handler(404)
     async def not_found_handler(request: Request, exc):
         return JSONResponse(
             status_code=404,
-            content={"success": False, "message": "Không tìm thấy tài nguyên yêu cầu."}
+            content={"success": False, "message": "Không tìm thấy tài nguyên yêu cầu."},
         )
 
     @app.exception_handler(405)
     async def method_not_allowed_handler(request: Request, exc):
         return JSONResponse(
             status_code=405,
-            content={"success": False, "message": "Phương thức HTTP không được phép."}
+            content={"success": False, "message": "Phương thức HTTP không được phép."},
         )
 
     # --- Register Routers ---

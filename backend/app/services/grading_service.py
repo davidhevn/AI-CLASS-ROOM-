@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 # AI Grading for Short Answers
 # ─────────────────────────────────────────────
 
+
 def grade_short_answer_with_ai(
     question_text: str,
     correct_answer: str,
@@ -47,9 +48,10 @@ Trả về định dạng JSON duy nhất:
 
     try:
         import google.generativeai as genai
+
         genai.configure(api_key=gemini_key)
         model = genai.GenerativeModel("gemini-2.0-flash")
-        
+
         response = model.generate_content(prompt)
         # Parse JSON from response
         text = response.text.strip()
@@ -58,12 +60,14 @@ Trả về định dạng JSON duy nhất:
             text = text.split("```json")[1].split("```")[0].strip()
         elif "```" in text:
             text = text.split("```")[1].split("```")[0].strip()
-            
+
         data = json.loads(text)
         return {
             "is_correct": data.get("is_correct", False),
-            "score": data.get("score", 0.0) / 100.0 if data.get("score", 0) > 1 else data.get("score", 0.0),
-            "feedback": data.get("feedback", "Đã hoàn thành chấm điểm.")
+            "score": data.get("score", 0.0) / 100.0
+            if data.get("score", 0) > 1
+            else data.get("score", 0.0),
+            "feedback": data.get("feedback", "Đã hoàn thành chấm điểm."),
         }
     except Exception as e:
         logger.error(f"AI Grading error: {e}")
@@ -72,13 +76,14 @@ Trả về định dạng JSON duy nhất:
         return {
             "is_correct": is_same,
             "score": 1.0 if is_same else 0.0,
-            "feedback": "Hệ thống đang bận, đã chấm điểm bằng phương pháp so khớp thủ công."
+            "feedback": "Hệ thống đang bận, đã chấm điểm bằng phương pháp so khớp thủ công.",
         }
 
 
 # ─────────────────────────────────────────────
 # Main Grading Pipeline
 # ─────────────────────────────────────────────
+
 
 def grade_quiz_submission(
     quiz_questions: List[Dict[str, Any]],
@@ -96,53 +101,55 @@ def grade_quiz_submission(
     """
     # Map questions by ID for easy lookup
     q_map = {q["id"]: q for q in quiz_questions}
-    
+
     graded_list = []
     total_score = 0.0
     correct_count = 0
-    
+
     for ans in student_answers:
         q_id = ans["question_id"]
         s_val = ans["student_answer"].strip()
-        
+
         if q_id not in q_map:
             continue
-            
+
         q = q_map[q_id]
         q_type = q.get("type", "mcq")
         correct_val = q.get("correct_answer", "").strip()
-        
+
         is_correct = False
         score = 0.0
         feedback = ""
-        
+
         if q_type in ["mcq", "true_false"]:
             # Simple case-insensitive match for MCQ and T/F
             is_correct = s_val.upper() == correct_val.upper()
             score = 1.0 if is_correct else 0.0
             feedback = "Chính xác!" if is_correct else f"Đáp án đúng là {correct_val}."
-        
+
         elif q_type == "short_answer":
             # AI-powered semantic grading
             result = grade_short_answer_with_ai(
                 question_text=q["content"],
                 correct_answer=correct_val,
                 student_answer=s_val,
-                gemini_key=gemini_key
+                gemini_key=gemini_key,
             )
             is_correct = result["is_correct"]
             score = result["score"]
             feedback = result["feedback"]
-            
-        graded_list.append({
-            "question_id": q_id,
-            "student_answer": s_val,
-            "is_correct": is_correct,
-            "correct_answer": correct_val,
-            "explanation": q.get("explanation"),
-            "ai_feedback": feedback
-        })
-        
+
+        graded_list.append(
+            {
+                "question_id": q_id,
+                "student_answer": s_val,
+                "is_correct": is_correct,
+                "correct_answer": correct_val,
+                "explanation": q.get("explanation"),
+                "ai_feedback": feedback,
+            }
+        )
+
         if is_correct:
             correct_count += 1
         total_score += score
@@ -155,5 +162,5 @@ def grade_quiz_submission(
         "total_correct": correct_count,
         "total_questions": total_q,
         "score": round(final_score, 2),
-        "graded_answers": graded_list
+        "graded_answers": graded_list,
     }

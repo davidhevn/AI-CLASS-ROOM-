@@ -9,6 +9,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Header, HTTPException
 
 from app.models.schemas import ApiResponse, QuestionUpdate
+from app.utils.auth_helpers import get_profile, get_token, get_user_from_token
 from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
@@ -16,37 +17,9 @@ router = APIRouter()
 
 
 # ──────────────────────────────
-# Auth helper (same pattern as lectures.py)
-# ──────────────────────────────
-
-def get_token(authorization: Optional[str] = Header(None)) -> str:
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Token không hợp lệ")
-    return authorization.replace("Bearer ", "")
-
-
-def get_user_from_token(token: str, supabase_admin):
-    try:
-        resp = supabase_admin.auth.get_user(token)
-        if not resp.user:
-            raise HTTPException(status_code=401, detail="Không xác thực được người dùng")
-        return resp.user
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=401, detail=str(e))
-
-
-def get_profile(user_id: str, supabase_admin) -> dict:
-    result = supabase_admin.table("profiles").select("*").eq("id", user_id).single().execute()
-    if not result.data:
-        raise HTTPException(status_code=404, detail="Profile không tồn tại")
-    return result.data
-
-
-# ──────────────────────────────
 # Endpoints
 # ──────────────────────────────
+
 
 @router.get("/", response_model=ApiResponse)
 async def list_questions(
@@ -66,9 +39,11 @@ async def list_questions(
     profile = get_profile(user.id, supabase_admin)
 
     try:
-        query = supabase_admin.table("questions").select(
-            "*, lectures(title, teacher_id)"
-        ).order("created_at", desc=True)
+        query = (
+            supabase_admin.table("questions")
+            .select("*, lectures(title, teacher_id)")
+            .order("created_at", desc=True)
+        )
 
         if lecture_id:
             query = query.eq("lecture_id", lecture_id)
@@ -82,10 +57,7 @@ async def list_questions(
 
         # Teacher: filter to own lectures only
         if profile.get("role") == "teacher":
-            questions = [
-                q for q in questions
-                if q.get("lectures", {}).get("teacher_id") == user.id
-            ]
+            questions = [q for q in questions if q.get("lectures", {}).get("teacher_id") == user.id]
 
         return ApiResponse(
             success=True,
@@ -111,9 +83,13 @@ async def update_question(
 
     try:
         # Verify ownership via lecture
-        existing = supabase_admin.table("questions").select(
-            "id, lecture_id, lectures(teacher_id)"
-        ).eq("id", question_id).single().execute()
+        existing = (
+            supabase_admin.table("questions")
+            .select("id, lecture_id, lectures(teacher_id)")
+            .eq("id", question_id)
+            .single()
+            .execute()
+        )
 
         if not existing.data:
             raise HTTPException(status_code=404, detail="Câu hỏi không tồn tại")
@@ -127,9 +103,9 @@ async def update_question(
         if not update_fields:
             raise HTTPException(status_code=400, detail="Không có trường nào để cập nhật")
 
-        result = supabase_admin.table("questions").update(update_fields).eq(
-            "id", question_id
-        ).execute()
+        result = (
+            supabase_admin.table("questions").update(update_fields).eq("id", question_id).execute()
+        )
 
         return ApiResponse(
             success=True,
@@ -155,9 +131,13 @@ async def delete_question(
         raise HTTPException(status_code=403, detail="Chỉ giảng viên mới có quyền xóa")
 
     try:
-        existing = supabase_admin.table("questions").select(
-            "id, lectures(teacher_id)"
-        ).eq("id", question_id).single().execute()
+        existing = (
+            supabase_admin.table("questions")
+            .select("id, lectures(teacher_id)")
+            .eq("id", question_id)
+            .single()
+            .execute()
+        )
 
         if not existing.data:
             raise HTTPException(status_code=404, detail="Câu hỏi không tồn tại")

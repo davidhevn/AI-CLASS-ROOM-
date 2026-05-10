@@ -65,6 +65,7 @@ def _call_groq(prompt: str, api_key: str, retries: int = MAX_RETRIES) -> str:
 # Public interface
 # ──────────────────────────────────────────
 
+
 def call_llm(
     prompt: str,
     gemini_key: str = "",
@@ -107,14 +108,14 @@ def call_llm(
             continue
 
     raise RuntimeError(
-        f"All LLM providers failed. Tried: {', '.join(tried)}. "
-        f"Please check API keys configuration."
+        f"All LLM providers failed. Tried: {', '.join(tried)}. Please check API keys configuration."
     )
 
 
 # ──────────────────────────────────────────
 # JSON extraction helper
 # ──────────────────────────────────────────
+
 
 def extract_json_array(text: str) -> list:
     """

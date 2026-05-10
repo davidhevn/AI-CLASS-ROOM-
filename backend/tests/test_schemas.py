@@ -37,6 +37,7 @@ from app.models.schemas import (
 # TEST: Enums
 # ============================
 
+
 class TestEnums:
     """Test enum values are correct."""
 
@@ -69,6 +70,7 @@ class TestEnums:
 # TEST: ApiResponse
 # ============================
 
+
 class TestApiResponse:
     """Test generic API response model."""
 
@@ -93,6 +95,7 @@ class TestApiResponse:
 # ============================
 # TEST: Auth Schemas
 # ============================
+
 
 class TestRegisterRequest:
     """Test registration request validation."""
@@ -182,6 +185,7 @@ class TestUserProfile:
 # TEST: Lecture Schemas
 # ============================
 
+
 class TestLectureCreate:
     """Test lecture creation request."""
 
@@ -217,6 +221,7 @@ class TestLectureResponse:
 # ============================
 # TEST: Question Schemas
 # ============================
+
 
 class TestQuestionCreate:
     """Test question creation request."""
@@ -298,6 +303,7 @@ class TestGenerateQuestionsRequest:
 # TEST: Chat Schemas
 # ============================
 
+
 class TestChatMessage:
     """Test chat message validation."""
 
@@ -332,6 +338,7 @@ class TestChatResponse:
 # ============================
 # TEST: Video Schemas
 # ============================
+
 
 class TestVideoCreateRequest:
     """Test video creation request."""
@@ -375,6 +382,7 @@ class TestVideoJobResponse:
 # ============================
 # TEST: Quiz Schemas
 # ============================
+
 
 class TestQuizCreate:
     """Test quiz creation request."""

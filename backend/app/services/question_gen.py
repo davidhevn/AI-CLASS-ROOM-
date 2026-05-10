@@ -17,31 +17,32 @@ logger = logging.getLogger(__name__)
 # Constants
 # ──────────────────────────────────────────
 
-CHUNK_SIZE = 2000      # characters per chunk sent to LLM
-CHUNK_OVERLAP = 200    # overlap between chunks
+CHUNK_SIZE = 2000  # characters per chunk sent to LLM
+CHUNK_OVERLAP = 200  # overlap between chunks
 
 BLOOM_DESCRIPTIONS = {
-    "remember":   "nhớ lại thông tin cơ bản, định nghĩa, sự kiện (Remember)",
+    "remember": "nhớ lại thông tin cơ bản, định nghĩa, sự kiện (Remember)",
     "understand": "giải thích, diễn đạt lại, so sánh ý nghĩa (Understand)",
-    "apply":      "áp dụng kiến thức vào tình huống thực tế (Apply)",
-    "analyze":    "phân tích, phân rã thành phần, tìm mối quan hệ (Analyze)",
-    "evaluate":   "đánh giá, phê phán, lựa chọn giải pháp tốt hơn (Evaluate)",
-    "create":     "tổng hợp, thiết kế, tạo ra ý tưởng mới (Create)",
+    "apply": "áp dụng kiến thức vào tình huống thực tế (Apply)",
+    "analyze": "phân tích, phân rã thành phần, tìm mối quan hệ (Analyze)",
+    "evaluate": "đánh giá, phê phán, lựa chọn giải pháp tốt hơn (Evaluate)",
+    "create": "tổng hợp, thiết kế, tạo ra ý tưởng mới (Create)",
 }
 
 BLOOM_DESCRIPTIONS_EN = {
-    "remember":   "recall basic facts, definitions, or key concepts (Remember)",
+    "remember": "recall basic facts, definitions, or key concepts (Remember)",
     "understand": "explain, paraphrase, compare meanings (Understand)",
-    "apply":      "use knowledge in a practical situation (Apply)",
-    "analyze":    "break down concepts, find relationships (Analyze)",
-    "evaluate":   "judge, critique, or select the best solution (Evaluate)",
-    "create":     "synthesize, design, or generate new ideas (Create)",
+    "apply": "use knowledge in a practical situation (Apply)",
+    "analyze": "break down concepts, find relationships (Analyze)",
+    "evaluate": "judge, critique, or select the best solution (Evaluate)",
+    "create": "synthesize, design, or generate new ideas (Create)",
 }
 
 
 # ──────────────────────────────────────────
 # Chunking
 # ──────────────────────────────────────────
+
 
 def _chunk_text(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) -> list[str]:
     """Simple character-level chunker with overlap."""
@@ -59,6 +60,7 @@ def _chunk_text(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP)
 # ──────────────────────────────────────────
 # Prompt builders
 # ──────────────────────────────────────────
+
 
 def _build_mcq_prompt(chunk: str, count: int, bloom_desc: str, language: str) -> str:
     if language == "vi":
@@ -207,8 +209,11 @@ def _get_bloom_desc(bloom_level: Optional[str], language: str) -> str:
     if bloom_level and bloom_level in blob:
         return blob[bloom_level]
     # Mixed: list all
-    return ", ".join(blob.values()) if language != "vi" else \
-           "hỗn hợp các cấp độ Bloom (remember, understand, apply, analyze, evaluate, create)"
+    return (
+        ", ".join(blob.values())
+        if language != "vi"
+        else "hỗn hợp các cấp độ Bloom (remember, understand, apply, analyze, evaluate, create)"
+    )
 
 
 def _build_prompt(
@@ -233,6 +238,7 @@ def _build_prompt(
 
 VALID_TYPES = {"mcq", "true_false", "short_answer"}
 VALID_BLOOMS = {"remember", "understand", "apply", "analyze", "evaluate", "create"}
+
 
 def _validate_question(q: dict, question_type: str, bloom_level: Optional[str]) -> Optional[dict]:
     """Validate and normalize a raw question dict from LLM."""
@@ -274,6 +280,7 @@ def _validate_question(q: dict, question_type: str, bloom_level: Optional[str]) 
 # ──────────────────────────────────────────
 # Main function
 # ──────────────────────────────────────────
+
 
 def generate_questions(
     transcript: str,

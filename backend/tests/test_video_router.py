@@ -10,6 +10,7 @@ import pytest
 # TEST: GET /video/check
 # ============================
 
+
 class TestVideoSystemCheck:
     """Test video system availability check."""
 
@@ -31,6 +32,7 @@ class TestVideoSystemCheck:
 # TEST: GET /video/voices
 # ============================
 
+
 class TestListVoices:
     """Test TTS voices listing."""
 
@@ -49,6 +51,7 @@ class TestListVoices:
 # ============================
 # TEST: POST /video/{lecture_id}/create
 # ============================
+
 
 class TestCreateVideo:
     """Test video creation endpoint."""
@@ -147,6 +150,7 @@ class TestCreateVideo:
 # TEST: GET /video/jobs/{job_id}/status
 # ============================
 
+
 class TestGetJobStatus:
     """Test video job status endpoint."""
 
@@ -174,6 +178,7 @@ class TestGetJobStatus:
 # ============================
 # TEST: POST /video/{lecture_id}/watch-progress
 # ============================
+
 
 class TestWatchProgress:
     """Test video watch progress tracking."""

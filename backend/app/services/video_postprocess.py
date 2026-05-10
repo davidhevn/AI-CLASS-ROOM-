@@ -52,20 +52,20 @@ def add_watermark(
 ) -> str:
     """
     Add text watermark to video.
-    
+
     Args:
         input_path: Path to input video
         output_path: Path to save output
         watermark_text: Text to display
         position: Position (top_left, top_right, bottom_left, bottom_right, center)
         opacity: Text opacity (0-1)
-        
+
     Returns:
         Path to output video
     """
     if not os.path.exists(input_path):
         raise ValueError(f"Input video not found: {input_path}")
-    
+
     # Position calculation
     position_vars = {
         "top_left": "10:10",
@@ -75,40 +75,47 @@ def add_watermark(
         "center": "(W-tw)/2:(H-th)/2",
     }
     xy = position_vars.get(position, position_vars["bottom_right"])
-    
+
     # Alpha color
     alpha = int(opacity * 255)
     color = f"white@{alpha}"
-    
+
     # FFmpeg command
     cmd = [
         "ffmpeg",
         "-y",  # Overwrite output
-        "-i", input_path,
-        "-vf", f"drawtext=text='{watermark_text}':fontfile=arial:fontsize=24:fontcolor={color}:x={xy}",
-        "-c:v", "libx264",
-        "-preset", "fast",
-        "-crf", "23",
+        "-i",
+        input_path,
+        "-vf",
+        f"drawtext=text='{watermark_text}':fontfile=arial:fontsize=24:fontcolor={color}:x={xy}",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "fast",
+        "-crf",
+        "23",
         output_path,
     ]
-    
+
     try:
         logger.info("VIDEO: Adding watermark with FFmpeg...")
         result = subprocess.run(cmd, capture_output=True, text=True)
-        
+
         if result.returncode != 0:
             logger.error(f"FFmpeg error: {result.stderr}")
             # Fallback: just copy
             logger.warning("Watermark failed, copying without watermark")
             import shutil
+
             shutil.copy(input_path, output_path)
-        
+
         return output_path
-        
+
     except Exception as e:
         logger.error(f"Watermark error: {e}")
         # Fallback
         import shutil
+
         shutil.copy(input_path, output_path)
         return output_path
 
@@ -123,7 +130,7 @@ def burn_subtitles(
 ) -> str:
     """
     Burn subtitles into video (hard subtitles).
-    
+
     Args:
         input_path: Path to input video
         subtitle_path: Path to SRT subtitle file
@@ -131,7 +138,7 @@ def burn_subtitles(
         font_size: Subtitle font size
         font_color: Font color
         background: Whether to add background box
-        
+
     Returns:
         Path to output video
     """
@@ -139,10 +146,10 @@ def burn_subtitles(
         raise ValueError(f"Input video not found: {input_path}")
     if not os.path.exists(subtitle_path):
         raise ValueError(f"Subtitle file not found: {subtitle_path}")
-    
+
     # Build subtitle filter
     filter_parts = []
-    
+
     if background:
         filter_parts.append(
             f"subtitles={subtitle_path}:force_style='FontSize={font_size},PrimaryColour=&H{font_color},BackColour=&H80000000'"
@@ -151,36 +158,44 @@ def burn_subtitles(
         filter_parts.append(
             f"subtitles={subtitle_path}:force_style='FontSize={font_size},PrimaryColour=&H{font_color}'"
         )
-    
+
     video_filter = ",".join(filter_parts)
-    
+
     cmd = [
         "ffmpeg",
         "-y",
-        "-i", input_path,
-        "-vf", video_filter,
-        "-c:v", "libx264",
-        "-preset", "fast",
-        "-crf", "23",
-        "-c:a", "copy",
+        "-i",
+        input_path,
+        "-vf",
+        video_filter,
+        "-c:v",
+        "libx264",
+        "-preset",
+        "fast",
+        "-crf",
+        "23",
+        "-c:a",
+        "copy",
         output_path,
     ]
-    
+
     try:
         logger.info("VIDEO: Burning subtitles...")
         result = subprocess.run(cmd, capture_output=True, text=True)
-        
+
         if result.returncode != 0:
             logger.error(f"FFmpeg subtitle error: {result.stderr}")
             # Fallback
             import shutil
+
             shutil.copy(input_path, output_path)
-        
+
         return output_path
-        
+
     except Exception as e:
         logger.error(f"Subtitle burn error: {e}")
         import shutil
+
         shutil.copy(input_path, output_path)
         return output_path
 
@@ -196,46 +211,54 @@ def reencode_video(
 ) -> str:
     """
     Re-encode video to optimized format.
-    
+
     Args:
         input_path: Input video
-        output_path: Output path  
+        output_path: Output path
         resolution: Target resolution (width, height)
         fps: Target FPS
         codec: Video codec
         preset: Encoding preset
         crf: CRF quality (lower = better quality)
-        
+
     Returns:
         Path to output video
     """
     if not os.path.exists(input_path):
         raise ValueError(f"Input video not found: {input_path}")
-    
+
     cmd = [
         "ffmpeg",
         "-y",
-        "-i", input_path,
-        "-vf", f"scale={resolution[0]}:{resolution[1]}",
-        "-r", str(fps),
-        "-c:v", codec,
-        "-preset", preset,
-        "-crf", str(crf),
-        "-c:a", "aac",
-        "-b:a", "128k",
+        "-i",
+        input_path,
+        "-vf",
+        f"scale={resolution[0]}:{resolution[1]}",
+        "-r",
+        str(fps),
+        "-c:v",
+        codec,
+        "-preset",
+        preset,
+        "-crf",
+        str(crf),
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
         output_path,
     ]
-    
+
     try:
         logger.info("VIDEO: Re-encoding video...")
         result = subprocess.run(cmd, capture_output=True, text=True)
-        
+
         if result.returncode != 0:
             logger.error(f"FFmpeg re-encode error: {result.stderr}")
             raise RuntimeError(f"Re-encode failed: {result.stderr}")
-        
+
         return output_path
-        
+
     except Exception as e:
         logger.error(f"Re-encode error: {e}")
         raise
@@ -252,16 +275,16 @@ def add_soft_subtitles(
     """
     if not os.path.exists(subtitle_path):
         raise ValueError(f"Subtitle file not found: {subtitle_path}")
-    
+
     # Convert SRT to VTT
     vtt_path = subtitle_path.replace(".srt", ".vtt")
-    
+
     with open(subtitle_path, "r", encoding="utf-8") as src:
         with open(vtt_path, "w", encoding="utf-8") as dst:
             dst.write("WEBVTT\n\n")
             for line in src:
                 dst.write(line)
-    
+
     logger.info(f"Created VTT: {vtt_path}")
     return vtt_path
 
@@ -271,19 +294,21 @@ def get_video_info(video_path: str) -> Dict[str, Any]:
     Get video metadata using FFprobe.
     """
     import json
-    
+
     if not os.path.exists(video_path):
         return {"error": "File not found"}
-    
+
     cmd = [
         "ffprobe",
-        "-v", "quiet",
-        "-print_format", "json",
+        "-v",
+        "quiet",
+        "-print_format",
+        "json",
         "-show_format",
         "-show_streams",
         video_path,
     ]
-    
+
     try:
         result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode == 0:

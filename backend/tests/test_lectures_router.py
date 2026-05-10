@@ -10,6 +10,7 @@ import pytest
 # TEST: POST /lectures/
 # ============================
 
+
 class TestCreateLecture:
     """Test lecture creation endpoint."""
 
@@ -27,7 +28,9 @@ class TestCreateLecture:
 
         # Insert returns lecture
         lecture_data = {"id": "lec-1", "title": "Bài 1", "teacher_id": "t-1"}
-        mock_sb.table.return_value.insert.return_value.execute.return_value = MagicMock(data=[lecture_data])
+        mock_sb.table.return_value.insert.return_value.execute.return_value = MagicMock(
+            data=[lecture_data]
+        )
 
         response = client.post(
             "/api/lectures/",
@@ -63,6 +66,7 @@ class TestCreateLecture:
 # TEST: GET /lectures/
 # ============================
 
+
 class TestListLectures:
     """Test lecture listing endpoint."""
 
@@ -77,7 +81,9 @@ class TestListLectures:
         )
 
         lectures = [{"id": "lec-1", "title": "Bài 1"}]
-        mock_sb.table.return_value.select.return_value.order.return_value.eq.return_value.execute.return_value = MagicMock(data=lectures)
+        mock_sb.table.return_value.select.return_value.order.return_value.eq.return_value.execute.return_value = MagicMock(
+            data=lectures
+        )
 
         response = client.get(
             "/api/lectures/",
@@ -99,6 +105,7 @@ class TestListLectures:
 # TEST: GET /lectures/{id}
 # ============================
 
+
 class TestGetLecture:
     """Test get lecture detail endpoint."""
 
@@ -109,7 +116,9 @@ class TestGetLecture:
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="u-1"))
 
         lecture = {"id": "lec-1", "title": "Bài 1", "profiles": {"full_name": "GV"}}
-        mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(data=lecture)
+        mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+            data=lecture
+        )
 
         response = client.get(
             "/api/lectures/lec-1",
@@ -124,7 +133,9 @@ class TestGetLecture:
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="u-1"))
-        mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(data=None)
+        mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+            data=None
+        )
 
         response = client.get(
             "/api/lectures/nonexistent",
@@ -137,6 +148,7 @@ class TestGetLecture:
 # ============================
 # TEST: DELETE /lectures/{id}
 # ============================
+
 
 class TestDeleteLecture:
     """Test lecture deletion endpoint."""

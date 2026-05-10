@@ -10,6 +10,7 @@ import pytest
 # TEST: POST /chat/{lecture_id}
 # ============================
 
+
 class TestSendMessage:
     """Test chat message endpoint."""
 
@@ -84,7 +85,9 @@ class TestSendMessage:
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="s-1"))
-        mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(data=None)
+        mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+            data=None
+        )
 
         response = client.post(
             "/api/chat/nonexistent",
@@ -106,6 +109,7 @@ class TestSendMessage:
 # ============================
 # TEST: GET /chat/{lecture_id}/history
 # ============================
+
 
 class TestGetChatHistory:
     """Test chat history endpoint."""
@@ -141,6 +145,7 @@ class TestGetChatHistory:
 # ============================
 # TEST: DELETE /chat/{lecture_id}/history
 # ============================
+
 
 class TestClearChatHistory:
     """Test clear chat history endpoint."""

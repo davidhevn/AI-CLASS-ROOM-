@@ -10,6 +10,7 @@ import pytest
 # TEST: POST /quizzes/
 # ============================
 
+
 class TestCreateQuiz:
     """Test quiz creation endpoint."""
 
@@ -66,6 +67,7 @@ class TestCreateQuiz:
 # TEST: GET /quizzes/
 # ============================
 
+
 class TestListQuizzes:
     """Test quiz listing endpoint."""
 
@@ -73,8 +75,8 @@ class TestListQuizzes:
     def test_list_quizzes(self, mock_get_admin, client):
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
-        mock_sb.table.return_value.select.return_value.order.return_value.execute.return_value = MagicMock(
-            data=[{"id": "quiz-1", "title": "Quiz 1"}]
+        mock_sb.table.return_value.select.return_value.order.return_value.execute.return_value = (
+            MagicMock(data=[{"id": "quiz-1", "title": "Quiz 1"}])
         )
 
         response = client.get(
@@ -89,6 +91,7 @@ class TestListQuizzes:
 # ============================
 # TEST: POST /quizzes/{id}/start
 # ============================
+
 
 class TestStartQuiz:
     """Test quiz session start endpoint."""
@@ -123,7 +126,9 @@ class TestStartQuiz:
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="s-1"))
-        mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(data=None)
+        mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+            data=None
+        )
 
         response = client.post(
             "/api/quizzes/nonexistent/start",
@@ -136,6 +141,7 @@ class TestStartQuiz:
 # ============================
 # TEST: GET /quizzes/{id}/analytics
 # ============================
+
 
 class TestQuizAnalytics:
     """Test quiz analytics endpoint."""
@@ -150,10 +156,21 @@ class TestQuizAnalytics:
         )
         # Sessions
         mock_sb.table.return_value.select.return_value.eq.return_value.eq.return_value.order.return_value.execute.return_value = MagicMock(
-            data=[{"id": "s1", "student_id": "s-1", "score": 80, "total_correct": 8, "total_questions": 10, "profiles": {"full_name": "SV1"}}]
+            data=[
+                {
+                    "id": "s1",
+                    "student_id": "s-1",
+                    "score": 80,
+                    "total_correct": 8,
+                    "total_questions": 10,
+                    "profiles": {"full_name": "SV1"},
+                }
+            ]
         )
         # Answers for most-missed
-        mock_sb.table.return_value.select.return_value.in_.return_value.execute.return_value = MagicMock(data=[])
+        mock_sb.table.return_value.select.return_value.in_.return_value.execute.return_value = (
+            MagicMock(data=[])
+        )
 
         response = client.get(
             "/api/quizzes/quiz-1/analytics",

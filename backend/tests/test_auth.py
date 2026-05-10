@@ -19,6 +19,7 @@ from app.utils.auth_helpers import (
 # TEST: get_token
 # ============================
 
+
 class TestGetToken:
     """Test Bearer token extraction from Authorization header."""
 
@@ -54,6 +55,7 @@ class TestGetToken:
 # ============================
 # TEST: get_user_from_token
 # ============================
+
 
 class TestGetUserFromToken:
     """Test JWT token verification via Supabase."""
@@ -93,6 +95,7 @@ class TestGetUserFromToken:
 # TEST: get_profile
 # ============================
 
+
 class TestGetProfile:
     """Test profile retrieval from database."""
 
@@ -120,7 +123,9 @@ class TestGetProfile:
 
     def test_db_error_raises_500(self):
         mock_admin = MagicMock()
-        mock_admin.table.return_value.select.return_value.eq.return_value.single.return_value.execute.side_effect = Exception("DB connection failed")
+        mock_admin.table.return_value.select.return_value.eq.return_value.single.return_value.execute.side_effect = Exception(
+            "DB connection failed"
+        )
 
         with pytest.raises(HTTPException) as exc_info:
             get_profile("user-1", mock_admin)
@@ -130,6 +135,7 @@ class TestGetProfile:
 # ============================
 # TEST: require_teacher
 # ============================
+
 
 class TestRequireTeacher:
     """Test teacher role enforcement."""
@@ -158,6 +164,7 @@ class TestRequireTeacher:
 # ============================
 # TEST: require_owner
 # ============================
+
 
 class TestRequireOwner:
     """Test resource ownership verification."""

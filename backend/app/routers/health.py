@@ -50,33 +50,35 @@ async def health_check_db():
 async def health_check_llm():
     """LLM API keys health check."""
     settings = get_settings()
-    
+
     gemini_status = "configured" if settings.GEMINI_API_KEY else "missing"
     groq_status = "configured" if settings.GROQ_API_KEY else "missing"
-    
+
     # Test Gemini if configured
     gemini_test = None
     if settings.GEMINI_API_KEY:
         try:
             import google.generativeai as genai
+
             genai.configure(api_key=settings.GEMINI_API_KEY)
             genai.list_models()
             gemini_test = "ok"
         except Exception as e:
             gemini_test = f"error: {str(e)[:50]}"
-    
+
     # Test Groq if configured
     groq_test = None
     if settings.GROQ_API_KEY:
         try:
             from groq import Groq
+
             Groq(api_key=settings.GROQ_API_KEY)
             groq_test = "ok"
         except Exception as e:
             groq_test = f"error: {str(e)[:50]}"
-    
+
     has_llm = bool(settings.GEMINI_API_KEY or settings.GROQ_API_KEY)
-    
+
     return {
         "status": "healthy" if has_llm else "warning",
         "gemini": gemini_status,

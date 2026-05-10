@@ -13,6 +13,7 @@ from typing import Any, Dict, List
 @dataclass
 class TestDocument:
     """Sample document for testing"""
+
     id: str
     title: str
     file_path: str
@@ -26,6 +27,7 @@ class TestDocument:
 @dataclass
 class TestQuestion:
     """Ground truth question for Bloom evaluation"""
+
     id: str
     content: str
     bloom_level: str
@@ -36,6 +38,7 @@ class TestQuestion:
 @dataclass
 class TestChatQuestion:
     """Ground truth question for RAG evaluation"""
+
     id: str
     question: str
     expected_answer_keywords: List[str]
@@ -51,7 +54,7 @@ SAMPLE_DOCUMENTS = [
         type="pdf",
         subject="Toán học",
         pages=45,
-        language="vi"
+        language="vi",
     ),
     TestDocument(
         id="doc_002",
@@ -60,7 +63,7 @@ SAMPLE_DOCUMENTS = [
         type="pdf",
         subject="Computer Science",
         pages=30,
-        language="en"
+        language="en",
     ),
     TestDocument(
         id="doc_003",
@@ -69,7 +72,7 @@ SAMPLE_DOCUMENTS = [
         type="pptx",
         subject="Vật lý",
         pages=25,
-        language="vi"
+        language="vi",
     ),
 ]
 
@@ -81,23 +84,23 @@ BLOOM_GROUND_TRUTH = {
             content="Định nghĩa giới hạn của dãy số là gì?",
             bloom_level="remember",
             correct_answer="Lim (xn) = L khi n→∞ nếu với mọi ε > 0, tồn tại N sao cho với mọi n > N, |xn - L| < ε",
-            explanation="Đây là định nghĩa epsilon-N của giới hạn"
+            explanation="Đây là định nghĩa epsilon-N của giới hạn",
         ),
         TestQuestion(
-            id="bloom_002", 
+            id="bloom_002",
             content="Nêu công thức đạo hàm của hàm số mũ ex?",
             bloom_level="remember",
             correct_answer="d/dx (ex) = ex",
-            explanation="Đạo hàm của ex bằng chính nó"
+            explanation="Đạo hàm của ex bằng chính nó",
         ),
     ],
     "understand": [
         TestQuestion(
             id="bloom_003",
             content="Giải thích sự khác biệt giữa giới hạn hữu hạn và giới hạn vô cực?",
-            bloom_level="understand", 
+            bloom_level="understand",
             correct_answer="Giới hạn hữu hạn là khi x→a và f(x)→L (L hữu hạn). Giới hạn vô cực là khi x→a và f(x)→±∞",
-            explanation="Cần phân biệt hai khái niệm giới hạn"
+            explanation="Cần phân biệt hai khái niệm giới hạn",
         ),
     ],
     "apply": [
@@ -106,7 +109,7 @@ BLOOM_GROUND_TRUTH = {
             content="Tính đạo hàm của hàm số f(x) = x3 + 2x2 - 5x + 1",
             bloom_level="apply",
             correct_answer="f'(x) = 3x2 + 4x - 5",
-            explanation="Áp dụng quy tắc đạo hàm: d/dx(x^n) = nx^(n-1)"
+            explanation="Áp dụng quy tắc đạo hàm: d/dx(x^n) = nx^(n-1)",
         ),
     ],
     "evaluate": [
@@ -115,7 +118,7 @@ BLOOM_GROUND_TRUTH = {
             content="Đánh giá tính hội tụ của chuỗi Σ(1/n) từ n=1 đến ∞",
             bloom_level="evaluate",
             correct_answer="Chuỗi phân kỳ (harmonic series)",
-            explanation="Sử dụng tiêu chuẩn tích phân hoặc so sánh với tích phân 1/x"
+            explanation="Sử dụng tiêu chuẩn tích phân hoặc so sánh với tích phân 1/x",
         ),
     ],
 }
@@ -126,13 +129,13 @@ RAG_TEST_QUESTIONS = [
         id="rag_001",
         question="Định nghĩa giới hạn dãy số là gì?",
         expected_answer_keywords=["giới hạn", "epsilon", "N", "|xn-L|"],
-        source_chunks=["chunk_001", "chunk_002"]
+        source_chunks=["chunk_001", "chunk_002"],
     ),
     TestChatQuestion(
-        id="rag_002", 
+        id="rag_002",
         question="Công thức đạo hàm của hàm mũ?",
         expected_answer_keywords=["ex", "đạo hàm", "bằng chính nó"],
-        source_chunks=["chunk_003"]
+        source_chunks=["chunk_003"],
     ),
 ]
 
@@ -194,11 +197,11 @@ def export_test_data_json(output_path: str):
         ],
         "exported_at": datetime.now().isoformat(),
     }
-    
+
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
-    
+
     print(f"Test data exported to {output_path}")
 
 

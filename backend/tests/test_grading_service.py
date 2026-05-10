@@ -20,13 +20,20 @@ _has_genai = importlib.util.find_spec("google.generativeai") is not None
 # TEST: MCQ Grading
 # ============================
 
+
 class TestMCQGrading:
     """Test MCQ question grading via grade_quiz_submission."""
 
     def test_correct_mcq_answer(self):
         """MCQ with correct answer should score 1.0."""
         questions = [
-            {"id": "q1", "type": "mcq", "content": "2+2=?", "correct_answer": "B", "explanation": "2+2=4"},
+            {
+                "id": "q1",
+                "type": "mcq",
+                "content": "2+2=?",
+                "correct_answer": "B",
+                "explanation": "2+2=4",
+            },
         ]
         answers = [{"question_id": "q1", "student_answer": "B"}]
 
@@ -77,6 +84,7 @@ class TestMCQGrading:
 # TEST: True/False Grading
 # ============================
 
+
 class TestTrueFalseGrading:
     """Test True/False question grading."""
 
@@ -117,6 +125,7 @@ class TestTrueFalseGrading:
 # TEST: Short Answer Grading (AI)
 # ============================
 
+
 class TestShortAnswerGrading:
     """Test short answer grading with mocked AI."""
 
@@ -126,7 +135,12 @@ class TestShortAnswerGrading:
         mock_ai.return_value = {"is_correct": True, "score": 0.85, "feedback": "Good!"}
 
         questions = [
-            {"id": "q1", "type": "short_answer", "content": "Explain X", "correct_answer": "X is..."},
+            {
+                "id": "q1",
+                "type": "short_answer",
+                "content": "Explain X",
+                "correct_answer": "X is...",
+            },
         ]
         answers = [{"question_id": "q1", "student_answer": "X is something similar"}]
 
@@ -142,7 +156,12 @@ class TestShortAnswerGrading:
         mock_ai.return_value = {"is_correct": False, "score": 0.2, "feedback": "Not quite."}
 
         questions = [
-            {"id": "q1", "type": "short_answer", "content": "Explain X", "correct_answer": "X is..."},
+            {
+                "id": "q1",
+                "type": "short_answer",
+                "content": "Explain X",
+                "correct_answer": "X is...",
+            },
         ]
         answers = [{"question_id": "q1", "student_answer": "Something completely different"}]
 
@@ -156,6 +175,7 @@ class TestShortAnswerGrading:
 # ============================
 # TEST: Mixed Question Types
 # ============================
+
 
 class TestMixedGrading:
     """Test grading with mixed question types."""
@@ -171,9 +191,9 @@ class TestMixedGrading:
             {"id": "q3", "type": "short_answer", "content": "SA?", "correct_answer": "Answer"},
         ]
         answers = [
-            {"question_id": "q1", "student_answer": "A"},      # correct
-            {"question_id": "q2", "student_answer": "False"},   # wrong
-            {"question_id": "q3", "student_answer": "Similar"}, # AI says correct
+            {"question_id": "q1", "student_answer": "A"},  # correct
+            {"question_id": "q2", "student_answer": "False"},  # wrong
+            {"question_id": "q3", "student_answer": "Similar"},  # AI says correct
         ]
 
         result = grade_quiz_submission(questions, answers, gemini_key="fake-key")
@@ -213,7 +233,9 @@ class TestMixedGrading:
 
     def test_empty_questions(self):
         """No questions should return zero scores."""
-        result = grade_quiz_submission([], [{"question_id": "q1", "student_answer": "A"}], gemini_key="fake-key")
+        result = grade_quiz_submission(
+            [], [{"question_id": "q1", "student_answer": "A"}], gemini_key="fake-key"
+        )
 
         assert result["total_correct"] == 0
         assert result["score"] == 0.0
@@ -222,6 +244,7 @@ class TestMixedGrading:
 # ============================
 # TEST: AI Short Answer Direct
 # ============================
+
 
 class TestGradeShortAnswerWithAI:
     """Test the AI short answer grading function directly."""

@@ -5,7 +5,7 @@ from app.middleware.sanitization import InputSanitizer, sanitize_for_db, sanitiz
 
 __all__ = [
     "rate_limit_key_func",
-    "check_rate_limit", 
+    "check_rate_limit",
     "RATE_LIMITS",
     "InputSanitizer",
     "sanitize_user_input",

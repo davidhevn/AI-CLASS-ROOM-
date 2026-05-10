@@ -44,36 +44,38 @@ async def run_video_pipeline(
     """
     supabase = get_supabase_admin()
     temp_dir = TEMP_DIR
-    
+
     # Ensure temp directory exists
     os.makedirs(temp_dir, exist_ok=True)
-    
+
     # File paths
     audio_path = os.path.join(temp_dir, f"{job_id}.mp3")
     subtitle_path = os.path.join(temp_dir, f"{job_id}.srt")
     raw_video_path = os.path.join(temp_dir, f"{job_id}_raw.mp4")
     final_video_path = os.path.join(temp_dir, f"{job_id}.mp4")
-    
+
     files_to_cleanup = [audio_path, subtitle_path, raw_video_path, final_video_path]
-    
+
     try:
         logger.info(f"VIDEO: Starting pipeline for job {job_id}")
-        
+
         # Update job status
-        supabase.table("video_jobs").update({
-            "status": "processing",
-            "started_at": datetime.now(timezone.utc).isoformat(),
-        }).eq("id", job_id).execute()
-        
+        supabase.table("video_jobs").update(
+            {
+                "status": "processing",
+                "started_at": datetime.now(timezone.utc).isoformat(),
+            }
+        ).eq("id", job_id).execute()
+
         # Step 1: TTS
         logger.info("VIDEO: Step 1 - Generating speech...")
         await generate_speech_simple(
-            script_text, 
-            audio_path, 
+            script_text,
+            audio_path,
             language=language,
             voice=voice_overide,
         )
-        
+
         # Step 2: Lip-sync with LivePortrait
         logger.info("VIDEO: Step 2 - Lip-sync...")
         create_lipsync_video(
@@ -81,11 +83,11 @@ async def run_video_pipeline(
             audio_path,
             raw_video_path,
         )
-        
+
         # Step 3: Post-processing (if FFmpeg available)
         if check_ffmpeg():
             logger.info("VIDEO: Step 3 - Post-processing...")
-            
+
             # Add watermark
             if add_watermark_text:
                 watermark_path = os.path.join(temp_dir, f"{job_id}_watermark.mp4")
@@ -95,7 +97,7 @@ async def run_video_pipeline(
                     watermark_text=add_watermark_text,
                 )
                 files_to_cleanup.append(watermark_path)
-            
+
             # Re-encode
             reencode_video(
                 raw_video_path if not add_watermark_text else watermark_path,
@@ -105,40 +107,42 @@ async def run_video_pipeline(
         else:
             # Just rename if no FFmpeg
             os.rename(raw_video_path, final_video_path)
-        
+
         # Step 4: Upload to Supabase Storage
         logger.info("VIDEO: Step 4 - Uploading to storage...")
         storage_path = f"videos/{lecture_id}/{job_id}.mp4"
-        
+
         with open(final_video_path, "rb") as f:
             supabase.storage.from_("videos").upload(
                 path=storage_path,
                 file=f.read(),
                 file_options={"content-type": "video/mp4"},
             )
-        
+
         video_url = supabase.storage.from_("videos").get_public_url(storage_path)
-        
+
         # Step 5: Update DB
-        supabase.table("video_jobs").update({
-            "status": "completed",
-            "output_video_url": video_url,
-            "completed_at": datetime.now(timezone.utc).isoformat(),
-        }).eq("id", job_id).execute()
-        
-        supabase.table("lectures").update({
-            "video_url": video_url
-        }).eq("id", lecture_id).execute()
-        
+        supabase.table("video_jobs").update(
+            {
+                "status": "completed",
+                "output_video_url": video_url,
+                "completed_at": datetime.now(timezone.utc).isoformat(),
+            }
+        ).eq("id", job_id).execute()
+
+        supabase.table("lectures").update({"video_url": video_url}).eq("id", lecture_id).execute()
+
         logger.info(f"VIDEO: Pipeline completed for {job_id}")
-        
+
     except Exception as e:
         logger.error(f"VIDEO: Pipeline failed: {e}")
-        supabase.table("video_jobs").update({
-            "status": "failed",
-            "error_message": str(e),
-        }).eq("id", job_id).execute()
-        
+        supabase.table("video_jobs").update(
+            {
+                "status": "failed",
+                "error_message": str(e),
+            }
+        ).eq("id", job_id).execute()
+
     finally:
         # Cleanup
         cleanup_temp_files(files_to_cleanup)
@@ -151,14 +155,14 @@ async def check_video_system():
     """
     ffmpeg_ok = check_ffmpeg()
     hf_status = check_space_status()
-    
+
     return ApiResponse(
         success=True,
         message="Video system status",
         data={
             "ffmpeg_available": ffmpeg_ok,
             "huggingface_space": hf_status,
-        }
+        },
     )
 
 
@@ -184,7 +188,7 @@ async def create_video(
 ):
     """
     Submit a video creation job.
-    
+
     Args:
         lecture_id: UUID of the lecture
         language: Language code (vi/en)
@@ -198,56 +202,56 @@ async def create_video(
         raise HTTPException(status_code=400, detail="Request body required")
     script_text = body.get("script_text", "")
     teacher_image_url = body.get("teacher_image_url", "")
-    
+
     supabase = get_supabase_admin()
-    
+
     # Verify token and get user
     user = get_user_from_token(token, supabase)
     profile = get_profile(user.id, supabase)
-    
+
     # Only teachers can create videos
     if profile.get("role") not in ["teacher", "admin"]:
         raise HTTPException(status_code=403, detail="Chỉ giảng viên mới có quyền tạo video")
-    
+
     # Verify lecture exists and ownership
-    lecture = supabase.table("lectures").select("id, teacher_id, title").eq(
-        "id", lecture_id
-    ).single().execute()
-    
+    lecture = (
+        supabase.table("lectures")
+        .select("id, teacher_id, title")
+        .eq("id", lecture_id)
+        .single()
+        .execute()
+    )
+
     if not lecture.data:
         raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
-    
+
     if profile.get("role") == "teacher" and lecture.data["teacher_id"] != user.id:
         raise HTTPException(status_code=403, detail="Không có quyền tạo video cho bài giảng này")
-    
+
     # Validate inputs
     if not script_text.strip():
         raise HTTPException(status_code=400, detail="Script text cannot be empty")
-    
+
     if not teacher_image_url.strip():
         raise HTTPException(status_code=400, detail="Teacher image is required")
-    
+
     # Validate image URL format
     image_url = teacher_image_url.strip()
-    if not (image_url.startswith('http://') or image_url.startswith('https://')):
-        raise HTTPException(
-            status_code=400,
-            detail="Image URL must start with http:// or https://"
-        )
-    
+    if not (image_url.startswith("http://") or image_url.startswith("https://")):
+        raise HTTPException(status_code=400, detail="Image URL must start with http:// or https://")
+
     # Check for valid image extensions
-    image_extensions = {'.jpg', '.jpeg', '.png', '.webp'}
+    image_extensions = {".jpg", ".jpeg", ".png", ".webp"}
     url_lower = image_url.lower()
     has_valid_ext = any(url_lower.endswith(ext) for ext in image_extensions)
     if not has_valid_ext:
         raise HTTPException(
-            status_code=400,
-            detail=f"Image must be one of: {', '.join(image_extensions)}"
+            status_code=400, detail=f"Image must be one of: {', '.join(image_extensions)}"
         )
-    
+
     if len(script_text) > 10000:
         raise HTTPException(status_code=400, detail="Script too long (max 10000 chars)")
-    
+
     # Create job
     job_id = str(uuid.uuid4())
     job_data = {
@@ -258,10 +262,10 @@ async def create_video(
         "teacher_image_url": teacher_image_url,
         "status": "queued",
     }
-    
+
     try:
         supabase.table("video_jobs").insert(job_data).execute()
-        
+
         # Start background pipeline
         background_tasks.add_task(
             run_video_pipeline,
@@ -274,7 +278,7 @@ async def create_video(
             add_subtitles,
             watermark_text,
         )
-        
+
         return ApiResponse(
             success=True,
             message="Video creation started. This may take several minutes.",
@@ -282,9 +286,9 @@ async def create_video(
                 "job_id": job_id,
                 "status": "queued",
                 "estimated_time": "2-5 minutes",
-            }
+            },
         )
-        
+
     except Exception as e:
         logger.error(f"Create video error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -297,23 +301,23 @@ async def get_job_status(
 ):
     """Get video creation job status."""
     supabase = get_supabase_admin()
-    
+
     # Verify user
     user = get_user_from_token(token, supabase)
     profile = get_profile(user.id, supabase)
-    
+
     result = supabase.table("video_jobs").select("*").eq("id", job_id).single().execute()
-    
+
     if not result.data:
         raise HTTPException(status_code=404, detail="Job not found")
-    
+
     job = result.data
-    
+
     # Check ownership (teacher can see own jobs, students can only see if associated)
     if job.get("teacher_id") != user.id and profile.get("role") not in ["admin"]:
         # Students = check if they have a session for this lecture
         raise HTTPException(status_code=403, detail="Not authorized")
-    
+
     return ApiResponse(success=True, data=job)
 
 
@@ -327,27 +331,28 @@ async def list_jobs(
     supabase = get_supabase_admin()
     user = get_user_from_token(token, supabase)
     profile = get_profile(user.id, supabase)
-    
+
     query = supabase.table("video_jobs").select("*")
-    
+
     # Teachers see their own jobs
     if profile.get("role") == "teacher":
         query = query.eq("teacher_id", user.id)
-    
+
     if lecture_id:
         query = query.eq("lecture_id", lecture_id)
-    
+
     if status_filter:
         query = query.eq("status", status_filter)
-    
+
     result = query.order("created_at", desc=True).limit(20).execute()
-    
+
     return ApiResponse(success=True, data=result.data or [])
 
 
 # ============================
 # VIDEO PROGRESS TRACKING
 # ============================
+
 
 @router.post("/{lecture_id}/watch-progress", response_model=ApiResponse)
 async def update_watch_progress(
@@ -359,7 +364,7 @@ async def update_watch_progress(
 ):
     """
     Update video watch progress for a student.
-    
+
     Args:
         watch_time_seconds: Total seconds watched in session
         last_position_seconds: Current position in video
@@ -367,24 +372,24 @@ async def update_watch_progress(
     """
     supabase = get_supabase_admin()
     user = get_user_from_token(token, supabase)
-    
+
     # Verify lecture exists
-    lecture = supabase.table("lectures").select("id, video_url").eq(
-        "id", lecture_id
-    ).single().execute()
-    
+    lecture = (
+        supabase.table("lectures").select("id, video_url").eq("id", lecture_id).single().execute()
+    )
+
     if not lecture.data:
         raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
-    
+
     if not lecture.data.get("video_url"):
         raise HTTPException(status_code=400, detail="Bài giảng chưa có video")
-    
+
     # Calculate completion percentage
     completion_percent = 0.0
     if total_duration_seconds > 0:
         completion_percent = round((last_position_seconds / total_duration_seconds) * 100, 2)
         completion_percent = min(100.0, completion_percent)
-    
+
     # Upsert progress
     progress_data = {
         "student_id": user.id,
@@ -395,24 +400,28 @@ async def update_watch_progress(
         "completion_percent": completion_percent,
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
-    
+
     try:
         # Try to update first
-        result = supabase.table("video_progress").update(progress_data).eq(
-            "student_id", user.id
-        ).eq("lecture_id", lecture_id).execute()
-        
+        result = (
+            supabase.table("video_progress")
+            .update(progress_data)
+            .eq("student_id", user.id)
+            .eq("lecture_id", lecture_id)
+            .execute()
+        )
+
         # If no rows updated, insert new
         if not result.data:
             supabase.table("video_progress").insert(progress_data).execute()
-        
+
         return ApiResponse(
             success=True,
             message="Đã cập nhật tiến độ xem",
             data={
                 "last_position": last_position_seconds,
                 "completion_percent": completion_percent,
-            }
+            },
         )
     except Exception as e:
         logger.error(f"Update progress error: {e}")
@@ -427,11 +436,16 @@ async def get_watch_progress(
     """Get video watch progress for current user."""
     supabase = get_supabase_admin()
     user = get_user_from_token(token, supabase)
-    
-    result = supabase.table("video_progress").select("*").eq(
-        "student_id", user.id
-    ).eq("lecture_id", lecture_id).single().execute()
-    
+
+    result = (
+        supabase.table("video_progress")
+        .select("*")
+        .eq("student_id", user.id)
+        .eq("lecture_id", lecture_id)
+        .single()
+        .execute()
+    )
+
     if not result.data:
         return ApiResponse(
             success=True,
@@ -441,9 +455,9 @@ async def get_watch_progress(
                 "last_position_seconds": 0,
                 "completion_percent": 0,
                 "total_duration_seconds": 0,
-            }
+            },
         )
-    
+
     return ApiResponse(success=True, data=result.data)
 
 
@@ -459,42 +473,48 @@ async def get_video_stats(
     supabase = get_supabase_admin()
     user = get_user_from_token(token, supabase)
     profile = get_profile(user.id, supabase)
-    
+
     # Only teachers can see stats
     if profile.get("role") not in ["teacher", "admin"]:
         raise HTTPException(status_code=403, detail="Chỉ giảng viên mới xem được thống kê")
-    
+
     # Verify lecture ownership
-    lecture = supabase.table("lectures").select("teacher_id").eq(
-        "id", lecture_id
-    ).single().execute()
-    
+    lecture = (
+        supabase.table("lectures").select("teacher_id").eq("id", lecture_id).single().execute()
+    )
+
     if not lecture.data:
         raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
-    
+
     if profile.get("role") == "teacher" and lecture.data["teacher_id"] != user.id:
         raise HTTPException(status_code=403, detail="Không có quyền xem thống kê")
-    
+
     # Get all progress records
-    result = supabase.table("video_progress").select(
-        "*, profiles(full_name)"
-    ).eq("lecture_id", lecture_id).execute()
-    
+    result = (
+        supabase.table("video_progress")
+        .select("*, profiles(full_name)")
+        .eq("lecture_id", lecture_id)
+        .execute()
+    )
+
     progress_records = result.data or []
-    
+
     if not progress_records:
-        return ApiResponse(success=True, data={
-            "total_watchers": 0,
-            "avg_completion": 0,
-            "completed_count": 0,
-            "students": [],
-        })
-    
+        return ApiResponse(
+            success=True,
+            data={
+                "total_watchers": 0,
+                "avg_completion": 0,
+                "completed_count": 0,
+                "students": [],
+            },
+        )
+
     # Calculate stats
     total = len(progress_records)
     completed = sum(1 for p in progress_records if p.get("completion_percent", 0) >= 90)
     avg_completion = sum(p.get("completion_percent", 0) for p in progress_records) / total
-    
+
     students = [
         {
             "student_id": p.get("student_id"),
@@ -505,10 +525,13 @@ async def get_video_stats(
         }
         for p in progress_records
     ]
-    
-    return ApiResponse(success=True, data={
-        "total_watchers": total,
-        "avg_completion": round(avg_completion, 1),
-        "completed_count": completed,
-        "students": students,
-    })
+
+    return ApiResponse(
+        success=True,
+        data={
+            "total_watchers": total,
+            "avg_completion": round(avg_completion, 1),
+            "completed_count": completed,
+            "students": students,
+        },
+    )

@@ -4,7 +4,7 @@ from app.routers import analytics, auth, chat, health, lectures, lti, questions,
 
 __all__ = [
     "auth",
-    "chat", 
+    "chat",
     "health",
     "lectures",
     "questions",
