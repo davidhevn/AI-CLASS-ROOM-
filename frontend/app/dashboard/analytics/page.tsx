@@ -4,7 +4,7 @@ import AnalyticsDashboard from "@/components/dashboard/AnalyticsDashboard";
 
 export const runtime = "edge";
 
-export default function AnalyticsPage() {
+export default async function AnalyticsPage() {
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
