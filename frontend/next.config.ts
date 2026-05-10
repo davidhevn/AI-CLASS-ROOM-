@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  /* Cloudflare Pages: do NOT set output: "standalone" */
 };
 
 export default nextConfig;
