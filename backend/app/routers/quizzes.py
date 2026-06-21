@@ -356,6 +356,8 @@ async def submit_quiz(
         quiz_questions=full_questions,
         student_answers=[a.model_dump() for a in body.answers],
         gemini_key=settings.GEMINI_API_KEY,
+        groq_key=settings.GROQ_API_KEY,
+        deepseek_key=settings.DEEPSEEK_API_KEY,
     )
 
     # 4. Update session

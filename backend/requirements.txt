@@ -19,6 +19,7 @@ langchain==0.3.14
 langchain-google-genai==2.0.8
 langchain-text-splitters==0.3.4
 groq==0.14.0
+openai>=1.40.0
 
 # --- Document Processing ---
 PyMuPDF==1.25.3

@@ -47,11 +47,11 @@ Upload PDF/Word → Extract Text → Generate Questions → Create Quiz → Auto
 | Backend | FastAPI (Python 3.12) | Render (Free) |
 | Database | PostgreSQL + pgvector | Supabase (Free) |
 | Auth | Supabase Auth | Supabase (Free) |
-| AI/LLM | Gemini 2.0 Flash + Groq | Google AI + Groq (Free) |
-| Video | LivePortrait + Edge-TTS | HF Spaces (Free) |
-| CI/CD | GitHub Actions | GitHub (Free) |
+| AI/LLM | DeepSeek V4 (Flash/Pro) + Gemini 2.0 Flash + Groq | Google AI + Groq + DeepSeek | Free/Paid |
+| Video | LivePortrait + Edge-TTS | HF Spaces (Free) | $0 |
+| CI/CD | GitHub Actions | GitHub (Free) | $0 |
 
-**Chi phí vận hành: $0/tháng**
+**Chi phí vận hành: Rất nhỏ/Free tier (tùy thuộc vào DeepSeek API key)**
 
 ---
 
@@ -79,6 +79,9 @@ AI-CLASS-ROOM/
 │   └── migrations/         # SQL migration files
 │
 ├── docs/                   # Documentation
+│   ├── TECHNICAL.md        # Technical architecture
+│   └── USER_MANUAL.md      # User guide
+│
 ├── ROADMAP.md              # Development roadmap
 └── README.md               # This file
 ```
@@ -131,6 +134,7 @@ npm run dev
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_ANON_KEY` | Supabase anon/public key |
 | `SUPABASE_SERVICE_KEY` | Supabase service role key |
+| `DEEPSEEK_API_KEY` | DeepSeek Platform API Key (Premium LLM provider) |
 | `GEMINI_API_KEY` | Google AI Studio API key |
 | `GROQ_API_KEY` | Groq Cloud API key |
 
@@ -154,21 +158,21 @@ npm run dev
 
 ---
 
-## ✅ Current Status (04/05/2026)
+## ✅ Current Status (06/2026)
 
 | Phase | Status |
 |-------|--------|
 | Phase 1-4 (Setup) | ✅ 100% |
-| Phase 5 (Dashboard) | ✅ ~95% |
-| Phase 6 (Question Gen) | ✅ ~90% |
-| Phase 7 (RAG Chatbot) | ✅ ~85% |
-| Phase 8 (Quiz Engine) | ✅ ~85% |
-| Phase 9 (Video Studio) | ✅ ~95% |
-| Phase 10 (Integration) | ✅ ~90% |
-| Phase 11 (Testing) | ⏳ ~80% |
+| Phase 5 (Dashboard) | ✅ 100% |
+| Phase 6 (Question Gen) | ✅ 100% (Tích hợp DeepSeek + Gemini + Cache) |
+| Phase 7 (RAG Chatbot) | ✅ 100% (Tích hợp DeepSeek + Gemini Reranking) |
+| Phase 8 (Quiz Engine) | ✅ 100% (Tích hợp DeepSeek Pro AI Grading) |
+| Phase 9 (Video Studio) | ✅ 100% |
+| Phase 10 (Integration) | ✅ 100% |
+| Phase 11 (Testing) | ✅ 100% (164+ Unit tests passing, test coverage complete) |
 | Phase 12 (Finalize) | 🔄 In Progress |
 
-**Overall: ~90% complete**
+**Overall: ~98% complete**
 
 ---
 

@@ -435,11 +435,11 @@ async def generate_questions_from_lecture(
     )
 
     # Check API keys
-    if not settings.GEMINI_API_KEY and not settings.GROQ_API_KEY:
+    if not settings.GEMINI_API_KEY and not settings.GROQ_API_KEY and not settings.DEEPSEEK_API_KEY:
         logger.error("QUESTIONS: No LLM API keys configured")
         raise HTTPException(
             status_code=503,
-            detail="Dịch vụ AI chưa được cấu hình. Vui lòng liên hệ admin để cấu hình GEMINI_API_KEY hoặc GROQ_API_KEY",
+            detail="Dịch vụ AI chưa được cấu hình. Vui lòng liên hệ admin để cấu hình DEEPSEEK_API_KEY, GEMINI_API_KEY hoặc GROQ_API_KEY",
         )
 
     try:
@@ -451,6 +451,7 @@ async def generate_questions_from_lecture(
             language=body.language,
             gemini_key=settings.GEMINI_API_KEY,
             groq_key=settings.GROQ_API_KEY,
+            deepseek_key=settings.DEEPSEEK_API_KEY,
         )
         logger.info(f"QUESTIONS: Generated {len(questions)} questions successfully")
     except ValueError as e:

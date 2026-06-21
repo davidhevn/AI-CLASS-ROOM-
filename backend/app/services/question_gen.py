@@ -290,6 +290,7 @@ def generate_questions(
     language: str = "vi",
     gemini_key: str = "",
     groq_key: str = "",
+    deepseek_key: str = "",
 ) -> list[dict]:
     """
     Generate questions from lecture transcript using LLM.
@@ -320,7 +321,13 @@ def generate_questions(
 
         prompt = _build_prompt(chunk, ask_count, question_type, bloom_level, language)
         try:
-            raw = call_llm(prompt, gemini_key=gemini_key, groq_key=groq_key)
+            raw = call_llm(
+                prompt,
+                gemini_key=gemini_key,
+                groq_key=groq_key,
+                deepseek_key=deepseek_key,
+                prefer="deepseek",
+            )
             items = extract_json_array(raw)
         except Exception as e:
             logger.error(f"Chunk {i} LLM error: {e}")

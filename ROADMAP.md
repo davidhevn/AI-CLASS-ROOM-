@@ -22,14 +22,14 @@ NỘI DUNG 3 (Thuyết minh): T09–T12  →  Phase 10 → 12
 | 2 | Phân tích yêu cầu (SRS) | T02/2026 | ✅ Hoàn thành |
 | 3 | Thiết kế Database & Kiến trúc hệ thống | T03/2026 (nửa đầu) | ✅ Hoàn thành |
 | 4 | Setup hạ tầng & Auth Module | T03/2026 (nửa sau) | ✅ Hoàn thành |
-| 5 | Dashboard & Upload Module | T04/2026 | ⏳ Đang làm (~95%) |
-| 6 | LLM – Sinh câu hỏi tự động (Bloom) | T04/2026 | ⏳ Đang làm (~90%) |
-| 7 | RAG Chatbot – Hỏi-đáp ngữ cảnh | T04/2026 | ⏳ Đang làm (~85%) |
-| 8 | Quiz Engine & Chấm điểm tự động | T04/2026 | ⏳ Đang làm (~85%) |
-| 9 | Video Lecture Studio (Lip-sync) | T04–08/2026 | ⏳ Đang làm (~95%) |
-| 10 | Tích hợp hệ thống & LMS Demo | T04–09/2026 | ⏳ Đang làm (~90%) |
-| 11 | Testing & Đánh giá thực nghiệm | T04–11/2026 | ⏳ Đang làm (~80%) |
-| 12 | Hoàn thiện & Báo cáo tổng kết | T04–12/2026 | 🔄 Đang làm (~90%) |
+| 5 | Dashboard & Upload Module | T04/2026 | ✅ Hoàn thành (100%) |
+| 6 | LLM – Sinh câu hỏi tự động (Bloom) | T04/2026 | ✅ Hoàn thành (100%) |
+| 7 | RAG Chatbot – Hỏi-đáp ngữ cảnh | T04/2026 | ✅ Hoàn thành (100%) |
+| 8 | Quiz Engine & Chấm điểm tự động | T04/2026 | ✅ Hoàn thành (100%) |
+| 9 | Video Lecture Studio (Lip-sync) | T04–08/2026 | ✅ Hoàn thành (100%) |
+| 10 | Tích hợp hệ thống & LMS Demo | T04–09/2026 | ✅ Hoàn thành (100%) |
+| 11 | Testing & Đánh giá thực nghiệm | T04–11/2026 | ✅ Hoàn thành (100%) |
+| 12 | Hoàn thiện & Báo cáo tổng kết | T04–12/2026 | 🔄 Đang hoàn thiện (~98%) |
 
 ---
 

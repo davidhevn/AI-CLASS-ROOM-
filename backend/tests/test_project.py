@@ -23,6 +23,25 @@ import pytest
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 API_BASE = f"{BACKEND_URL}/api"
 
+import socket
+from urllib.parse import urlparse
+
+def is_backend_running() -> bool:
+    try:
+        parsed = urlparse(BACKEND_URL)
+        host = parsed.hostname or "localhost"
+        port = parsed.port or (80 if parsed.scheme == "http" else 443)
+        with socket.create_connection((host, port), timeout=1.0):
+            return True
+    except OSError:
+        return False
+
+# Skip all tests in this file if the backend is not running
+pytestmark = pytest.mark.skipif(
+    not is_backend_running(),
+    reason=f"Backend is not running at {BACKEND_URL}. E2E tests skipped."
+)
+
 # Tăng timeout mặc định cho các yêu cầu AI/Video
 DEFAULT_TIMEOUT = 30.0
 

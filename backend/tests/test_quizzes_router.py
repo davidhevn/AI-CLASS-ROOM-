@@ -197,3 +197,128 @@ class TestQuizAnalytics:
         )
 
         assert response.status_code == 403
+
+
+# ============================
+# TEST: POST /quizzes/auto-generate
+# ============================
+
+
+class TestAutoGenerateQuiz:
+    """Test auto-generation of quizzes based on constraints."""
+
+    @patch("app.routers.quizzes.get_supabase_admin")
+    def test_auto_generate_success(self, mock_get_admin, client):
+        """Teacher can auto-generate a quiz with filtered questions."""
+        mock_sb = MagicMock()
+        mock_get_admin.return_value = mock_sb
+        mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="t-1"))
+
+        def mock_table(name):
+            if name == "profiles":
+                mock_profiles = MagicMock()
+                mock_profiles.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+                    data={"id": "t-1", "role": "teacher"}
+                )
+                return mock_profiles
+            elif name == "lectures":
+                mock_lectures = MagicMock()
+                mock_lectures.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+                    data={"id": "lec-1", "teacher_id": "t-1"}
+                )
+                return mock_lectures
+            elif name == "questions":
+                mock_questions = MagicMock()
+                mock_questions.select.return_value = mock_questions
+                mock_questions.eq.return_value = mock_questions
+                mock_questions.in_.return_value = mock_questions
+                mock_questions.gte.return_value = mock_questions
+                mock_questions.lte.return_value = mock_questions
+                mock_questions.execute.return_value = MagicMock(
+                    data=[
+                        {"id": "q-1", "lecture_id": "lec-1", "type": "mcq", "bloom_level": "understand", "difficulty": 3},
+                        {"id": "q-2", "lecture_id": "lec-1", "type": "mcq", "bloom_level": "understand", "difficulty": 3},
+                    ]
+                )
+                return mock_questions
+            elif name == "quizzes":
+                mock_quizzes = MagicMock()
+                mock_quizzes.insert.return_value.execute.return_value = MagicMock(
+                    data=[{"id": "quiz-auto", "title": "Auto Quiz"}]
+                )
+                return mock_quizzes
+            elif name == "quiz_questions":
+                mock_qq = MagicMock()
+                mock_qq.insert.return_value.execute.return_value = MagicMock(data=[])
+                return mock_qq
+            return MagicMock()
+
+        mock_sb.table.side_effect = mock_table
+
+        response = client.post(
+            "/api/quizzes/auto-generate",
+            json={
+                "lecture_id": "lec-1",
+                "title": "Auto Quiz",
+                "total_questions": 2,
+                "time_limit_minutes": 20,
+                "question_type": "mcq",
+                "bloom_levels": ["understand"],
+                "difficulty_range": [1, 5],
+            },
+            headers={"Authorization": "Bearer teacher-token"},
+        )
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["success"] is True
+        assert data["data"]["selected_count"] == 2
+
+    @patch("app.routers.quizzes.get_supabase_admin")
+    def test_auto_generate_no_questions(self, mock_get_admin, client):
+        """Should return 404 if no questions match filters."""
+        mock_sb = MagicMock()
+        mock_get_admin.return_value = mock_sb
+        mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="t-1"))
+
+        def mock_table(name):
+            if name == "profiles":
+                mock_profiles = MagicMock()
+                mock_profiles.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+                    data={"id": "t-1", "role": "teacher"}
+                )
+                return mock_profiles
+            elif name == "lectures":
+                mock_lectures = MagicMock()
+                mock_lectures.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+                    data={"id": "lec-1", "teacher_id": "t-1"}
+                )
+                return mock_lectures
+            elif name == "questions":
+                mock_questions = MagicMock()
+                mock_questions.select.return_value = mock_questions
+                mock_questions.eq.return_value = mock_questions
+                mock_questions.in_.return_value = mock_questions
+                mock_questions.gte.return_value = mock_questions
+                mock_questions.lte.return_value = mock_questions
+                mock_questions.execute.return_value = MagicMock(
+                    data=[]
+                )
+                return mock_questions
+            return MagicMock()
+
+        mock_sb.table.side_effect = mock_table
+
+        response = client.post(
+            "/api/quizzes/auto-generate",
+            json={
+                "lecture_id": "lec-1",
+                "title": "Auto Quiz",
+                "total_questions": 5,
+                "time_limit_minutes": 20,
+            },
+            headers={"Authorization": "Bearer teacher-token"},
+        )
+
+        assert response.status_code == 404
+        assert "Không tìm thấy" in response.json()["message"]

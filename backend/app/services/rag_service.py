@@ -237,11 +237,13 @@ def call_rag_llm(
     question: str,
     context: str,
     history: list[dict],
-    gemini_key: str,
+    gemini_key: str = "",
     groq_key: str = "",
+    deepseek_key: str = "",
+    prefer: str = "deepseek",
 ) -> str:
     """
-    Send question + context to LLM.
+    Send question + context to LLM with 3-tier fallback support.
     Includes last N turns of chat history for multi-turn support.
     """
     user_prompt = f"Nội dung bài giảng:\n{context}\n\n---\n\nCâu hỏi: {question}"
@@ -252,50 +254,88 @@ def call_rag_llm(
         messages.append({"role": turn["role"], "content": turn["content"]})
     messages.append({"role": "user", "content": user_prompt})
 
-    # Try Gemini first
-    try:
-        import google.generativeai as genai
+    # Fallback list ordering
+    all_providers = ["deepseek", "gemini", "groq"]
+    if prefer in all_providers:
+        providers = [prefer] + [p for p in all_providers if p != prefer]
+    else:
+        providers = all_providers
 
-        genai.configure(api_key=gemini_key)
+    key_map = {
+        "deepseek": deepseek_key,
+        "gemini": gemini_key,
+        "groq": groq_key,
+    }
 
-        model = genai.GenerativeModel(
-            model_name="gemini-2.0-flash",
-            system_instruction=SYSTEM_PROMPT,
-        )
+    tried = []
+    for provider in providers:
+        key = key_map.get(provider)
+        if not key:
+            continue
 
-        # Convert history to Gemini format
-        gemini_history = []
-        for msg in messages[:-1]:
-            role = "user" if msg["role"] == "user" else "model"
-            gemini_history.append({"role": role, "parts": [msg["content"]]})
+        tried.append(provider)
+        try:
+            if provider == "deepseek":
+                logger.info("LLM RAG: Trying DeepSeek (deepseek-v4-flash)...")
+                from openai import OpenAI
+                client = OpenAI(api_key=key, base_url="https://api.deepseek.com")
+                
+                deepseek_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+                deepseek_messages.extend(messages)
+                
+                resp = client.chat.completions.create(
+                    model="deepseek-v4-flash",
+                    messages=deepseek_messages,
+                    temperature=0.3,
+                    max_tokens=1536,
+                )
+                return resp.choices[0].message.content.strip()
 
-        chat = model.start_chat(history=gemini_history)
-        response = chat.send_message(messages[-1]["content"])
-        return response.text.strip()
+            elif provider == "gemini":
+                logger.info("LLM RAG: Trying Gemini (gemini-2.0-flash)...")
+                import google.generativeai as genai
 
-    except Exception as e:
-        logger.warning(f"Gemini RAG failed: {e} — trying Groq")
+                genai.configure(api_key=key)
 
-    # Fallback: Groq
-    try:
-        from groq import Groq
+                model = genai.GenerativeModel(
+                    model_name="gemini-2.0-flash",
+                    system_instruction=SYSTEM_PROMPT,
+                )
 
-        client = Groq(api_key=groq_key)
+                # Convert history to Gemini format
+                gemini_history = []
+                for msg in messages[:-1]:
+                    role = "user" if msg["role"] == "user" else "model"
+                    gemini_history.append({"role": role, "parts": [msg["content"]]})
 
-        groq_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-        groq_messages.extend(messages)
+                chat = model.start_chat(history=gemini_history)
+                response = chat.send_message(messages[-1]["content"])
+                return response.text.strip()
 
-        resp = client.chat.completions.create(
-            model="llama-3.1-8b-instant",
-            messages=groq_messages,
-            temperature=0.3,
-            max_tokens=1024,
-        )
-        return resp.choices[0].message.content.strip()
+            elif provider == "groq":
+                logger.info("LLM RAG: Trying Groq (llama-3.1-8b-instant)...")
+                from groq import Groq
 
-    except Exception as e:
-        logger.error(f"Groq RAG failed: {e}")
-        raise RuntimeError("Không thể kết nối với AI. Vui lòng thử lại sau.")
+                client = Groq(api_key=key)
+
+                groq_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+                groq_messages.extend(messages)
+
+                resp = client.chat.completions.create(
+                    model="llama-3.1-8b-instant",
+                    messages=groq_messages,
+                    temperature=0.3,
+                    max_tokens=1024,
+                )
+                return resp.choices[0].message.content.strip()
+
+        except Exception as e:
+            logger.warning(f"LLM RAG provider {provider} failed: {e}")
+            continue
+
+    raise RuntimeError(
+        f"Không thể kết nối với bất kỳ AI provider nào. Đã thử: {', '.join(tried)}. Vui lòng thử lại sau."
+    )
 
 
 # ─────────────────────────────────────────────
@@ -308,8 +348,10 @@ def rag_answer(
     question: str,
     history: list[dict],
     supabase_admin,
-    gemini_key: str,
+    gemini_key: str = "",
     groq_key: str = "",
+    deepseek_key: str = "",
+    prefer: str = "deepseek",
 ) -> dict:
     """
     Full RAG pipeline. Returns:
@@ -319,7 +361,8 @@ def rag_answer(
             "used_context": bool,
         }
     """
-    # 1. Embed query
+    # 1. Embed query (using Gemini embedding model, which is free/cheap)
+    # We require gemini_key for query embedding as it matches stored chunk embeddings.
     query_vec = embed_query(question, gemini_key)
 
     sources: list[dict] = []
@@ -343,13 +386,15 @@ def rag_answer(
         if chunks:
             context, sources = build_context(chunks)
 
-    # 4. Call LLM
+    # 4. Call LLM (DeepSeek as preference, fallback to Gemini / Groq)
     answer = call_rag_llm(
         question=question,
         context=context or "(Không có nội dung bài giảng phù hợp)",
         history=history,
         gemini_key=gemini_key,
         groq_key=groq_key,
+        deepseek_key=deepseek_key,
+        prefer=prefer,
     )
 
     return {

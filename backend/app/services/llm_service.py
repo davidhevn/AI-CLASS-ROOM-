@@ -1,6 +1,9 @@
 """
-LLM Service - Gemini (primary) + Groq/Llama (fallback).
-Phase 6 implementation - Updated with better error handling.
+LLM Service - DeepSeek (primary) + Gemini (secondary) + Groq/Llama (fallback).
+Phase 6+ implementation - 3-tier LLM provider with automatic fallback.
+
+Provider priority: DeepSeek V4 Flash → Gemini 2.0 Flash → Groq Llama 3.1
+For grading tasks: DeepSeek V4 Pro (stronger reasoning)
 """
 
 import json
@@ -13,6 +16,47 @@ logger = logging.getLogger(__name__)
 # Retry configuration
 MAX_RETRIES = 3
 RETRY_DELAY = 2  # seconds
+
+# DeepSeek model mapping
+DEEPSEEK_MODELS = {
+    "fast": "deepseek-v4-flash",   # Nhanh, rẻ — sinh câu hỏi, chatbot
+    "pro": "deepseek-v4-pro",      # Reasoning mạnh — chấm điểm
+}
+DEEPSEEK_BASE_URL = "https://api.deepseek.com"
+
+
+def _call_deepseek(
+    prompt: str,
+    api_key: str,
+    model: str = "deepseek-v4-flash",
+    retries: int = MAX_RETRIES,
+) -> str:
+    """
+    Call DeepSeek API using OpenAI-compatible SDK.
+    Supports deepseek-v4-flash (fast) and deepseek-v4-pro (reasoning).
+    """
+    from openai import OpenAI  # type: ignore
+
+    last_error = None
+    for attempt in range(retries):
+        try:
+            client = OpenAI(api_key=api_key, base_url=DEEPSEEK_BASE_URL)
+            response = client.chat.completions.create(
+                model=model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.7,
+                max_tokens=4096,
+            )
+            result = response.choices[0].message.content or ""
+            logger.info(f"LLM: DeepSeek ({model}) request successful")
+            return result
+        except Exception as e:
+            last_error = e
+            logger.warning(f"LLM: DeepSeek attempt {attempt + 1} failed: {e}")
+            if attempt < retries - 1:
+                time.sleep(RETRY_DELAY * (attempt + 1))
+
+    raise RuntimeError(f"DeepSeek failed after {retries} attempts: {last_error}")
 
 
 def _call_gemini(prompt: str, api_key: str, retries: int = MAX_RETRIES) -> str:
@@ -70,21 +114,38 @@ def call_llm(
     prompt: str,
     gemini_key: str = "",
     groq_key: str = "",
-    prefer: str = "gemini",
+    deepseek_key: str = "",
+    prefer: str = "deepseek",
+    deepseek_model: str = "deepseek-v4-flash",
 ) -> str:
     """
-    Call LLM with automatic fallback and retry logic.
-    prefer="gemini" → try Gemini first, fallback to Groq.
-    prefer="groq"   → try Groq first, fallback to Gemini.
+    Call LLM with automatic 3-tier fallback and retry logic.
+
+    Default priority: DeepSeek → Gemini → Groq
+    prefer="deepseek" → DeepSeek first
+    prefer="gemini"   → Gemini first
+    prefer="groq"     → Groq first
+
+    deepseek_model: "deepseek-v4-flash" (fast) or "deepseek-v4-pro" (reasoning)
+
     Returns raw text from the model.
     """
-    if not gemini_key and not groq_key:
+    if not gemini_key and not groq_key and not deepseek_key:
         raise RuntimeError("No LLM API keys provided")
 
-    providers = ["gemini", "groq"] if prefer == "gemini" else ["groq", "gemini"]
+    # Build provider order based on preference
+    all_providers = ["deepseek", "gemini", "groq"]
+    if prefer in all_providers:
+        providers = [prefer] + [p for p in all_providers if p != prefer]
+    else:
+        providers = all_providers
 
-    # Map to actual key
-    key_map = {"gemini": gemini_key, "groq": groq_key}
+    # Map to actual keys
+    key_map = {
+        "deepseek": deepseek_key,
+        "gemini": gemini_key,
+        "groq": groq_key,
+    }
 
     # Try each provider in order
     tried = []
@@ -97,7 +158,10 @@ def call_llm(
 
         tried.append(provider)
         try:
-            if provider == "gemini":
+            if provider == "deepseek":
+                logger.info(f"LLM: Trying DeepSeek ({deepseek_model})...")
+                return _call_deepseek(prompt, key, model=deepseek_model)
+            elif provider == "gemini":
                 logger.info(f"LLM: Trying {provider}...")
                 return _call_gemini(prompt, key)
             elif provider == "groq":

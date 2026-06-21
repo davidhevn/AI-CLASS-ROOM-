@@ -92,6 +92,7 @@ async def send_message(
             supabase_admin=supabase_admin,
             gemini_key=settings.GEMINI_API_KEY,
             groq_key=settings.GROQ_API_KEY,
+            deepseek_key=settings.DEEPSEEK_API_KEY,
         )
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e))

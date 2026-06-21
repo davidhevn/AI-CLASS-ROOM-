@@ -100,7 +100,9 @@ def test_re_ranking_logic(mock_model_class):
 
 
 @pytest.mark.asyncio
-async def test_question_gen_cache_hit(client, mock_supabase_admin):
+@patch("app.routers.lectures.get_supabase_admin")
+async def test_question_gen_cache_hit(mock_get_admin, client, mock_supabase_admin):
+    mock_get_admin.return_value = mock_supabase_admin
     # 1. Setup mock data
     profile_data = {"id": "teacher-uuid-001", "role": "teacher"}
     lecture_data = {
@@ -121,7 +123,7 @@ async def test_question_gen_cache_hit(client, mock_supabase_admin):
         )
         return mock
 
-    mock_supabase_admin.table.side_effect = table_side_effect
+    mock_supabase_admin.table = table_side_effect
     mock_supabase_admin.auth.get_user.return_value.user.id = "teacher-uuid-001"
 
     # 2. Pre-set cache

@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     # --- AI / LLM ---
     GEMINI_API_KEY: str = ""
     GROQ_API_KEY: str = ""
+    DEEPSEEK_API_KEY: str = ""
 
     # --- Hugging Face ---
     HF_API_TOKEN: str = ""

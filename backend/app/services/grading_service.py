@@ -14,14 +14,18 @@ logger = logging.getLogger(__name__)
 # ─────────────────────────────────────────────
 
 
+from app.services.llm_service import call_llm
+
 def grade_short_answer_with_ai(
     question_text: str,
     correct_answer: str,
     student_answer: str,
-    gemini_key: str,
+    gemini_key: str = "",
+    groq_key: str = "",
+    deepseek_key: str = "",
 ) -> Dict[str, Any]:
     """
-    Use Gemini to grade a short answer question based on semantic similarity.
+    Use call_llm (with DeepSeek / Gemini / Groq fallback) to grade a short answer question.
     Returns {is_correct: bool, score: float (0-1), feedback: str}.
     """
     if not student_answer.strip():
@@ -47,15 +51,16 @@ Trả về định dạng JSON duy nhất:
 """
 
     try:
-        import google.generativeai as genai
-
-        genai.configure(api_key=gemini_key)
-        model = genai.GenerativeModel("gemini-2.0-flash")
-
-        response = model.generate_content(prompt)
-        # Parse JSON from response
-        text = response.text.strip()
-        # Handle cases where LLM might wrap JSON in ```json
+        raw_response = call_llm(
+            prompt=prompt,
+            gemini_key=gemini_key,
+            groq_key=groq_key,
+            deepseek_key=deepseek_key,
+            prefer="deepseek",
+            deepseek_model="deepseek-v4-pro",
+        )
+        
+        text = raw_response.strip()
         if "```json" in text:
             text = text.split("```json")[1].split("```")[0].strip()
         elif "```" in text:
@@ -88,7 +93,9 @@ Trả về định dạng JSON duy nhất:
 def grade_quiz_submission(
     quiz_questions: List[Dict[str, Any]],
     student_answers: List[Dict[str, Any]],
-    gemini_key: str,
+    gemini_key: str = "",
+    groq_key: str = "",
+    deepseek_key: str = "",
 ) -> Dict[str, Any]:
     """
     Grade a full quiz submission.
@@ -134,6 +141,8 @@ def grade_quiz_submission(
                 correct_answer=correct_val,
                 student_answer=s_val,
                 gemini_key=gemini_key,
+                groq_key=groq_key,
+                deepseek_key=deepseek_key,
             )
             is_correct = result["is_correct"]
             score = result["score"]
