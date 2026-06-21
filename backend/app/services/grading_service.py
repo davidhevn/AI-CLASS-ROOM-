@@ -7,14 +7,9 @@ import json
 import logging
 from typing import Any, Dict, List
 
-logger = logging.getLogger(__name__)
-
-# ─────────────────────────────────────────────
-# AI Grading for Short Answers
-# ─────────────────────────────────────────────
-
-
 from app.services.llm_service import call_llm
+
+logger = logging.getLogger(__name__)
 
 def grade_short_answer_with_ai(
     question_text: str,
