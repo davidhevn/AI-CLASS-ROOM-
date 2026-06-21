@@ -34,17 +34,25 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  // IMPORTANT: Do NOT run any logic between createServerClient and supabase.auth.getUser()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   // Define protected and auth routes
   const isAuthRoute =
     request.nextUrl.pathname.startsWith("/login") ||
     request.nextUrl.pathname.startsWith("/register");
   const isProtectedRoute =
     request.nextUrl.pathname.startsWith("/dashboard");
+
+  // Optimization: If accessing protected route and no session cookies exist, redirect immediately
+  const hasSessionCookie = request.cookies.getAll().some((c) => c.name.includes("auth-token"));
+  if (!hasSessionCookie && isProtectedRoute) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    return NextResponse.redirect(url);
+  }
+
+  // IMPORTANT: Do NOT run any logic between createServerClient and supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   // Not logged in → trying to access protected route → redirect to login
   if (!user && isProtectedRoute) {
