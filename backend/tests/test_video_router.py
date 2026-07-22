@@ -154,8 +154,9 @@ class TestCreateVideo:
 class TestGetJobStatus:
     """Test video job status endpoint."""
 
+    @patch("app.routers.video.get_profile", return_value={"role": "teacher"})
     @patch("app.routers.video.get_supabase_admin")
-    def test_get_job_status(self, mock_get_admin, client):
+    def test_get_job_status(self, mock_get_admin, _mock_profile, client):
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="t-1"))
@@ -183,8 +184,15 @@ class TestGetJobStatus:
 class TestWatchProgress:
     """Test video watch progress tracking."""
 
+    @patch(
+        "app.routers.video.require_lecture_access",
+        return_value={"id": "lec-1", "video_url": "https://example.com/video.mp4"},
+    )
+    @patch("app.routers.video.get_profile", return_value={"role": "student"})
     @patch("app.routers.video.get_supabase_admin")
-    def test_update_progress(self, mock_get_admin, client):
+    def test_update_progress(
+        self, mock_get_admin, _mock_profile, _mock_access, client
+    ):
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="s-1"))
@@ -192,6 +200,9 @@ class TestWatchProgress:
         # Lecture exists with video
         mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
             data={"id": "lec-1", "video_url": "https://example.com/video.mp4"}
+        )
+        mock_sb.table.return_value.select.return_value.eq.return_value.eq.return_value.limit.return_value.execute.return_value = MagicMock(
+            data=[]
         )
 
         response = client.post(
@@ -202,10 +213,17 @@ class TestWatchProgress:
         assert response.status_code == 200
         data = response.json()
         assert data["success"] is True
-        assert data["data"]["completion_percent"] == 40.0
+        assert data["data"]["completion_percent"] == 5.0
 
+    @patch(
+        "app.routers.video.require_lecture_access",
+        return_value={"id": "lec-1", "video_url": "https://example.com/video.mp4"},
+    )
+    @patch("app.routers.video.get_profile", return_value={"role": "student"})
     @patch("app.routers.video.get_supabase_admin")
-    def test_get_progress(self, mock_get_admin, client):
+    def test_get_progress(
+        self, mock_get_admin, _mock_profile, _mock_access, client
+    ):
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="s-1"))

@@ -4,20 +4,15 @@
 # ================================================
 
 # --- Core Framework ---
-fastapi==0.115.6
+fastapi==0.139.2
 uvicorn[standard]==0.34.0
-python-multipart==0.0.18
-python-dotenv==1.0.1
+python-multipart==0.0.31
+python-dotenv==1.2.2
 
-# --- Database (Supabase) ---
-supabase==2.13.0
-# Note: postgrest-py is managed by supabase SDK internally
+# --- Database / HTTP (InsForge REST adapter) ---
 
 # --- AI / LLM ---
 google-generativeai==0.8.4
-langchain==0.3.14
-langchain-google-genai==2.0.8
-langchain-text-splitters==0.3.4
 groq==0.14.0
 openai>=1.40.0
 
@@ -33,12 +28,13 @@ ffmpeg-python==0.2.0
 # --- Utilities ---
 gradio_client==1.5.0
 httpx==0.28.1
-requests==2.32.3
+requests==2.33.0
 pydantic==2.10.4
 pydantic-settings==2.7.1
 
 # --- Image Processing (optional, for validation) ---
-Pillow==11.1.0
+Pillow==12.3.0
 
 # --- Testing ---
-pytest-asyncio==0.25.0
+pytest==9.0.3
+pytest-asyncio==1.4.0

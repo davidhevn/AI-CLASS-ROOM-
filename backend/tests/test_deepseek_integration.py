@@ -4,12 +4,13 @@ Conforms to TDD practices.
 """
 
 from unittest.mock import MagicMock, patch
+
 import pytest
 
-from app.services.llm_service import call_llm
 from app.services.grading_service import grade_short_answer_with_ai
-from app.services.rag_service import call_rag_llm
+from app.services.llm_service import call_llm
 from app.services.question_gen import generate_questions
+from app.services.rag_service import call_rag_llm
 
 
 class TestDeepSeekIntegration:

@@ -67,24 +67,14 @@
 1 ☐   2 ☐   3 ☐   4 ☐   5 ☐
 ```
 
-### Nhóm 3: Chất lượng AI
+### Nhóm 3: Khả năng học và sự tự tin
 
-**Q9.** Tôi hài lòng với chất lượng câu hỏi AI sinh ra
+**Q9.** Tôi cảm thấy tự tin khi sử dụng hệ thống này
 ```
 1 ☐   2 ☐   3 ☐   4 ☐   5 ☐
 ```
 
-**Q10.** Tôi hài lòng với câu trả lời của chatbot hỏi-đáp
-```
-1 ☐   2 ☐   3 ☐   4 ☐   5 ☐
-```
-
-**Q11.** Tôi hài lòng với chất lượng video AI tạo ra
-```
-1 ☐   2 ☐   3 ☐   4 ☐   5 ☐
-```
-
-**Q12.** Tôi tin tưởng vào độ chính xác của hệ thống chấm điểm tự động
+**Q10.** Tôi cần học nhiều thứ trước khi có thể sử dụng hệ thống này
 ```
 1 ☐   2 ☐   3 ☐   4 ☐   5 ☐
 ```

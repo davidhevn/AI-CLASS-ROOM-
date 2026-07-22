@@ -80,6 +80,13 @@ def add_watermark(
     alpha = int(opacity * 255)
     color = f"white@{alpha}"
 
+    safe_text = (
+        watermark_text.replace("\\", r"\\")
+        .replace(":", r"\:")
+        .replace("'", r"\'")
+        .replace("%", r"\%")
+    )
+
     # FFmpeg command
     cmd = [
         "ffmpeg",
@@ -87,7 +94,7 @@ def add_watermark(
         "-i",
         input_path,
         "-vf",
-        f"drawtext=text='{watermark_text}':fontfile=arial:fontsize=24:fontcolor={color}:x={xy}",
+        f"drawtext=text='{safe_text}':font={SUBTITLE_FONT}:fontsize=24:fontcolor={color}:x={xy}",
         "-c:v",
         "libx264",
         "-preset",
@@ -103,21 +110,13 @@ def add_watermark(
 
         if result.returncode != 0:
             logger.error(f"FFmpeg error: {result.stderr}")
-            # Fallback: just copy
-            logger.warning("Watermark failed, copying without watermark")
-            import shutil
-
-            shutil.copy(input_path, output_path)
+            raise RuntimeError(f"Watermark failed: {result.stderr}")
 
         return output_path
 
     except Exception as e:
         logger.error(f"Watermark error: {e}")
-        # Fallback
-        import shutil
-
-        shutil.copy(input_path, output_path)
-        return output_path
+        raise
 
 
 def burn_subtitles(

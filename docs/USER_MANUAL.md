@@ -30,11 +30,13 @@
 2. Click **Đăng ký**
 3. Điền thông tin:
    - Email (email trường)
-   - Mật khẩu (≥ 6 ký tự)
+   - Mật khẩu (≥ 8 ký tự)
    - Họ tên đầy đủ
-   - Vai trò: **Giảng viên** hoặc **Sinh viên**
 4. Click **Đăng ký**
 5. Xác nhận qua email (nếu có)
+
+Tài khoản tự đăng ký luôn là **Sinh viên**. Tài khoản **Giảng viên** chỉ được
+quản trị viên cấp sau khi xác minh.
 
 ### Đăng nhập
 

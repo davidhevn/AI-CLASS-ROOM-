@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { apiUrl } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
 
 interface GenerateQuestionsRequest {
@@ -57,8 +58,6 @@ export default function GenerateQuestionsPanel({ lectureId, hasTranscript, onGen
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
   async function handleGenerate() {
     if (!hasTranscript) {
       setError("Vui lòng upload tài liệu trước khi sinh câu hỏi.");
@@ -80,7 +79,7 @@ export default function GenerateQuestionsPanel({ lectureId, hasTranscript, onGen
       };
       if (form.bloom_level) body.bloom_level = form.bloom_level;
 
-      const res = await fetch(`${apiUrl}/api/lectures/${lectureId}/generate-questions`, {
+      const res = await fetch(apiUrl(`/api/lectures/${lectureId}/generate-questions`), {
         method: "POST",
         headers: {
           Authorization: `Bearer ${session.access_token}`,

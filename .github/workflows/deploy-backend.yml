@@ -1,5 +1,5 @@
 # ================================================
-# CI/CD: Auto deploy Backend to Koyeb
+# CI/CD: Validate Backend before Render auto-deploy
 # Triggers on push to main branch (backend/ changes)
 # ================================================
 name: Deploy Backend
@@ -52,9 +52,9 @@ jobs:
       - name: Run tests
         run: pytest tests/ -v --tb=short
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          INSFORGE_URL: ${{ secrets.NEXT_PUBLIC_INSFORGE_URL }}
+          INSFORGE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_INSFORGE_ANON_KEY }}
+          INSFORGE_API_KEY: ${{ secrets.INSFORGE_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 
-  # Koyeb auto-deploys via GitHub integration
-  # This job validates code quality before Koyeb picks it up
+  # Render auto-deploys via GitHub integration after this required check passes.

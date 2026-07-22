@@ -1,8 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { apiUrl } from "@/lib/api";
 
 /**
  * Lấy danh sách câu hỏi của một bài giảng từ ngân hàng câu hỏi
@@ -14,13 +13,13 @@ export async function getLectureQuestions(lectureId: string) {
   if (!session) return { success: false, message: "Chưa đăng nhập" };
 
   try {
-    const res = await fetch(`${API_URL}/api/questions/?lecture_id=${lectureId}`, {
+    const res = await fetch(apiUrl(`/api/questions/?lecture_id=${lectureId}`), {
       headers: {
         Authorization: `Bearer ${session.access_token}`,
       },
     });
     return await res.json();
-  } catch (error) {
+  } catch {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }
@@ -40,7 +39,7 @@ export async function createQuiz(data: {
   if (!session) return { success: false, message: "Chưa đăng nhập" };
 
   try {
-    const res = await fetch(`${API_URL}/api/quizzes/`, {
+    const res = await fetch(apiUrl("/api/quizzes/"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -58,7 +57,7 @@ export async function createQuiz(data: {
     }
 
     return payload;
-  } catch (error) {
+  } catch {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }
@@ -66,20 +65,21 @@ export async function createQuiz(data: {
 /**
  * Lấy danh sách đề thi của một bài giảng
  */
-export async function listQuizzes(lectureId: string) {
+export async function listQuizzes(lectureId?: string) {
   const supabase = await createClient();
   const { data: { session } } = await supabase.auth.getSession();
   
   if (!session) return { success: false, message: "Chưa đăng nhập" };
 
   try {
-    const res = await fetch(`${API_URL}/api/quizzes?lecture_id=${lectureId}`, {
+    const suffix = lectureId ? `?lecture_id=${encodeURIComponent(lectureId)}` : "";
+    const res = await fetch(apiUrl(`/api/quizzes${suffix}`), {
       headers: {
         Authorization: `Bearer ${session.access_token}`,
       },
     });
     return await res.json();
-  } catch (error) {
+  } catch {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }
@@ -94,14 +94,14 @@ export async function startQuiz(quizId: string) {
   if (!session) return { success: false, message: "Chưa đăng nhập" };
 
   try {
-    const res = await fetch(`${API_URL}/api/quizzes/${quizId}/start`, {
+    const res = await fetch(apiUrl(`/api/quizzes/${quizId}/start`), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${session.access_token}`,
       },
     });
     return await res.json();
-  } catch (error) {
+  } catch {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }
@@ -119,7 +119,7 @@ export async function submitQuiz(quizId: string, data: {
   if (!session) return { success: false, message: "Chưa đăng nhập" };
 
   try {
-    const res = await fetch(`${API_URL}/api/quizzes/${quizId}/submit`, {
+    const res = await fetch(apiUrl(`/api/quizzes/${quizId}/submit`), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -128,7 +128,7 @@ export async function submitQuiz(quizId: string, data: {
       body: JSON.stringify(data),
     });
     return await res.json();
-  } catch (error) {
+  } catch {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }
@@ -143,7 +143,7 @@ export async function getQuizResults(quizId: string, sessionId?: string) {
   if (!session) return { success: false, message: "Chưa đăng nhập" };
 
   try {
-    let url = `${API_URL}/api/quizzes/${quizId}/results`;
+    let url = apiUrl(`/api/quizzes/${quizId}/results`);
     if (sessionId) url += `?session_id=${sessionId}`;
     
     const res = await fetch(url, {
@@ -152,7 +152,7 @@ export async function getQuizResults(quizId: string, sessionId?: string) {
       },
     });
     return await res.json();
-  } catch (error) {
+  } catch {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }

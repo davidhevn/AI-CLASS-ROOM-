@@ -30,7 +30,6 @@ class TestHealthCheck:
 
         response = client.get("/health/db")
 
-        # Should still return 200 but with degraded status
-        assert response.status_code == 200
+        assert response.status_code == 503
         data = response.json()
         assert data["status"] == "unhealthy"

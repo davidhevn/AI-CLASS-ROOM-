@@ -13,6 +13,8 @@ Hoặc test thủ công qua API:
 
 import json
 import os
+import socket
+from urllib.parse import urlparse
 
 import pytest
 
@@ -23,8 +25,6 @@ import pytest
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 API_BASE = f"{BACKEND_URL}/api"
 
-import socket
-from urllib.parse import urlparse
 
 def is_backend_running() -> bool:
     try:

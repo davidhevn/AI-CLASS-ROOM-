@@ -3,16 +3,20 @@ Middleware - Rate limiting for API endpoints.
 Protects against abuse and ensures fair usage.
 """
 
+import hashlib
 import logging
 
 from fastapi import HTTPException, Request
-from slowapi import Limiter
-from slowapi.util import get_remote_address
 
 logger = logging.getLogger(__name__)
 
-# Rate limiter instance
-limiter = Limiter(key_func=get_remote_address)
+
+def get_remote_address(request: Request) -> str:
+    """Get the client address while honoring the first trusted proxy hop."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",", 1)[0].strip()
+    return request.client.host if request.client else "unknown"
 
 
 def rate_limit_key_func(request: Request) -> str:
@@ -23,8 +27,8 @@ def rate_limit_key_func(request: Request) -> str:
     # Try to get user ID from header
     auth_header = request.headers.get("authorization", "")
     if auth_header.startswith("Bearer "):
-        # Use token prefix as key (don't decode, just distinguish from anonymous)
-        return f"auth:{get_remote_address(request)}"
+        digest = hashlib.sha256(auth_header[7:].encode()).hexdigest()[:16]
+        return f"auth:{digest}"
     return f"anon:{get_remote_address(request)}"
 
 
@@ -51,6 +55,8 @@ def get_rate_limit_category(endpoint: str) -> str:
     """Map endpoint to rate limit category."""
     endpoint = endpoint.lower()
 
+    if endpoint.startswith("get "):
+        return "read"
     if "/auth/" in endpoint:
         return "auth"
     elif "/upload" in endpoint or "/lectures" in endpoint and "upload" in endpoint:
@@ -79,8 +85,7 @@ async def check_rate_limit(request: Request, category: str = "default"):
     from time import time
 
     # Get client IP
-    client_ip = get_remote_address(request)
-    key = f"{category}:{client_ip}"
+    key = f"{category}:{rate_limit_key_func(request)}"
 
     # Store: key -> [(timestamp, count)]
     if not hasattr(check_rate_limit, "counters"):
@@ -91,7 +96,7 @@ async def check_rate_limit(request: Request, category: str = "default"):
 
     # Clean old entries
     check_rate_limit.counters[key] = [
-        t for t, c in check_rate_limit.counters[key] if t > window_start
+        (t, c) for t, c in check_rate_limit.counters[key] if t > window_start
     ]
 
     # Count requests in current minute

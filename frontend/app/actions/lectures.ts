@@ -6,9 +6,8 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { apiUrl, apiErrorMessage } from "@/lib/api";
 import { createClient } from "@/lib/supabase/server";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 /** Lấy JWT token từ Supabase session (server-side) */
 async function getToken(): Promise<string> {
@@ -18,12 +17,6 @@ async function getToken(): Promise<string> {
   return session.access_token;
 }
 
-/** Helper để chuẩn hóa URL */
-function getUrl(path: string) {
-  const baseUrl = API_URL.endsWith("/") ? API_URL.slice(0, -1) : API_URL;
-  return `${baseUrl}${path}`;
-}
-
 /** Tạo bài giảng mới */
 export async function createLecture(formData: FormData) {
   try {
@@ -31,8 +24,7 @@ export async function createLecture(formData: FormData) {
     const title = formData.get("title") as string;
     const description = formData.get("description") as string;
 
-    const targetUrl = getUrl("/api/lectures/");
-    console.log(`[DEBUG] createLecture calling: ${targetUrl}`);
+    const targetUrl = apiUrl("/api/lectures/");
 
     const res = await fetch(targetUrl, {
       method: "POST",
@@ -42,8 +34,6 @@ export async function createLecture(formData: FormData) {
       },
       body: JSON.stringify({ title, description }),
     });
-
-    console.log(`[DEBUG] Res status: ${res.status}`);
 
     const isJson = res.headers.get("content-type")?.includes("application/json");
     if (!isJson) {
@@ -73,7 +63,7 @@ export async function createLecture(formData: FormData) {
 export async function deleteLecture(lectureId: string) {
   try {
     const token = await getToken();
-    const targetUrl = getUrl(`/api/lectures/${lectureId}`);
+    const targetUrl = apiUrl(`/api/lectures/${lectureId}`);
 
     const res = await fetch(targetUrl, {
       method: "DELETE",
@@ -90,7 +80,7 @@ export async function deleteLecture(lectureId: string) {
 
     revalidatePath("/dashboard/lectures");
     return { success: true };
-  } catch (err: unknown) {
+  } catch {
     return { error: "Lỗi kết nối khi xóa" };
   }
 }
@@ -99,9 +89,7 @@ export async function deleteLecture(lectureId: string) {
 export async function getLectures() {
   try {
     const token = await getToken();
-    const targetUrl = getUrl("/api/lectures/");
-    
-    console.log(`[DEBUG] getLectures calling: ${targetUrl}`);
+    const targetUrl = apiUrl("/api/lectures/");
 
     const res = await fetch(targetUrl, {
       headers: { Authorization: `Bearer ${token}` },
@@ -109,7 +97,7 @@ export async function getLectures() {
     });
     
     if (!res.ok) {
-      console.warn(`[WARN] getLectures failed with status: ${res.status}`);
+      console.warn(await apiErrorMessage(res, "Không thể tải bài giảng"));
       return [];
     }
 
@@ -128,7 +116,7 @@ export async function getLectures() {
 export async function getLecture(lectureId: string) {
   try {
     const token = await getToken();
-    const targetUrl = getUrl(`/api/lectures/${lectureId}`);
+    const targetUrl = apiUrl(`/api/lectures/${lectureId}`);
 
     const res = await fetch(targetUrl, {
       headers: { Authorization: `Bearer ${token}` },

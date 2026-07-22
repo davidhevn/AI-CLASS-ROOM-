@@ -5,19 +5,34 @@ Centralized environment variable management using Pydantic Settings.
 
 from functools import lru_cache
 
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../.env.local"),
+        case_sensitive=True,
+        extra="ignore",
+    )
+
     # --- App ---
     APP_NAME: str = "AI Class Room API"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = False
+    TESTING: bool = False
     ALLOWED_ORIGINS: str = "http://localhost:3000,https://ai-class-room-lac.vercel.app"
+    ENABLE_LTI_DEMO: bool = False
 
-    # --- Supabase ---
+    # --- InsForge ---
+    INSFORGE_URL: str = ""
+    INSFORGE_ANON_KEY: str = ""
+    INSFORGE_API_KEY: str = ""
+    NEXT_PUBLIC_INSFORGE_URL: str = ""
+    NEXT_PUBLIC_INSFORGE_ANON_KEY: str = ""
+
+    # --- Legacy Supabase variables (temporary compatibility only) ---
     SUPABASE_URL: str = ""
     SUPABASE_ANON_KEY: str = ""
     SUPABASE_SERVICE_KEY: str = ""
@@ -31,12 +46,12 @@ class Settings(BaseSettings):
     HF_API_TOKEN: str = ""
     HF_SPACE_URL: str = ""
 
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
-
-
 @lru_cache()
 def get_settings() -> Settings:
     """Cached settings instance - loaded once, reused everywhere."""
-    return Settings()
+    settings = Settings()
+    if not settings.INSFORGE_URL:
+        settings.INSFORGE_URL = settings.NEXT_PUBLIC_INSFORGE_URL
+    if not settings.INSFORGE_ANON_KEY:
+        settings.INSFORGE_ANON_KEY = settings.NEXT_PUBLIC_INSFORGE_ANON_KEY
+    return settings

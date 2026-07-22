@@ -15,23 +15,8 @@ EMBEDDING_MODEL = "models/gemini-embedding-001"  # Gemini embedding model
 
 
 def chunk_text(text: str) -> list[str]:
-    """
-    Split text into overlapping chunks using LangChain splitter.
-    Falls back to simple split if LangChain unavailable.
-    """
-    try:
-        from langchain_text_splitters import RecursiveCharacterTextSplitter
-
-        splitter = RecursiveCharacterTextSplitter(
-            chunk_size=CHUNK_SIZE,
-            chunk_overlap=CHUNK_OVERLAP,
-            separators=["\n\n", "\n", ".", " ", ""],
-        )
-        chunks = splitter.split_text(text)
-        return [c.strip() for c in chunks if c.strip()]
-    except ImportError:
-        logger.warning("LangChain not available — falling back to simple chunking")
-        return _simple_chunk(text, CHUNK_SIZE, CHUNK_OVERLAP)
+    """Split text into deterministic overlapping chunks without a heavy runtime dependency."""
+    return _simple_chunk(text, CHUNK_SIZE, CHUNK_OVERLAP)
 
 
 def _simple_chunk(text: str, size: int, overlap: int) -> list[str]:

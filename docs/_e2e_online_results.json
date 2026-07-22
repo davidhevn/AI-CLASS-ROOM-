@@ -1,0 +1,153 @@
+{
+  "api": "https://deny-hope-its-advisory.trycloudflare.com",
+  "accounts": {
+    "student": "pilot.student.20260722032725@example.com",
+    "teacher": "pilot.teacher.20260722032725@example.com"
+  },
+  "lecture_id": "3a89527e-17a5-4dc8-988a-ae638932a0f1",
+  "quiz_id": "a921ea89-c4dd-4e2a-9758-56e5b45679cf",
+  "results": [
+    {
+      "step": "auth.register.student",
+      "ok": true,
+      "detail": "status=200 {\"success\":true,\"message\":\"??ng k? th?nh c?ng! Vui l?ng ki?m tra email ?? x?c nh?n.\",\"data\":{\"user_id\":\"4732df8e-dc4d-45"
+    },
+    {
+      "step": "auth.register.teacher",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "step": "auth.login.student",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "step": "auth.login.teacher",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "step": "auth.me.teacher",
+      "ok": true,
+      "detail": "id=875a74ed-301f-4a4a-b6a7-a72eed28c2d7"
+    },
+    {
+      "step": "rbac.promote.teacher",
+      "ok": true,
+      "detail": "status=200 role=teacher"
+    },
+    {
+      "step": "auth.me.teacher.role",
+      "ok": true,
+      "detail": "role=teacher status=200"
+    },
+    {
+      "step": "lecture.create",
+      "ok": true,
+      "detail": "status=200 id=3a89527e-17a5-4dc8-988a-ae638932a0f1 {\"success\":true,\"message\":\"T?o b?i gi?ng th?nh c?ng\",\"data\":{\"id\":\"3a89527e-17a5-4dc8-988a-ae638932a0f1\",\"teacher_id\":\"875a74ed-301f-4a4a-b6a7-a72eed28c2d7\",\"ti"
+    },
+    {
+      "step": "lecture.seed_transcript",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "step": "lecture.publish",
+      "ok": true,
+      "detail": "status=200 {\"success\":true,\"message\":\"?? c?ng b? b?i gi?ng\",\"data\":{\"id\":\"3a89527e-17a5-4dc8-988a-ae638932a0f1\",\"teacher_id\":\"875a74ed-301f-4a4a-b6a7-a72eed28c2d7\",\"title\""
+    },
+    {
+      "step": "auth.me.student",
+      "ok": true,
+      "detail": "id=4732df8e-dc4d-454d-88dd-469408fc3ed1"
+    },
+    {
+      "step": "lecture.enroll",
+      "ok": true,
+      "detail": "status=200 {\"success\":true,\"message\":\"?? ghi danh sinh vi?n\",\"data\":[{\"lecture_id\":\"3a89527e-17a5-4dc8-988a-ae638932a0f1\",\"student_id\":\"4732df8e-dc4d-454d-88dd-469408fc3ed"
+    },
+    {
+      "step": "questions.generate",
+      "ok": true,
+      "detail": "status=200 {\"success\":true,\"message\":\"?? sinh v? l?u 3 c?u h?i v?o ng?n h?ng c?u h?i.\",\"data\":{\"questions\":[{\"id\":\"f6bf995d-1f50-45ac-846b-f4720d18a378\",\"lecture_id\":\"3a89527e-17a5-4dc8-988a-ae638932a0f1\",\"content\":\"What type of le"
+    },
+    {
+      "step": "questions.list.teacher",
+      "ok": true,
+      "detail": "status=200 count=3"
+    },
+    {
+      "step": "questions.student.hide_answer",
+      "ok": true,
+      "detail": "status=403 bank_restricted_to_teachers=True hasCorrect=False"
+    },
+    {
+      "step": "quiz.create",
+      "ok": true,
+      "detail": "status=200 id=a921ea89-c4dd-4e2a-9758-56e5b45679cf {\"success\":true,\"message\":\"?? t?o ?? thi th?nh c?ng\",\"data\":{\"id\":\"a921ea89-c4dd-4e2a-9758-56e5b45679cf\",\"lecture_id\":\"3a89527e-17a5-4dc8-988a-ae638932a0f1\",\"title\":\"Pilot Quiz 202"
+    },
+    {
+      "step": "quiz.publish",
+      "ok": true,
+      "detail": "created as published"
+    },
+    {
+      "step": "quiz.start",
+      "ok": true,
+      "detail": "status=200 session=621cb420-07eb-48b7-80ef-6f37332a26ec {\"success\":true,\"message\":\"B?t ??u l?m b?i\",\"data\":{\"session_id\":\"621cb420-07eb-48b7-80ef-6f37332a26ec\",\"quiz\":{\"id\":\"a921ea89-c4dd-4e2a-9758-56e5b45679cf\",\"lecture_id\":\"3a89527e-1"
+    },
+    {
+      "step": "quiz.submit",
+      "ok": true,
+      "detail": "status=200 {\"success\":true,\"message\":\"N?p b?i th?nh c?ng\",\"data\":{\"score\":10.0,\"total_correct\":3,\"graded_answers\":[{\"question_id\":\"f6bf995d-1f50-45ac-846b-f4720d18a378\",\"student_answer\":\"B\",\"is_correct\":true,\"correct_answer\":\"B\",\"e"
+    },
+    {
+      "step": "chat.rag",
+      "ok": true,
+      "detail": "status=400 {\"detail\":\"B?i gi?ng ch?a c? embeddings. Gi?ng vi?n c?n t?o embeddings tr??c.\"}"
+    },
+    {
+      "step": "video.create",
+      "ok": true,
+      "detail": "status=200 {\"success\":true,\"message\":\"Video creation started. This may take several minutes.\",\"data\":{\"job_id\":\"604acbe4-83f6-4160-8802-88b4e4707b78\",\"status\":\"queued\",\"estimated_time\":\"2-5 minutes\"}}"
+    },
+    {
+      "step": "progress.update",
+      "ok": true,
+      "detail": "status=200 {\"success\":true,\"message\":\"?? c?p nh?t ti?n ?? xem\",\"data\":{\"last_position\":12,\"completion_percent\":20.0}}"
+    },
+    {
+      "step": "progress.get",
+      "ok": true,
+      "detail": "status=200 {\"success\":true,\"message\":\"\",\"data\":{\"id\":\"36f8c068-23cc-4570-8a89-46caa1df8783\",\"student_id\":\"4732df8e-dc4d-454d-88dd-469408fc3ed1\",\"lecture_id\":\"3a89527e-17a5"
+    },
+    {
+      "step": "auth.refresh.probe",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "step": "frontend/",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "step": "frontend/login",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "step": "frontend/register",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "step": "frontend/dashboard/progress",
+      "ok": true,
+      "detail": "status=307"
+    }
+  ],
+  "pass": 28,
+  "fail": 0
+}

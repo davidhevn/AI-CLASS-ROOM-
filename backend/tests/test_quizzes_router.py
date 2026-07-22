@@ -20,15 +20,30 @@ class TestCreateQuiz:
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="t-1"))
-        # First call: profile lookup, second call: lecture ownership check
-        mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.side_effect = [
-            MagicMock(data={"id": "t-1", "role": "teacher"}),
-            MagicMock(data={"id": "lec-1", "teacher_id": "t-1"}),
-        ]
-        # Quiz insert
-        mock_sb.table.return_value.insert.return_value.execute.return_value = MagicMock(
-            data=[{"id": "quiz-1", "title": "Quiz 1"}]
-        )
+
+        def table(name):
+            query = MagicMock()
+            if name == "profiles":
+                query.select.return_value.eq.return_value.single.return_value.execute.return_value = (
+                    MagicMock(data={"id": "t-1", "role": "teacher"})
+                )
+            elif name == "lectures":
+                query.select.return_value.eq.return_value.single.return_value.execute.return_value = (
+                    MagicMock(data={"id": "lec-1", "teacher_id": "t-1"})
+                )
+            elif name == "questions":
+                query.select.return_value.eq.return_value.in_.return_value.execute.return_value = (
+                    MagicMock(data=[{"id": "q1"}, {"id": "q2"}])
+                )
+            elif name == "quizzes":
+                query.insert.return_value.execute.return_value = MagicMock(
+                    data=[{"id": "quiz-1", "title": "Quiz 1"}]
+                )
+            elif name == "quiz_questions":
+                query.insert.return_value.execute.return_value = MagicMock(data=[])
+            return query
+
+        mock_sb.table.side_effect = table
 
         response = client.post(
             "/api/quizzes/",
@@ -56,7 +71,7 @@ class TestCreateQuiz:
 
         response = client.post(
             "/api/quizzes/",
-            json={"lecture_id": "lec-1", "title": "Q", "question_ids": []},
+            json={"lecture_id": "lec-1", "title": "Q", "question_ids": ["q1"]},
             headers={"Authorization": "Bearer student-token"},
         )
 
@@ -96,22 +111,40 @@ class TestListQuizzes:
 class TestStartQuiz:
     """Test quiz session start endpoint."""
 
+    @patch(
+        "app.routers.quizzes.require_quiz_access",
+        return_value={
+            "id": "quiz-1",
+            "lecture_id": "lec-1",
+            "title": "Quiz 1",
+            "is_published": True,
+        },
+    )
+    @patch("app.routers.quizzes.get_profile", return_value={"role": "student"})
     @patch("app.routers.quizzes.get_supabase_admin")
-    def test_start_quiz_success(self, mock_get_admin, client):
+    def test_start_quiz_success(
+        self, mock_get_admin, _mock_profile, _mock_access, client
+    ):
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="s-1"))
 
-        # Quiz exists
-        mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
-            data={"id": "quiz-1", "title": "Quiz 1"}
-        )
-        # Session insert
-        mock_sb.table.return_value.insert.return_value.execute.return_value = MagicMock(
-            data=[{"id": "session-1"}]
-        )
-        # RPC fallback
-        mock_sb.rpc.return_value.execute.return_value = MagicMock(data=[])
+        def table(name):
+            query = MagicMock()
+            if name == "quiz_sessions":
+                query.select.return_value.eq.return_value.eq.return_value.eq.return_value.limit.return_value.execute.return_value = MagicMock(
+                    data=[]
+                )
+                query.insert.return_value.execute.return_value = MagicMock(
+                    data=[{"id": "session-1"}]
+                )
+            elif name == "quiz_questions":
+                query.select.return_value.eq.return_value.order.return_value.execute.return_value = (
+                    MagicMock(data=[])
+                )
+            return query
+
+        mock_sb.table.side_effect = table
 
         response = client.post(
             "/api/quizzes/quiz-1/start",
@@ -146,8 +179,12 @@ class TestStartQuiz:
 class TestQuizAnalytics:
     """Test quiz analytics endpoint."""
 
+    @patch(
+        "app.routers.quizzes.require_quiz_access",
+        return_value={"id": "quiz-1", "lecture_id": "lec-1"},
+    )
     @patch("app.routers.quizzes.get_supabase_admin")
-    def test_quiz_analytics_teacher(self, mock_get_admin, client):
+    def test_quiz_analytics_teacher(self, mock_get_admin, _mock_access, client):
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="t-1"))

@@ -54,18 +54,6 @@ export default function TakeQuizPage({ params }: Props) {
     init();
   }, [quizId]);
 
-  useEffect(() => {
-    if (loading || submitting || timeLeft <= 0 || !sessionId) return;
-    const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev <= 1) { clearInterval(timer); handleAutoSubmit(); return 0; }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, submitting, timeLeft, sessionId]);
-
   const performSubmit = useCallback(async () => {
     if (!sessionId || submitting) return;
     setSubmitting(true);
@@ -77,7 +65,6 @@ export default function TakeQuizPage({ params }: Props) {
       if (resp.success) router.push(`/dashboard/lectures/${lectureId}/quizzes/${quizId}/results?session=${sessionId}`);
       else { setError(resp.message); setSubmitting(false); }
     } catch { setError("Lỗi khi nộp bài."); setSubmitting(false); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, submitting, answers, quizId, lectureId, router]);
 
   const handleAutoSubmit = useCallback(() => {
@@ -85,8 +72,22 @@ export default function TakeQuizPage({ params }: Props) {
       alert("Đã hết thời gian! Hệ thống sẽ tự động nộp bài.");
       performSubmit();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answers, sessionId, submitting, performSubmit]);
+  }, [submitting, performSubmit]);
+
+  useEffect(() => {
+    if (loading || submitting || timeLeft <= 0 || !sessionId) return;
+    const timer = setInterval(() => {
+      setTimeLeft((previous) => {
+        if (previous <= 1) {
+          clearInterval(timer);
+          handleAutoSubmit();
+          return 0;
+        }
+        return previous - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [handleAutoSubmit, loading, sessionId, submitting, timeLeft]);
 
   const setAnswer = (qId: string, val: string) => {
     setAnswers(prev => ({ ...prev, [qId]: val }));

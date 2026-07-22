@@ -1,0 +1,16 @@
+{
+  "bloom": {
+    "reviewed_items": 0,
+    "correct_items": 0,
+    "accuracy_percent": null,
+    "target_percent": 85,
+    "achieved": false
+  },
+  "sus": {
+    "valid_responses": 0,
+    "average_score": null,
+    "target_score": 68,
+    "achieved": false
+  },
+  "note": "A missing value is unverified and must not be reported as achieved."
+}

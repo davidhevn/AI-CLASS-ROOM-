@@ -1,13 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
-
-function getUrl(path: string) {
-  const base = API_URL.endsWith("/") ? API_URL.slice(0, -1) : API_URL;
-  return `${base}${path}`;
-}
+import { apiUrl } from "@/lib/api";
 
 async function getToken(): Promise<string> {
   const supabase = await createClient();
@@ -19,7 +13,7 @@ async function getToken(): Promise<string> {
 export async function getOverview() {
   try {
     const token = await getToken();
-    const url = getUrl("/api/analytics/overview");
+    const url = apiUrl("/api/analytics/overview");
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
@@ -43,7 +37,7 @@ export async function getLectureAnalytics(lectureId?: string) {
   try {
     const token = await getToken();
     const params = lectureId ? `?lecture_id=${lectureId}` : "";
-    const url = getUrl(`/api/analytics/lectures${params}`);
+    const url = apiUrl(`/api/analytics/lectures${params}`);
     
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
@@ -67,7 +61,7 @@ export async function getLectureAnalytics(lectureId?: string) {
 export async function getStudentProgress() {
   try {
     const token = await getToken();
-    const url = getUrl("/api/analytics/students");
+    const url = apiUrl("/api/analytics/students");
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
@@ -90,7 +84,7 @@ export async function getStudentProgress() {
 export async function getQuizDetailedAnalytics(quizId: string) {
   try {
     const token = await getToken();
-    const res = await fetch(getUrl(`/api/analytics/quiz/${quizId}/detailed`), {
+    const res = await fetch(apiUrl(`/api/analytics/quiz/${quizId}/detailed`), {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });

@@ -7,6 +7,7 @@ import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.utils.supabase_client import get_supabase_admin
@@ -38,12 +39,44 @@ async def health_check_db():
         }
     except Exception as e:
         logger.error(f"Database health check failed: {e}")
-        return {
-            "status": "unhealthy",
-            "database": "disconnected",
-            "error": str(e),
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-        }
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unhealthy",
+                "database": "disconnected",
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            },
+        )
+
+
+@router.get("/ready")
+async def readiness_check():
+    """Readiness check for traffic routing; verifies configuration and database."""
+    settings = get_settings()
+    missing = [
+        name
+        for name in ("INSFORGE_URL", "INSFORGE_ANON_KEY", "INSFORGE_API_KEY")
+        if not getattr(settings, name)
+    ]
+    if missing:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "missing_configuration": missing},
+        )
+    last_error: Exception | None = None
+    for attempt in range(3):
+        try:
+            supabase = get_supabase_admin()
+            supabase.table("profiles").select("id").limit(1).execute()
+            return {"status": "ready"}
+        except Exception as error:
+            last_error = error
+            logger.warning("Readiness database check attempt %s failed: %s", attempt + 1, error)
+    logger.exception("Readiness database check failed", exc_info=last_error)
+    return JSONResponse(
+        status_code=503,
+        content={"status": "not_ready", "database": "disconnected"},
+    )
 
 
 @router.get("/health/llm")
@@ -53,6 +86,8 @@ async def health_check_llm():
 
     gemini_status = "configured" if settings.GEMINI_API_KEY else "missing"
     groq_status = "configured" if settings.GROQ_API_KEY else "missing"
+    deepseek_status = "configured" if settings.DEEPSEEK_API_KEY else "missing"
+    hf_status = "configured" if settings.HF_API_TOKEN else "missing"
 
     # Test Gemini if configured
     gemini_test = None
@@ -77,12 +112,16 @@ async def health_check_llm():
         except Exception as e:
             groq_test = f"error: {str(e)[:50]}"
 
-    has_llm = bool(settings.GEMINI_API_KEY or settings.GROQ_API_KEY)
+    has_llm = bool(
+        settings.GEMINI_API_KEY or settings.GROQ_API_KEY or settings.DEEPSEEK_API_KEY
+    )
 
     return {
         "status": "healthy" if has_llm else "warning",
         "gemini": gemini_status,
         "groq": groq_status,
+        "deepseek": deepseek_status,
+        "huggingface": hf_status,
         "gemini_test": gemini_test,
         "groq_test": groq_test,
         "at_least_one_llm": has_llm,

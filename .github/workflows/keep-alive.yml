@@ -1,5 +1,5 @@
 # ================================================
-# Keep-Alive: Chống Supabase auto-pause & Render sleep
+# Keep-Alive: Monitor InsForge, Render, and Vercel
 # Render free tier sleep sau 15 phút không dùng
 # → Ping mỗi 10 phút để giữ backend luôn awake
 # ================================================
@@ -20,17 +20,20 @@ jobs:
       - name: Ping Backend (Render)
         run: |
           echo "Pinging Render backend..."
-          curl -sf "${{ secrets.NEXT_PUBLIC_API_URL }}/health" || echo "Backend not ready yet (may be first deploy)"
+          curl --fail --silent --show-error --retry 3 --retry-delay 10 \
+            "${{ secrets.NEXT_PUBLIC_API_URL }}/ready"
 
-      - name: Ping Supabase
+      - name: Ping InsForge
         run: |
-          echo "Pinging Supabase..."
-          curl -sf "${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}/rest/v1/?apikey=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" || echo "Supabase ping failed"
+          echo "Pinging InsForge..."
+          curl --fail --silent --show-error --retry 2 \
+            "${{ secrets.NEXT_PUBLIC_INSFORGE_URL }}/api/auth/public-config"
 
       - name: Ping Frontend (Vercel)
         run: |
           echo "Pinging Vercel frontend..."
-          curl -sf "https://ai-class-room-lac.vercel.app" || echo "Frontend ping failed"
+          curl --fail --silent --show-error --retry 2 \
+            "https://ai-class-room-lac.vercel.app"
 
       - name: Log result
         run: echo "✅ Keep-alive ping completed at $(date)"

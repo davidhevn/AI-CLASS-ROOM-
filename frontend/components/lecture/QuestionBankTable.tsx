@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { apiUrl } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
 
 const BLOOM_COLORS: Record<string, string> = {
@@ -48,8 +49,6 @@ export default function QuestionBankTable({ questions, onDelete, onUpdate }: Pro
   const [savingId, setSavingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
   // Filter
   const filtered = questions.filter((q) => {
     if (filterType && q.type !== filterType) return false;
@@ -84,7 +83,7 @@ export default function QuestionBankTable({ questions, onDelete, onUpdate }: Pro
         return;
       }
 
-      const res = await fetch(`${apiUrl}/api/questions/${q.id}`, {
+      const res = await fetch(apiUrl(`/api/questions/${q.id}`), {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -105,7 +104,7 @@ export default function QuestionBankTable({ questions, onDelete, onUpdate }: Pro
     setDeletingId(id);
     try {
       const token = await getToken();
-      const res = await fetch(`${apiUrl}/api/questions/${id}`, {
+      const res = await fetch(apiUrl(`/api/questions/${id}`), {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });

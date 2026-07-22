@@ -5,7 +5,7 @@
 
 [![Frontend](https://img.shields.io/badge/Frontend-Vercel-000?logo=vercel)](https://vercel.com)
 [![Backend](https://img.shields.io/badge/Backend-Render-46E3B7?logo=render)](https://render.com)
-[![Database](https://img.shields.io/badge/Database-Supabase-3ECF8E?logo=supabase)](https://supabase.com)
+[![Backend Platform](https://img.shields.io/badge/BaaS-InsForge-6D5DFB)](https://insforge.dev)
 [![AI](https://img.shields.io/badge/AI-Gemini_2.0-4285F4?logo=google)](https://ai.google.dev)
 
 ---
@@ -34,8 +34,8 @@ Upload PDF/Word → Extract Text → Generate Questions → Create Quiz → Auto
 | Service | URL |
 |---------|-----|
 | Frontend | https://ai-class-room-lac.vercel.app |
-| Backend API | https://ai-class-room-backend.onrender.com |
-| API Docs | https://ai-class-room-backend.onrender.com/docs |
+| Backend API | Pending production redeploy |
+| InsForge | https://di33vg9f.ap-southeast.insforge.app |
 
 ---
 
@@ -43,10 +43,10 @@ Upload PDF/Word → Extract Text → Generate Questions → Create Quiz → Auto
 
 | Layer | Technology | Hosting |
 |-------|-----------|---------|
-| Frontend | Next.js 14+ (App Router) | Vercel (Free) |
+| Frontend | Next.js 16 (App Router) | Vercel (Free) |
 | Backend | FastAPI (Python 3.12) | Render (Free) |
-| Database | PostgreSQL + pgvector | Supabase (Free) |
-| Auth | Supabase Auth | Supabase (Free) |
+| Database | PostgreSQL + pgvector | InsForge |
+| Auth & Storage | InsForge Auth + private buckets | InsForge |
 | AI/LLM | DeepSeek V4 (Flash/Pro) + Gemini 2.0 Flash + Groq | Google AI + Groq + DeepSeek | Free/Paid |
 | Video | LivePortrait + Edge-TTS | HF Spaces (Free) | $0 |
 | CI/CD | GitHub Actions | GitHub (Free) | $0 |
@@ -63,20 +63,19 @@ AI-CLASS-ROOM/
 │   ├── app/                # App Router pages
 │   ├── components/         # React components
 │   ├── actions/            # Server actions
-│   └── lib/                # Utils & Supabase client
+│   └── lib/                # Utils & InsForge client
 │
 ├── backend/                # FastAPI (Render)
 │   ├── app/
 │   │   ├── routers/        # API endpoints
 │   │   ├── services/       # Business logic
 │   │   ├── models/         # Pydantic schemas
-│   │   └── utils/          # Supabase client, prompts
+│   │   └── utils/          # InsForge REST adapter, prompts
 │   ├── tests/              # Pytest tests
 │   ├── Dockerfile
 │   └── requirements.txt
 │
-├── database/
-│   └── migrations/         # SQL migration files
+├── migrations/             # InsForge-managed SQL migrations
 │
 ├── docs/                   # Documentation
 │   ├── TECHNICAL.md        # Technical architecture
@@ -119,10 +118,12 @@ cp .env.example .env.local
 npm run dev
 ```
 
-### 4) Database
-1. Tạo project miễn phí tại https://supabase.com
-2. SQL Editor → chạy `database/migrations/001_initial_schema.sql`
-3. (Tuỳ chọn) chạy thêm `database/migrations/002_pgvector_rag.sql`
+### 4) InsForge backend
+```bash
+npx @insforge/cli login
+npx @insforge/cli link
+npx @insforge/cli db migrations up --all
+```
 
 ---
 
@@ -131,9 +132,9 @@ npm run dev
 ### Backend (.env)
 | Variable | Description |
 |----------|-------------|
-| `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_ANON_KEY` | Supabase anon/public key |
-| `SUPABASE_SERVICE_KEY` | Supabase service role key |
+| `INSFORGE_URL` | InsForge project URL |
+| `INSFORGE_ANON_KEY` | InsForge user-scoped anon key |
+| `INSFORGE_API_KEY` | InsForge admin key (server-only) |
 | `DEEPSEEK_API_KEY` | DeepSeek Platform API Key (Premium LLM provider) |
 | `GEMINI_API_KEY` | Google AI Studio API key |
 | `GROQ_API_KEY` | Groq Cloud API key |
@@ -141,8 +142,8 @@ npm run dev
 ### Frontend (.env.local)
 | Variable | Description |
 |----------|-------------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon/public key |
+| `NEXT_PUBLIC_INSFORGE_URL` | InsForge project URL |
+| `NEXT_PUBLIC_INSFORGE_ANON_KEY` | InsForge anon key |
 | `NEXT_PUBLIC_API_URL` | Backend API URL |
 
 ---
@@ -153,12 +154,12 @@ npm run dev
 |----------|------|
 | User Manual | docs/USER_MANUAL.md |
 | Technical Docs | docs/TECHNICAL.md |
-| API Reference | https://ai-class-room-backend.onrender.com/docs |
+| API Reference | `http://localhost:8000/docs` until production redeploy |
 | SUS Survey Form | docs/SUS_Survey.md |
 
 ---
 
-## ✅ Current Status (06/2026)
+## Current Status (07/2026)
 
 | Phase | Status |
 |-------|--------|
@@ -169,10 +170,12 @@ npm run dev
 | Phase 8 (Quiz Engine) | ✅ 100% (Tích hợp DeepSeek Pro AI Grading) |
 | Phase 9 (Video Studio) | ✅ 100% |
 | Phase 10 (Integration) | ✅ 100% |
-| Phase 11 (Testing) | ✅ 100% (164+ Unit tests passing, test coverage complete) |
-| Phase 12 (Finalize) | 🔄 In Progress |
+| Phase 11 (Testing) | In progress — unit coverage exists; live E2E/evaluation pending |
+| Phase 12 (Finalize) | In progress — public pilot hardening |
 
-**Overall: ~98% complete**
+**Release status: NO-GO for public pilot.** See `docs/GO_LIVE_REPORT.md` and
+`docs/PILOT_RUNBOOK.md`. Source-code completion percentages are not used as
+release evidence.
 
 ---
 

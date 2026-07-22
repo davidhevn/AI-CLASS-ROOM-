@@ -312,8 +312,8 @@ class TestChatMessage:
         assert msg.message == "Xin chào!"
 
     def test_empty_message(self):
-        msg = ChatMessage(message="")
-        assert msg.message == ""
+        with pytest.raises(ValidationError):
+            ChatMessage(message="")
 
     def test_missing_message_raises(self):
         with pytest.raises(ValidationError):

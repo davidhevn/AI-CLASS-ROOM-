@@ -60,3 +60,25 @@ htmlcov/
 *.tmp
 *.bak
 thuyet_minh.txt
+backups/
+backend/backups/
+frontend/test-results/
+frontend/playwright-report/
+
+# InsForge & AI agent skills
+.insforge
+.agent
+.agents
+.augment
+.claude
+.cline
+.github/copilot*
+.kilocode
+.qoder
+.qwen
+.roo
+.trae
+.windsurf
+
+.vercel
+.env*

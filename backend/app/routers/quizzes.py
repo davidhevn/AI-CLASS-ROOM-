@@ -4,7 +4,7 @@ Quizzes Router - Phase 8: Quiz management and automatic grading.
 
 import logging
 import random
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -19,7 +19,13 @@ from app.models.schemas import (
     QuizSubmission,
 )
 from app.services.grading_service import grade_quiz_submission
-from app.utils.auth_helpers import get_profile, get_token, get_user_from_token
+from app.utils.auth_helpers import (
+    get_profile,
+    get_token,
+    get_user_from_token,
+    require_lecture_access,
+    require_quiz_access,
+)
 from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
@@ -61,6 +67,23 @@ async def create_quiz(
                 status_code=403, detail="Không có quyền tạo đề thi cho bài giảng này"
             )
 
+        question_ids = list(dict.fromkeys(body.question_ids))
+        if not question_ids:
+            raise HTTPException(status_code=400, detail="Đề thi phải có ít nhất một câu hỏi")
+        questions_res = (
+            supabase_admin.table("questions")
+            .select("id")
+            .eq("lecture_id", body.lecture_id)
+            .in_("id", question_ids)
+            .execute()
+        )
+        valid_ids = {question["id"] for question in questions_res.data or []}
+        if valid_ids != set(question_ids):
+            raise HTTPException(
+                status_code=400,
+                detail="Một hoặc nhiều câu hỏi không thuộc bài giảng này",
+            )
+
         # 1. Insert quiz record
         quiz_res = (
             supabase_admin.table("quizzes")
@@ -69,7 +92,7 @@ async def create_quiz(
                     "lecture_id": body.lecture_id,
                     "title": body.title,
                     "time_limit_minutes": body.time_limit_minutes,
-                    "total_questions": len(body.question_ids),
+                    "total_questions": len(question_ids),
                     "is_published": True,
                 }
             )
@@ -83,7 +106,7 @@ async def create_quiz(
 
         # 2. Insert quiz_questions links
         links = []
-        for idx, q_id in enumerate(body.question_ids):
+        for idx, q_id in enumerate(question_ids):
             links.append({"quiz_id": quiz_id, "question_id": q_id, "order_index": idx})
 
         supabase_admin.table("quiz_questions").insert(links).execute()
@@ -118,13 +141,37 @@ async def list_quizzes(
 ):
     """List quizzes, optionally filtered by lecture."""
     supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
 
-    query = supabase_admin.table("quizzes").select("*")
+    query = supabase_admin.table("quizzes").select("*, lectures(teacher_id, is_published)")
     if lecture_id:
         query = query.eq("lecture_id", lecture_id)
 
     result = query.order("created_at", desc=True).execute()
-    return ApiResponse(success=True, data=result.data or [])
+    quizzes = result.data or []
+    if profile.get("role") == "teacher":
+        quizzes = [
+            quiz
+            for quiz in quizzes
+            if (quiz.get("lectures") or {}).get("teacher_id") == user.id
+        ]
+    elif profile.get("role") == "student":
+        enrollments = (
+            supabase_admin.table("lecture_enrollments")
+            .select("lecture_id")
+            .eq("student_id", user.id)
+            .execute()
+        )
+        enrolled_ids = {row["lecture_id"] for row in enrollments.data or []}
+        quizzes = [
+            quiz
+            for quiz in quizzes
+            if quiz.get("lecture_id") in enrolled_ids
+            and quiz.get("is_published")
+            and (quiz.get("lectures") or {}).get("is_published")
+        ]
+    return ApiResponse(success=True, data=quizzes)
 
 
 # ──────────────────────────────────────────
@@ -262,58 +309,65 @@ async def start_quiz(
     """Initialize a quiz session for the student."""
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
 
-    # Check if quiz exists
-    quiz = supabase_admin.table("quizzes").select("*").eq("id", quiz_id).single().execute()
-    if not quiz.data:
-        raise HTTPException(status_code=404, detail="Không tìm thấy đề thi")
+    if profile.get("role") != "student":
+        raise HTTPException(status_code=403, detail="Chỉ sinh viên mới có thể làm bài")
+    quiz = require_quiz_access(quiz_id, user.id, profile, supabase_admin)
 
-    # Create new session
-    session_res = (
+    existing_session = (
         supabase_admin.table("quiz_sessions")
-        .insert(
-            {
-                "student_id": user.id,
-                "quiz_id": quiz_id,
-                "status": "in_progress",
-                "started_at": datetime.now(timezone.utc).isoformat(),
-            }
-        )
+        .select("*")
+        .eq("student_id", user.id)
+        .eq("quiz_id", quiz_id)
+        .eq("status", "in_progress")
+        .limit(1)
         .execute()
     )
-
-    if not session_res.data:
-        raise HTTPException(status_code=500, detail="Không thể bắt đầu phiên làm bài")
-
-    # Fetch questions for the quiz
-    questions_res = supabase_admin.rpc(
-        "get_quiz_questions_details", {"p_quiz_id": quiz_id}
-    ).execute()
-
-    # Fallback if RPC fails: use manual join
-    questions = questions_res.data
-    if not questions:
-        q_ids_res = (
-            supabase_admin.table("quiz_questions")
-            .select("question_id")
-            .eq("quiz_id", quiz_id)
+    if existing_session.data:
+        session_data = existing_session.data[0]
+    else:
+        session_res = (
+            supabase_admin.table("quiz_sessions")
+            .insert(
+                {
+                    "student_id": user.id,
+                    "quiz_id": quiz_id,
+                    "status": "in_progress",
+                    "started_at": datetime.now(timezone.utc).isoformat(),
+                }
+            )
             .execute()
         )
-        q_ids = [item["question_id"] for item in q_ids_res.data]
-        if q_ids:
-            # We hide correct_answer and explanation when sending to student
-            questions = (
-                supabase_admin.table("questions")
-                .select("id, content, type, options, difficulty")
-                .in_("id", q_ids)
-                .execute()
-                .data
-            )
+        if not session_res.data:
+            raise HTTPException(status_code=500, detail="Không thể bắt đầu phiên làm bài")
+        session_data = session_res.data[0]
+
+    links = (
+        supabase_admin.table("quiz_questions")
+        .select("question_id, order_index")
+        .eq("quiz_id", quiz_id)
+        .order("order_index")
+        .execute()
+    )
+    ordered_ids = [item["question_id"] for item in links.data or []]
+    questions = []
+    if ordered_ids:
+        safe_rows = (
+            supabase_admin.table("questions")
+            .select("id, content, type, options, difficulty, bloom_level")
+            .in_("id", ordered_ids)
+            .execute()
+            .data
+            or []
+        )
+        by_id = {row["id"]: row for row in safe_rows}
+        questions = [by_id[qid] for qid in ordered_ids if qid in by_id]
 
     return ApiResponse(
         success=True,
         message="Bắt đầu làm bài",
-        data={"session_id": session_res.data[0]["id"], "quiz": quiz.data, "questions": questions},
+        data={"session_id": session_data["id"], "quiz": quiz, "questions": questions},
     )
 
 
@@ -332,6 +386,10 @@ async def submit_quiz(
     settings = get_settings()
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    if profile.get("role") != "student":
+        raise HTTPException(status_code=403, detail="Chỉ sinh viên mới có thể nộp bài")
+    quiz = require_quiz_access(quiz_id, user.id, profile, supabase_admin)
 
     # 1. Verify session
     session = (
@@ -341,20 +399,54 @@ async def submit_quiz(
         .single()
         .execute()
     )
-    if not session.data or session.data["student_id"] != user.id:
+    if (
+        not session.data
+        or session.data["student_id"] != user.id
+        or session.data.get("quiz_id") != quiz_id
+    ):
         raise HTTPException(status_code=403, detail="Phiên làm bài không hợp lệ")
 
     if session.data["status"] == "completed":
         raise HTTPException(status_code=400, detail="Bài thi này đã được nộp trước đó")
+    if session.data["status"] != "in_progress":
+        raise HTTPException(status_code=409, detail="Phiên làm bài không còn hiệu lực")
 
-    # 2. Get original questions with correct answers
-    q_ids = [a.question_id for a in body.answers]
-    full_questions = supabase_admin.table("questions").select("*").in_("id", q_ids).execute().data
+    started_at = datetime.fromisoformat(str(session.data["started_at"]).replace("Z", "+00:00"))
+    deadline = started_at + timedelta(minutes=int(quiz.get("time_limit_minutes") or 15), seconds=30)
+    if datetime.now(timezone.utc) > deadline:
+        supabase_admin.table("quiz_sessions").update({"status": "abandoned"}).eq(
+            "id", body.session_id
+        ).execute()
+        raise HTTPException(status_code=409, detail="Đã hết thời gian làm bài")
+
+    links = (
+        supabase_admin.table("quiz_questions")
+        .select("question_id")
+        .eq("quiz_id", quiz_id)
+        .execute()
+    )
+    quiz_question_ids = [row["question_id"] for row in links.data or []]
+    submitted = {answer.question_id: answer.student_answer for answer in body.answers}
+    if len(submitted) != len(body.answers) or not set(submitted).issubset(set(quiz_question_ids)):
+        raise HTTPException(status_code=400, detail="Danh sách câu trả lời không hợp lệ")
+
+    full_questions = (
+        supabase_admin.table("questions")
+        .select("*")
+        .in_("id", quiz_question_ids)
+        .execute()
+        .data
+        or []
+    )
+    normalized_answers = [
+        {"question_id": question_id, "student_answer": submitted.get(question_id, "")}
+        for question_id in quiz_question_ids
+    ]
 
     # 3. Grade the submission
     grading_result = grade_quiz_submission(
         quiz_questions=full_questions,
-        student_answers=[a.model_dump() for a in body.answers],
+        student_answers=normalized_answers,
         gemini_key=settings.GEMINI_API_KEY,
         groq_key=settings.GROQ_API_KEY,
         deepseek_key=settings.DEEPSEEK_API_KEY,
@@ -386,7 +478,10 @@ async def submit_quiz(
         )
 
     if answer_records:
-        supabase_admin.table("student_answers").insert(answer_records).execute()
+        supabase_admin.table("student_answers").upsert(
+            answer_records,
+            on_conflict="session_id,question_id",
+        ).execute()
 
         # Invalidate analytics cache when quiz is submitted
         try:
@@ -495,6 +590,13 @@ async def get_quiz_analytics(
         raise HTTPException(status_code=403, detail="Chỉ giảng viên mới có quyền xem analytics")
 
     try:
+        require_quiz_access(
+            quiz_id,
+            user.id,
+            profile,
+            supabase_admin,
+            owner_only=profile.get("role") != "admin",
+        )
         # 1. Get all completed sessions for this quiz
         sessions_res = (
             supabase_admin.table("quiz_sessions")

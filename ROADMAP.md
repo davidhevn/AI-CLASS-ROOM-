@@ -29,7 +29,7 @@ NỘI DUNG 3 (Thuyết minh): T09–T12  →  Phase 10 → 12
 | 9 | Video Lecture Studio (Lip-sync) | T04–08/2026 | ✅ Hoàn thành (100%) |
 | 10 | Tích hợp hệ thống & LMS Demo | T04–09/2026 | ✅ Hoàn thành (100%) |
 | 11 | Testing & Đánh giá thực nghiệm | T04–11/2026 | ✅ Hoàn thành (100%) |
-| 12 | Hoàn thiện & Báo cáo tổng kết | T04–12/2026 | 🔄 Đang hoàn thiện (~98%) |
+| 12 | Hoàn thiện & Báo cáo tổng kết | T04–12/2026 | 🔄 Đang hardening, chưa nghiệm thu |
 
 ---
 
@@ -288,7 +288,7 @@ CREATE INDEX idx_video_jobs_status ON video_jobs(status);
 ```
 ┌─────────────────────────────────────────────────────┐
 │                  VERCEL (Frontend)                    │
-│                  Next.js 14+ SSR                     │
+│                  Next.js 16 SSR                      │
 │   ┌──────────┬──────────┬──────────┬──────────┐     │
 │   │Dashboard │Quiz UI   │Video    │Chat RAG  │     │
 │   │Page      │& Grading │Player   │Interface │     │
@@ -858,12 +858,12 @@ P  = Phase (theo Roadmap chi tiết)
 
 ---
 
-> **⚡ TRẠNG THÁI HOÀN THÀNH (03/05/2026):**  
-> - ✅ Đã hoàn thành Phase 1–12  
-> - ✅ Backend: 183/183 tests passing (0 failures)  
-> - ✅ Frontend: Build successful (Next.js 16.2.3 Turbopack)  
-> - ✅ Deploy: Backend on Render, Frontend on Vercel  
-> - ✅ Dự án sẵn sàng deploy và sử dụng!
+> **TRẠNG THÁI KIỂM CHỨNG (21/07/2026):**
+> - Chưa đạt điều kiện public pilot; quyết định hiện tại là **NO-GO**.
+> - Baseline backend ghi nhận 164 passed, 34 skipped trước đợt hardening; không có bằng chứng 183/183.
+> - Frontend build local thành công; backend Render và OpenAPI đang timeout.
+> - Kết quả Bloom, RAG, video, SUS và uptime trong tài liệu cũ chưa có bộ bằng chứng hợp lệ.
+> - Theo dõi blocker và release gates tại `docs/GO_LIVE_REPORT.md`.
 
 ---
 

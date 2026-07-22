@@ -59,3 +59,81 @@ def require_owner(teacher_id: str, user_id: str):
     """Verify the current user owns the resource."""
     if teacher_id != user_id:
         raise HTTPException(status_code=403, detail="Bạn không có quyền chỉnh sửa nội dung này")
+
+
+def require_lecture_access(
+    lecture_id: str,
+    user_id: str,
+    profile: dict,
+    supabase_admin,
+    *,
+    owner_only: bool = False,
+) -> dict:
+    """Return a lecture after enforcing owner/admin/enrollment access."""
+    result = (
+        supabase_admin.table("lectures")
+        .select(
+            "id, teacher_id, title, is_published, transcript, embedding_status, "
+            "video_url, video_path, document_path"
+        )
+        .eq("id", lecture_id)
+        .single()
+        .execute()
+    )
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
+
+    lecture = result.data
+    role = profile.get("role")
+    if role == "admin":
+        return lecture
+    if lecture.get("teacher_id") == user_id:
+        return lecture
+    if owner_only:
+        raise HTTPException(status_code=403, detail="Bạn không sở hữu bài giảng này")
+    if role != "student" or not lecture.get("is_published"):
+        raise HTTPException(status_code=403, detail="Bạn không có quyền truy cập bài giảng này")
+
+    enrollment = (
+        supabase_admin.table("lecture_enrollments")
+        .select("lecture_id")
+        .eq("lecture_id", lecture_id)
+        .eq("student_id", user_id)
+        .limit(1)
+        .execute()
+    )
+    if not enrollment.data:
+        raise HTTPException(status_code=403, detail="Bạn chưa được ghi danh vào bài giảng này")
+    return lecture
+
+
+def require_quiz_access(
+    quiz_id: str,
+    user_id: str,
+    profile: dict,
+    supabase_admin,
+    *,
+    owner_only: bool = False,
+) -> dict:
+    """Return a quiz after enforcing lecture access and publication state."""
+    result = (
+        supabase_admin.table("quizzes")
+        .select("*")
+        .eq("id", quiz_id)
+        .single()
+        .execute()
+    )
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Không tìm thấy đề thi")
+
+    quiz = result.data
+    require_lecture_access(
+        quiz["lecture_id"],
+        user_id,
+        profile,
+        supabase_admin,
+        owner_only=owner_only,
+    )
+    if profile.get("role") == "student" and not quiz.get("is_published"):
+        raise HTTPException(status_code=403, detail="Đề thi chưa được công bố")
+    return quiz

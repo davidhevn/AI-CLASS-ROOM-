@@ -7,12 +7,10 @@ import { signUp } from "@/app/actions/auth";
 export default function RegisterPage() {
   const [error, setError]     = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [role, setRole]       = useState<"student" | "teacher">("student");
 
   async function handleSubmit(formData: FormData) {
     setLoading(true);
     setError(null);
-    formData.set("role", role);
     const result = await signUp(formData);
     if (result?.error) {
       setError(result.error);
@@ -41,7 +39,7 @@ export default function RegisterPage() {
               <span>và bắt đầu ngay</span>
             </h2>
             <p className="auth-left-desc">
-              Chọn vai trò phù hợp để quản lý lớp học hoặc tham gia học tập thuận tiện hơn.
+              Tạo tài khoản sinh viên để tham gia các lớp học được giảng viên cấp quyền.
             </p>
             <div className="auth-left-stats">
               <div className="auth-stat">
@@ -109,51 +107,15 @@ export default function RegisterPage() {
               <label htmlFor="password" className="form-label">Mật khẩu</label>
               <input
                 id="password" name="password" type="password"
-                placeholder="Tối thiểu 6 ký tự"
-                required minLength={6} autoComplete="new-password"
+                placeholder="Tối thiểu 8 ký tự"
+                required minLength={8} maxLength={128} autoComplete="new-password"
                 className="form-input"
               />
             </div>
 
-            {/* Role selector */}
-            <div className="form-group">
-              <label className="form-label">Vai trò của bạn</label>
-              <div className="role-grid">
-                <button
-                  type="button" id="role-student"
-                  className={`role-btn ${role === "student" ? "selected" : ""}`}
-                  onClick={() => setRole("student")}
-                >
-                  <div className="role-btn-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="role-btn-label">Sinh viên</div>
-                    <div className="role-btn-desc">Học tập, làm bài kiểm tra và xem kết quả</div>
-                  </div>
-                </button>
-
-                <button
-                  type="button" id="role-teacher"
-                  className={`role-btn ${role === "teacher" ? "selected" : ""}`}
-                  onClick={() => setRole("teacher")}
-                >
-                  <div className="role-btn-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-                      <line x1="8" y1="21" x2="16" y2="21"/>
-                      <line x1="12" y1="17" x2="12" y2="21"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="role-btn-label">Giảng viên</div>
-                    <div className="role-btn-desc">Tạo bài giảng và xây dựng ngân hàng câu hỏi</div>
-                  </div>
-                </button>
-              </div>
-            </div>
+            <p className="form-help">
+              Tài khoản giảng viên được quản trị viên xác minh và cấp riêng.
+            </p>
 
             <button
               type="submit" id="register-submit"

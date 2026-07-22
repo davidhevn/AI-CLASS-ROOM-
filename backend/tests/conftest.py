@@ -9,6 +9,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
+os.environ["TESTING"] = "true"
+
 # ─────────────────────────────────────────────
 # Mock Supabase Client Factory
 # ─────────────────────────────────────────────
@@ -29,9 +31,11 @@ def create_mock_supabase():
         table_mock = MagicMock()
         table_mock.select = MagicMock(return_value=table_mock)
         table_mock.insert = MagicMock(return_value=table_mock)
+        table_mock.upsert = MagicMock(return_value=table_mock)
         table_mock.update = MagicMock(return_value=table_mock)
         table_mock.delete = MagicMock(return_value=table_mock)
         table_mock.eq = MagicMock(return_value=table_mock)
+        table_mock.ilike = MagicMock(return_value=table_mock)
         table_mock.in_ = MagicMock(return_value=table_mock)
         table_mock.order = MagicMock(return_value=table_mock)
         table_mock.limit = MagicMock(return_value=table_mock)
@@ -46,6 +50,9 @@ def create_mock_supabase():
         return_value=MagicMock(
             upload=MagicMock(),
             get_public_url=MagicMock(return_value="https://storage.example.com/file.pdf"),
+            create_signed_url=MagicMock(
+                return_value={"signedURL": "https://storage.example.com/signed-file.pdf"}
+            ),
         )
     )
 
@@ -53,6 +60,18 @@ def create_mock_supabase():
     mock.rpc = MagicMock(return_value=MagicMock(data=[]))
 
     return mock
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limiter():
+    """Keep API tests isolated while rate limiting is tested explicitly."""
+    from app.middleware.rate_limit import check_rate_limit
+
+    if hasattr(check_rate_limit, "counters"):
+        check_rate_limit.counters.clear()
+    yield
+    if hasattr(check_rate_limit, "counters"):
+        check_rate_limit.counters.clear()
 
 
 # ─────────────────────────────────────────────

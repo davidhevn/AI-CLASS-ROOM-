@@ -5,8 +5,7 @@ export const runtime = "edge";
 import { useState, useEffect, useCallback } from "react";
 import QuestionBankTable from "@/components/lecture/QuestionBankTable";
 import GenerateQuestionsPanel from "@/components/lecture/GenerateQuestionsPanel";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { apiUrl } from "@/lib/api";
 
 interface Lecture {
   id: string;
@@ -48,7 +47,7 @@ export default function QuestionsBankPage() {
       const params = new URLSearchParams();
       if (selectedLectureId) params.set("lecture_id", selectedLectureId);
 
-      const res = await fetch(`${API_URL}/api/questions/?${params}`, {
+      const res = await fetch(apiUrl(`/api/questions/?${params}`), {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -65,7 +64,7 @@ export default function QuestionsBankPage() {
   const loadLectures = useCallback(async () => {
     try {
       const token = await getToken();
-      const res = await fetch(`${API_URL}/api/lectures/`, {
+      const res = await fetch(apiUrl("/api/lectures/"), {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -90,7 +89,7 @@ export default function QuestionsBankPage() {
     if (!confirm("Bạn có chắc muốn xóa câu hỏi này?")) return;
     try {
       const token = await getToken();
-      const res = await fetch(`${API_URL}/api/questions/${id}`, {
+      const res = await fetch(apiUrl(`/api/questions/${id}`), {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -111,7 +110,7 @@ export default function QuestionsBankPage() {
   const handleUpdate = async (id: string, data: Partial<Question>) => {
     try {
       const token = await getToken();
-      const res = await fetch(`${API_URL}/api/questions/${id}`, {
+      const res = await fetch(apiUrl(`/api/questions/${id}`), {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,

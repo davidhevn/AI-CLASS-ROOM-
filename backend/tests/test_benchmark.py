@@ -28,28 +28,27 @@ class TestQuestionGenerationAccuracy:
     @pytest.mark.asyncio
     async def test_bloom_accuracy_remember(self):
         """Test question generation for Remember level"""
-        # In production, would call actual LLM
-        pass
+        pytest.skip("Requires reviewed live-evaluation dataset")
 
     @pytest.mark.asyncio
     async def test_bloom_accuracy_understand(self):
         """Test question generation for Understand level"""
-        pass
+        pytest.skip("Requires reviewed live-evaluation dataset")
 
     @pytest.mark.asyncio
     async def test_bloom_mixed_levels(self):
         """Test mixed Bloom levels"""
-        pass
+        pytest.skip("Requires reviewed live-evaluation dataset")
 
     @pytest.mark.asyncio
     async def test_vietnamese_questions(self):
         """Test Vietnamese question generation"""
-        pass
+        pytest.skip("Requires live LLM evaluation")
 
     @pytest.mark.asyncio
     async def test_english_questions(self):
         """Test English question generation"""
-        pass
+        pytest.skip("Requires live LLM evaluation")
 
 
 class TestRAGAccuracy:
@@ -58,17 +57,17 @@ class TestRAGAccuracy:
     @pytest.mark.asyncio
     async def test_rag_answer_accuracy(self):
         """Test if RAG answers contain expected keywords"""
-        pass
+        pytest.skip("Requires seeded pgvector evaluation corpus")
 
     @pytest.mark.asyncio
     async def test_rag_source_citation(self):
         """Test if RAG provides source citations"""
-        pass
+        pytest.skip("Requires seeded pgvector evaluation corpus")
 
     @pytest.mark.asyncio
     async def test_rag_context_understanding(self):
         """Test RAG understanding of multi-turn context"""
-        pass
+        pytest.skip("Requires seeded pgvector evaluation corpus")
 
 
 class TestVideoGeneration:
@@ -78,20 +77,14 @@ class TestVideoGeneration:
     @pytest.mark.slow
     async def test_video_generation_time(self):
         """Test video generation completes within time limit"""
-        target_time = 5 * 60  # 5 minutes
-        start_time = time.time()
-
-        # Would create actual video
-        elapsed = time.time() - start_time
-
-        assert elapsed < target_time, f"Video took {elapsed}s, expected <{target_time}s"
+        pytest.skip("Requires live HF video worker and reviewed sample")
 
     @pytest.mark.asyncio
     @pytest.mark.slow
     async def test_video_quality(self):
         """Test video lip-sync quality"""
         # Would check output video
-        pass
+        pytest.skip("Requires human MOS/lip-sync review")
 
 
 class TestSystemPerformance:
@@ -100,26 +93,21 @@ class TestSystemPerformance:
     @pytest.mark.asyncio
     async def test_api_response_time(self):
         """Test API response time"""
-        max_time = 2.0  # seconds
-
-        # Would test actual API
-        elapsed = 0.1  # placeholder
-
-        assert elapsed < max_time, f"API took {elapsed}s"
+        pytest.skip("Requires production-candidate URL")
 
     @pytest.mark.asyncio
     async def test_concurrent_requests(self):
         """Test system handles concurrent requests"""
 
         # Would test with actual concurrent requests
-        pass
+        pytest.skip("Requires production-candidate load environment")
 
     @pytest.mark.asyncio
     async def test_document_upload(self):
         """Test document upload performance"""
 
         # Would test actual upload
-        pass
+        pytest.skip("Requires live storage integration")
 
 
 class TestQuizGrading:
@@ -129,12 +117,12 @@ class TestQuizGrading:
     async def test_mcq_grading_accuracy(self):
         """Test MCQ grading is 100% accurate"""
         # MCQ should always be exact match
-        pass
+        pytest.skip("Covered by grading unit and API integration suites")
 
     @pytest.mark.asyncio
     async def test_short_answer_grading(self):
         """Test short answer AI grading"""
-        pass
+        pytest.skip("Requires reviewed live LLM grading dataset")
 
 
 class TestUserExperience:
@@ -143,12 +131,12 @@ class TestUserExperience:
     @pytest.mark.asyncio
     async def test_page_load_time(self):
         """Test page load time"""
-        pass
+        pytest.skip("Covered by Playwright production-candidate run")
 
     @pytest.mark.asyncio
     async def test_mobile_responsive(self):
         """Test responsive design works"""
-        pass
+        pytest.skip("Covered by Playwright mobile project")
 
 
 # Benchmark results collector

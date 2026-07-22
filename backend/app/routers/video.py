@@ -3,23 +3,33 @@ Video Router - Lip-sync video creation and management.
 Phase 9: Full pipeline with TTS, LivePortrait, post-processing.
 """
 
+import asyncio
+import ipaddress
 import logging
 import os
+import socket
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Query
 
 from app.models.schemas import ApiResponse
-from app.services.tts_service import generate_speech_simple, get_available_voices
+from app.services.tts_service import generate_speech, get_available_voices
 from app.services.video_postprocess import (
     add_watermark,
+    burn_subtitles,
     check_ffmpeg,
     reencode_video,
 )
 from app.services.video_service import check_space_status, cleanup_temp_files, create_lipsync_video
-from app.utils.auth_helpers import get_profile, get_token, get_user_from_token
+from app.utils.auth_helpers import (
+    get_profile,
+    get_token,
+    get_user_from_token,
+    require_lecture_access,
+)
 from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
@@ -27,6 +37,41 @@ router = APIRouter()
 
 # Temp directory
 TEMP_DIR = "temp"
+
+
+def validate_public_image_url(image_url: str) -> str:
+    """Reject local/private targets before sending an image URL to an external worker."""
+    parsed = urlparse(image_url)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise HTTPException(status_code=400, detail="Image URL must be a public HTTPS URL")
+
+    try:
+        addresses = {
+            info[4][0]
+            for info in socket.getaddrinfo(parsed.hostname, parsed.port or 443, type=socket.SOCK_STREAM)
+        }
+    except socket.gaierror:
+        raise HTTPException(status_code=400, detail="Image host could not be resolved")
+
+    for address in addresses:
+        ip = ipaddress.ip_address(address)
+        if not ip.is_global:
+            raise HTTPException(status_code=400, detail="Private or local image hosts are blocked")
+
+    extension = os.path.splitext(parsed.path.lower())[1]
+    if extension not in {".jpg", ".jpeg", ".png", ".webp"}:
+        raise HTTPException(status_code=400, detail="Image must be JPG, PNG, or WebP")
+    return image_url
+
+
+def attach_signed_video_url(job: dict, supabase) -> dict:
+    """Replace a stored private path with a short-lived URL for an authorized caller."""
+    item = dict(job)
+    stored = item.get("output_video_url")
+    if stored and not str(stored).startswith(("http://", "https://")):
+        signed = supabase.storage.from_("videos").create_signed_url(stored, 3600)
+        item["output_video_url"] = signed.get("signedURL") or signed.get("signed_url")
+    return item
 
 
 async def run_video_pipeline(
@@ -60,21 +105,35 @@ async def run_video_pipeline(
         logger.info(f"VIDEO: Starting pipeline for job {job_id}")
 
         # Update job status
+        current_job = (
+            supabase.table("video_jobs")
+            .select("attempt_count")
+            .eq("id", job_id)
+            .single()
+            .execute()
+        )
+        attempt_count = int((current_job.data or {}).get("attempt_count") or 0) + 1
         supabase.table("video_jobs").update(
             {
                 "status": "processing",
                 "started_at": datetime.now(timezone.utc).isoformat(),
+                "attempt_count": attempt_count,
+                "error_message": None,
             }
         ).eq("id", job_id).execute()
 
         # Step 1: TTS
         logger.info("VIDEO: Step 1 - Generating speech...")
-        await generate_speech_simple(
+        tts_result = await generate_speech(
             script_text,
             audio_path,
             language=language,
             voice=voice_overide,
+            generate_subtitles=add_subtitles,
         )
+        generated_subtitle_path = tts_result.get("subtitle_path")
+        if generated_subtitle_path:
+            files_to_cleanup.append(generated_subtitle_path)
 
         # Step 2: Lip-sync with LivePortrait
         logger.info("VIDEO: Step 2 - Lip-sync...")
@@ -87,30 +146,33 @@ async def run_video_pipeline(
         # Step 3: Post-processing (if FFmpeg available)
         if check_ffmpeg():
             logger.info("VIDEO: Step 3 - Post-processing...")
+            postprocess_source = raw_video_path
+            if add_subtitles and generated_subtitle_path:
+                subtitled_path = os.path.join(temp_dir, f"{job_id}_subtitled.mp4")
+                burn_subtitles(raw_video_path, generated_subtitle_path, subtitled_path)
+                files_to_cleanup.append(subtitled_path)
+                postprocess_source = subtitled_path
 
-            # Add watermark
-            if add_watermark_text:
-                watermark_path = os.path.join(temp_dir, f"{job_id}_watermark.mp4")
-                add_watermark(
-                    raw_video_path,
-                    watermark_path,
-                    watermark_text=add_watermark_text,
-                )
-                files_to_cleanup.append(watermark_path)
+            watermark_path = os.path.join(temp_dir, f"{job_id}_watermark.mp4")
+            add_watermark(
+                postprocess_source,
+                watermark_path,
+                watermark_text=add_watermark_text or "AI Class Room",
+            )
+            files_to_cleanup.append(watermark_path)
 
             # Re-encode
             reencode_video(
-                raw_video_path if not add_watermark_text else watermark_path,
+                watermark_path,
                 final_video_path,
                 resolution=(1280, 720),
             )
         else:
-            # Just rename if no FFmpeg
-            os.rename(raw_video_path, final_video_path)
+            raise RuntimeError("FFmpeg is required to apply the mandatory watermark")
 
         # Step 4: Upload to Supabase Storage
         logger.info("VIDEO: Step 4 - Uploading to storage...")
-        storage_path = f"videos/{lecture_id}/{job_id}.mp4"
+        storage_path = f"{lecture_id}/{job_id}.mp4"
 
         with open(final_video_path, "rb") as f:
             supabase.storage.from_("videos").upload(
@@ -119,18 +181,18 @@ async def run_video_pipeline(
                 file_options={"content-type": "video/mp4"},
             )
 
-        video_url = supabase.storage.from_("videos").get_public_url(storage_path)
-
         # Step 5: Update DB
         supabase.table("video_jobs").update(
             {
                 "status": "completed",
-                "output_video_url": video_url,
+                "output_video_url": storage_path,
                 "completed_at": datetime.now(timezone.utc).isoformat(),
             }
         ).eq("id", job_id).execute()
 
-        supabase.table("lectures").update({"video_url": video_url}).eq("id", lecture_id).execute()
+        supabase.table("lectures").update(
+            {"video_path": storage_path, "video_url": None}
+        ).eq("id", lecture_id).execute()
 
         logger.info(f"VIDEO: Pipeline completed for {job_id}")
 
@@ -146,6 +208,40 @@ async def run_video_pipeline(
     finally:
         # Cleanup
         cleanup_temp_files(files_to_cleanup)
+
+
+async def recover_incomplete_video_jobs():
+    """Resume durable queued/processing jobs after a web process restart."""
+    supabase = get_supabase_admin()
+    try:
+        result = (
+            supabase.table("video_jobs")
+            .select("*")
+            .in_("status", ["queued", "processing"])
+            .order("created_at")
+            .limit(5)
+            .execute()
+        )
+        for job in result.data or []:
+            if int(job.get("attempt_count") or 0) >= 3:
+                supabase.table("video_jobs").update(
+                    {"status": "failed", "error_message": "Maximum retry count reached"}
+                ).eq("id", job["id"]).execute()
+                continue
+            asyncio.create_task(
+                run_video_pipeline(
+                    job["lecture_id"],
+                    job["script_text"],
+                    job["teacher_image_url"],
+                    job["id"],
+                    job.get("language") or "vi",
+                    job.get("voice"),
+                    bool(job.get("add_subtitles", True)),
+                    job.get("watermark_text") or "AI Class Room",
+                )
+            )
+    except Exception:
+        logger.exception("Could not recover incomplete video jobs")
 
 
 @router.get("/check", response_model=ApiResponse)
@@ -235,19 +331,7 @@ async def create_video(
     if not teacher_image_url.strip():
         raise HTTPException(status_code=400, detail="Teacher image is required")
 
-    # Validate image URL format
-    image_url = teacher_image_url.strip()
-    if not (image_url.startswith("http://") or image_url.startswith("https://")):
-        raise HTTPException(status_code=400, detail="Image URL must start with http:// or https://")
-
-    # Check for valid image extensions
-    image_extensions = {".jpg", ".jpeg", ".png", ".webp"}
-    url_lower = image_url.lower()
-    has_valid_ext = any(url_lower.endswith(ext) for ext in image_extensions)
-    if not has_valid_ext:
-        raise HTTPException(
-            status_code=400, detail=f"Image must be one of: {', '.join(image_extensions)}"
-        )
+    image_url = validate_public_image_url(teacher_image_url.strip())
 
     if len(script_text) > 10000:
         raise HTTPException(status_code=400, detail="Script too long (max 10000 chars)")
@@ -258,9 +342,14 @@ async def create_video(
         "id": job_id,
         "lecture_id": lecture_id,
         "teacher_id": user.id,
-        "script_text": script_text[:500] + "..." if len(script_text) > 500 else script_text,
-        "teacher_image_url": teacher_image_url,
+        "script_text": script_text,
+        "teacher_image_url": image_url,
         "status": "queued",
+        "language": language,
+        "voice": voice,
+        "add_subtitles": add_subtitles,
+        "watermark_text": watermark_text or "AI Class Room",
+        "attempt_count": 0,
     }
 
     try:
@@ -271,7 +360,7 @@ async def create_video(
             run_video_pipeline,
             lecture_id,
             script_text,
-            teacher_image_url,
+            image_url,
             job_id,
             language,
             voice,
@@ -294,6 +383,44 @@ async def create_video(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/jobs/{job_id}/retry", response_model=ApiResponse)
+async def retry_video_job(
+    job_id: str,
+    background_tasks: BackgroundTasks,
+    token: str = Depends(get_token),
+):
+    """Retry a failed video job, up to three total attempts."""
+    supabase = get_supabase_admin()
+    user = get_user_from_token(token, supabase)
+    profile = get_profile(user.id, supabase)
+    result = supabase.table("video_jobs").select("*").eq("id", job_id).single().execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Job not found")
+    job = result.data
+    if job.get("teacher_id") != user.id and profile.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    if job.get("status") != "failed":
+        raise HTTPException(status_code=409, detail="Only failed jobs can be retried")
+    if int(job.get("attempt_count") or 0) >= 3:
+        raise HTTPException(status_code=409, detail="Maximum retry count reached")
+
+    supabase.table("video_jobs").update({"status": "queued", "error_message": None}).eq(
+        "id", job_id
+    ).execute()
+    background_tasks.add_task(
+        run_video_pipeline,
+        job["lecture_id"],
+        job["script_text"],
+        job["teacher_image_url"],
+        job_id,
+        job.get("language") or "vi",
+        job.get("voice"),
+        bool(job.get("add_subtitles", True)),
+        job.get("watermark_text") or "AI Class Room",
+    )
+    return ApiResponse(success=True, message="Video job queued for retry", data={"job_id": job_id})
+
+
 @router.get("/jobs/{job_id}/status", response_model=ApiResponse)
 async def get_job_status(
     job_id: str,
@@ -305,6 +432,8 @@ async def get_job_status(
     # Verify user
     user = get_user_from_token(token, supabase)
     profile = get_profile(user.id, supabase)
+    if profile.get("role") not in ["teacher", "admin"]:
+        raise HTTPException(status_code=403, detail="Chỉ giảng viên mới xem được video jobs")
 
     result = supabase.table("video_jobs").select("*").eq("id", job_id).single().execute()
 
@@ -318,7 +447,7 @@ async def get_job_status(
         # Students = check if they have a session for this lecture
         raise HTTPException(status_code=403, detail="Not authorized")
 
-    return ApiResponse(success=True, data=job)
+    return ApiResponse(success=True, data=attach_signed_video_url(job, supabase))
 
 
 @router.get("/jobs", response_model=ApiResponse)
@@ -346,7 +475,10 @@ async def list_jobs(
 
     result = query.order("created_at", desc=True).limit(20).execute()
 
-    return ApiResponse(success=True, data=result.data or [])
+    return ApiResponse(
+        success=True,
+        data=[attach_signed_video_url(job, supabase) for job in result.data or []],
+    )
 
 
 # ============================
@@ -372,29 +504,54 @@ async def update_watch_progress(
     """
     supabase = get_supabase_admin()
     user = get_user_from_token(token, supabase)
+    profile = get_profile(user.id, supabase)
+    if profile.get("role") != "student":
+        raise HTTPException(status_code=403, detail="Chỉ sinh viên mới cập nhật tiến độ")
+    lecture = require_lecture_access(lecture_id, user.id, profile, supabase)
 
-    # Verify lecture exists
-    lecture = (
-        supabase.table("lectures").select("id, video_url").eq("id", lecture_id).single().execute()
-    )
-
-    if not lecture.data:
-        raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
-
-    if not lecture.data.get("video_url"):
+    if not lecture.get("video_url") and not lecture.get("video_path"):
         raise HTTPException(status_code=400, detail="Bài giảng chưa có video")
+    if total_duration_seconds <= 0:
+        raise HTTPException(status_code=400, detail="Thời lượng video không hợp lệ")
+    if last_position_seconds > total_duration_seconds:
+        raise HTTPException(status_code=400, detail="Vị trí xem vượt quá thời lượng video")
 
-    # Calculate completion percentage
-    completion_percent = 0.0
-    if total_duration_seconds > 0:
-        completion_percent = round((last_position_seconds / total_duration_seconds) * 100, 2)
-        completion_percent = min(100.0, completion_percent)
+    previous = (
+        supabase.table("video_progress")
+        .select("*")
+        .eq("student_id", user.id)
+        .eq("lecture_id", lecture_id)
+        .limit(1)
+        .execute()
+    )
+    previous_row = previous.data[0] if previous.data else {}
+    previous_watch = int(previous_row.get("watch_time_seconds") or 0)
+    elapsed_allowance = 15
+    if previous_row.get("updated_at"):
+        try:
+            previous_update = datetime.fromisoformat(
+                str(previous_row["updated_at"]).replace("Z", "+00:00")
+            )
+            elapsed_allowance = max(
+                15,
+                int((datetime.now(timezone.utc) - previous_update).total_seconds() * 1.5),
+            )
+        except ValueError:
+            pass
+    verified_watch_time = min(
+        total_duration_seconds,
+        max(previous_watch, min(watch_time_seconds, previous_watch + elapsed_allowance)),
+    )
+    completion_percent = round(
+        min(last_position_seconds, verified_watch_time) / total_duration_seconds * 100,
+        2,
+    )
 
     # Upsert progress
     progress_data = {
         "student_id": user.id,
         "lecture_id": lecture_id,
-        "watch_time_seconds": watch_time_seconds,
+        "watch_time_seconds": verified_watch_time,
         "last_position_seconds": last_position_seconds,
         "total_duration_seconds": total_duration_seconds,
         "completion_percent": completion_percent,
@@ -436,6 +593,8 @@ async def get_watch_progress(
     """Get video watch progress for current user."""
     supabase = get_supabase_admin()
     user = get_user_from_token(token, supabase)
+    profile = get_profile(user.id, supabase)
+    require_lecture_access(lecture_id, user.id, profile, supabase)
 
     result = (
         supabase.table("video_progress")

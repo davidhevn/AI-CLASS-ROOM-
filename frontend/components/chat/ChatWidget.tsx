@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { apiUrl } from "@/lib/api";
 import ReactMarkdown from "react-markdown";
 
 interface ChatMsg {
@@ -33,7 +34,6 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
   const messagesEndRef            = useRef<HTMLDivElement>(null);
   const inputRef                  = useRef<HTMLTextAreaElement>(null);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
   const isReady = embeddingStatus === "done";
 
   const getToken = useCallback(async () => {
@@ -45,7 +45,7 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
   const loadHistory = useCallback(async () => {
     try {
       const token = await getToken();
-      const res = await fetch(`${apiUrl}/api/chat/${lectureId}/history?limit=50`, {
+      const res = await fetch(apiUrl(`/api/chat/${lectureId}/history?limit=50`), {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -57,7 +57,7 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
     } finally {
       setHistoryLoaded(true);
     }
-  }, [apiUrl, getToken, lectureId]);
+  }, [getToken, lectureId]);
 
   // Load history when widget opens for first time
   useEffect(() => {
@@ -97,7 +97,7 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
 
     try {
       const token = await getToken();
-      const res = await fetch(`${apiUrl}/api/chat/${lectureId}`, {
+      const res = await fetch(apiUrl(`/api/chat/${lectureId}`), {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -129,12 +129,12 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
     } finally {
       setSending(false);
     }
-  }, [input, sending, apiUrl, getToken, lectureId]);
+  }, [input, sending, getToken, lectureId]);
 
   const clearHistory = useCallback(async () => {
     try {
       const token = await getToken();
-      await fetch(`${apiUrl}/api/chat/${lectureId}/history`, {
+      await fetch(apiUrl(`/api/chat/${lectureId}/history`), {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -142,7 +142,7 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
     } catch {
       /* silent */
     }
-  }, [apiUrl, getToken, lectureId]);
+  }, [getToken, lectureId]);
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey) {

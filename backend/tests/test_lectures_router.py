@@ -109,8 +109,15 @@ class TestListLectures:
 class TestGetLecture:
     """Test get lecture detail endpoint."""
 
+    @patch(
+        "app.routers.lectures.require_lecture_access",
+        return_value={"id": "lec-1", "teacher_id": "u-1"},
+    )
+    @patch("app.routers.lectures.get_profile", return_value={"role": "teacher"})
     @patch("app.routers.lectures.get_supabase_admin")
-    def test_get_lecture_success(self, mock_get_admin, client):
+    def test_get_lecture_success(
+        self, mock_get_admin, _mock_profile, _mock_access, client
+    ):
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="u-1"))

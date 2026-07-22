@@ -14,9 +14,16 @@ import pytest
 class TestSendMessage:
     """Test chat message endpoint."""
 
+    @patch(
+        "app.routers.chat.require_lecture_access",
+        return_value={"id": "lec-1", "embedding_status": "done"},
+    )
+    @patch("app.routers.chat.get_profile", return_value={"role": "student"})
     @patch("app.routers.chat.get_supabase_admin")
     @patch("app.routers.chat.rag_answer")
-    def test_send_message_success(self, mock_rag, mock_get_admin, client):
+    def test_send_message_success(
+        self, mock_rag, mock_get_admin, _mock_profile, _mock_access, client
+    ):
         """Successful chat returns AI reply."""
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
@@ -60,8 +67,15 @@ class TestSendMessage:
 
         assert response.status_code == 400
 
+    @patch(
+        "app.routers.chat.require_lecture_access",
+        return_value={"id": "lec-1", "embedding_status": "pending"},
+    )
+    @patch("app.routers.chat.get_profile", return_value={"role": "student"})
     @patch("app.routers.chat.get_supabase_admin")
-    def test_send_message_no_embeddings(self, mock_get_admin, client):
+    def test_send_message_no_embeddings(
+        self, mock_get_admin, _mock_profile, _mock_access, client
+    ):
         """Chat without embeddings returns 400."""
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
@@ -114,8 +128,12 @@ class TestSendMessage:
 class TestGetChatHistory:
     """Test chat history endpoint."""
 
+    @patch("app.routers.chat.require_lecture_access", return_value={"id": "lec-1"})
+    @patch("app.routers.chat.get_profile", return_value={"role": "student"})
     @patch("app.routers.chat.get_supabase_admin")
-    def test_get_history_success(self, mock_get_admin, client):
+    def test_get_history_success(
+        self, mock_get_admin, _mock_profile, _mock_access, client
+    ):
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="s-1"))
@@ -150,8 +168,12 @@ class TestGetChatHistory:
 class TestClearChatHistory:
     """Test clear chat history endpoint."""
 
+    @patch("app.routers.chat.require_lecture_access", return_value={"id": "lec-1"})
+    @patch("app.routers.chat.get_profile", return_value={"role": "student"})
     @patch("app.routers.chat.get_supabase_admin")
-    def test_clear_history_success(self, mock_get_admin, client):
+    def test_clear_history_success(
+        self, mock_get_admin, _mock_profile, _mock_access, client
+    ):
         mock_sb = MagicMock()
         mock_get_admin.return_value = mock_sb
         mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="s-1"))

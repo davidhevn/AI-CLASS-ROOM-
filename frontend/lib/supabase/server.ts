@@ -1,33 +1,28 @@
-/**
- * Supabase Server Client
- * Used in Server Components, Server Actions, and Route Handlers.
- */
+/** InsForge server client for Server Components, actions, and route handlers. */
 
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient } from "@insforge/sdk/ssr";
 import { cookies } from "next/headers";
 
 export async function createClient() {
   const cookieStore = await cookies();
+  const client = createServerClient({ cookies: cookieStore });
 
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            );
-          } catch {
-            // The `setAll` method was called from a Server Component.
-            // This can be ignored if you have middleware refreshing sessions.
-          }
-        },
+  return {
+    auth: {
+      async getUser() {
+        const { data, error } = await client.auth.getCurrentUser();
+        return { data: { user: data?.user ?? null }, error };
       },
-    }
-  );
+      async getSession() {
+        const accessToken = cookieStore.get("insforge_access_token")?.value;
+        return {
+          data: {
+            session: accessToken ? { access_token: accessToken } : null,
+          },
+          error: null,
+        };
+      },
+    },
+    from: client.database.from.bind(client.database),
+  };
 }

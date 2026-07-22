@@ -8,9 +8,15 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.config import get_settings
+from app.middleware.sanitization import InputSanitizer
 from app.models.schemas import ApiResponse, ChatMessage
 from app.services.rag_service import rag_answer
-from app.utils.auth_helpers import get_token, get_user_from_token
+from app.utils.auth_helpers import (
+    get_profile,
+    get_token,
+    get_user_from_token,
+    require_lecture_access,
+)
 from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
@@ -36,25 +42,15 @@ async def send_message(
     settings = get_settings()
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
 
-    question = body.message.strip()
+    question = InputSanitizer.sanitize_chat_message(body.message)
     if not question:
         raise HTTPException(status_code=400, detail="Câu hỏi không được trống")
-    if len(question) > 2000:
-        raise HTTPException(status_code=400, detail="Câu hỏi quá dài (tối đa 2000 ký tự)")
 
-    # 1. Verify lecture exists
-    lec = (
-        supabase_admin.table("lectures")
-        .select("id, embedding_status")
-        .eq("id", lecture_id)
-        .single()
-        .execute()
-    )
-    if not lec.data:
-        raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
+    lecture = require_lecture_access(lecture_id, user.id, profile, supabase_admin)
 
-    if lec.data.get("embedding_status") != "done":
+    if lecture.get("embedding_status") != "done":
         raise HTTPException(
             status_code=400,
             detail="Bài giảng chưa có embeddings. Giảng viên cần tạo embeddings trước.",
@@ -139,6 +135,8 @@ async def get_chat_history(
     """Get chat history for the current user + lecture pair."""
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_lecture_access(lecture_id, user.id, profile, supabase_admin)
 
     result = (
         supabase_admin.table("chat_messages")
@@ -170,6 +168,8 @@ async def clear_chat_history(
     """Clear the current user's chat history for a lecture."""
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_lecture_access(lecture_id, user.id, profile, supabase_admin)
 
     supabase_admin.table("chat_messages").delete().eq("student_id", user.id).eq(
         "lecture_id", lecture_id

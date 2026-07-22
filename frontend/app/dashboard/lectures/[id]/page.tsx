@@ -8,6 +8,7 @@ import GenerateQuestionsPanel from "@/components/lecture/GenerateQuestionsPanel"
 import QuestionBankTable from "@/components/lecture/QuestionBankTable";
 import ChatWidget from "@/components/chat/ChatWidget";
 import VideoStudio from "@/components/lecture/VideoStudio";
+import { apiUrl } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
 
 export const runtime = "edge";
@@ -19,6 +20,7 @@ interface Lecture {
   transcript?: string;
   pdf_url?: string;
   video_url?: string;
+  is_published: boolean;
   embedding_status: string;
   created_at: string;
   teacher_id: string;
@@ -63,13 +65,15 @@ export default function LectureDetailPage() {
 
   const [lecture, setLecture]     = useState<Lecture | null>(null);
   const [loading, setLoading]     = useState(true);
-  const [isTeacher, setIsTeacher] = useState(false);
   const [isOwner, setIsOwner]     = useState(false);
   const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
   const [uploadError, setUploadError]   = useState<string | null>(null);
   const [embedding, setEmbedding] = useState(false);
   const [embedMsg, setEmbedMsg]   = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [studentEmail, setStudentEmail] = useState("");
+  const [accessMessage, setAccessMessage] = useState<string | null>(null);
+  const [accessSaving, setAccessSaving] = useState(false);
 
   // Phase 6 state
   const [activeTab, setActiveTab] = useState<Tab>("overview");
@@ -92,8 +96,6 @@ export default function LectureDetailPage() {
   } | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
   const getToken = useCallback(async () => {
     const supabase = createClient();
     const { data: { session } } = await supabase.auth.getSession();
@@ -107,12 +109,8 @@ export default function LectureDetailPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.push("/login"); return; }
 
-      const { data: profile } = await supabase
-        .from("profiles").select("role").eq("id", user.id).single();
-      setIsTeacher(profile?.role === "teacher");
-
       const token = await getToken();
-      const res = await fetch(`${apiUrl}/api/lectures/${id}`, {
+      const res = await fetch(apiUrl(`/api/lectures/${id}`), {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -123,20 +121,22 @@ export default function LectureDetailPage() {
       setLoading(false);
     }
     load();
-  }, [id, apiUrl, getToken, router]);
+  }, [id, getToken, router]);
 
   // Load questions when tab activates
   useEffect(() => {
     if (activeTab !== "questions" && activeTab !== "quiz") return;
     loadQuestions();
     if (activeTab === "quiz") loadQuizzes();
+    // The loaders depend on the current tab transition and fetch fresh tokens internally.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
   async function loadQuizzes() {
     setQuizzesLoading(true);
     try {
       const token = await getToken();
-      const res = await fetch(`${apiUrl}/api/quizzes?lecture_id=${id}`, {
+      const res = await fetch(apiUrl(`/api/quizzes?lecture_id=${id}`), {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -151,7 +151,7 @@ export default function LectureDetailPage() {
     setQuestionsLoading(true);
     try {
       const token = await getToken();
-      const res = await fetch(`${apiUrl}/api/questions/?lecture_id=${id}`, {
+      const res = await fetch(apiUrl(`/api/questions/?lecture_id=${id}`), {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -167,7 +167,7 @@ export default function LectureDetailPage() {
     setAnalyticsQuizId(quizId);
     try {
       const token = await getToken();
-      const res = await fetch(`${apiUrl}/api/quizzes/${quizId}/analytics`, {
+      const res = await fetch(apiUrl(`/api/quizzes/${quizId}/analytics`), {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -183,7 +183,7 @@ export default function LectureDetailPage() {
     setEmbedMsg(null);
     try {
       const token = await getToken();
-      const res = await fetch(`${apiUrl}/api/lectures/${id}/embed`, {
+      const res = await fetch(apiUrl(`/api/lectures/${id}/embed`), {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -192,7 +192,7 @@ export default function LectureDetailPage() {
       // Refresh lecture data
       setTimeout(async () => {
         const token2 = await getToken();
-        const res2 = await fetch(`${apiUrl}/api/lectures/${id}`, {
+        const res2 = await fetch(apiUrl(`/api/lectures/${id}`), {
           headers: { Authorization: `Bearer ${token2}` },
         });
         const d = await res2.json();
@@ -207,11 +207,52 @@ export default function LectureDetailPage() {
 
   async function handleDelete() {
     const token = await getToken();
-    await fetch(`${apiUrl}/api/lectures/${id}`, {
+    await fetch(apiUrl(`/api/lectures/${id}`), {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     });
     router.push("/dashboard/lectures");
+  }
+
+  async function handlePublish(published: boolean) {
+    setAccessSaving(true);
+    setAccessMessage(null);
+    try {
+      const token = await getToken();
+      const response = await fetch(
+        apiUrl(`/api/lectures/${id}/publish?published=${published}`),
+        { method: "PUT", headers: { Authorization: `Bearer ${token}` } },
+      );
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail || "Không thể cập nhật");
+      setLecture((current) => current ? { ...current, is_published: published } : current);
+      setAccessMessage(payload.message);
+    } catch (error) {
+      setAccessMessage(error instanceof Error ? error.message : "Không thể cập nhật");
+    } finally {
+      setAccessSaving(false);
+    }
+  }
+
+  async function handleEnroll() {
+    if (!studentEmail.trim()) return;
+    setAccessSaving(true);
+    setAccessMessage(null);
+    try {
+      const token = await getToken();
+      const response = await fetch(
+        apiUrl(`/api/lectures/${id}/enroll?email=${encodeURIComponent(studentEmail.trim())}`),
+        { method: "POST", headers: { Authorization: `Bearer ${token}` } },
+      );
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail || "Không thể ghi danh");
+      setStudentEmail("");
+      setAccessMessage(payload.message);
+    } catch (error) {
+      setAccessMessage(error instanceof Error ? error.message : "Không thể ghi danh");
+    } finally {
+      setAccessSaving(false);
+    }
   }
 
   function handleUploadSuccess(result: UploadResult) {
@@ -256,7 +297,7 @@ export default function LectureDetailPage() {
     pending: "Chờ xử lý", processing: "Đang xử lý", done: "Hoàn thành", failed: "Lỗi"
   };
 
-  const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
+  const allTabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
     {
       key: "overview",
       label: "Tổng quan",
@@ -278,6 +319,7 @@ export default function LectureDetailPage() {
       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>,
     },
   ];
+  const tabs = allTabs.filter((tab) => tab.key !== "questions" || isOwner);
 
   return (
     <div className="db-main">
@@ -376,6 +418,46 @@ export default function LectureDetailPage() {
 
             {/* Right — sidebar actions */}
             <div className="lec-detail-sidebar">
+              {isOwner && (
+                <div className="lec-side-card">
+                  <p className="lec-side-card-title">Truy cập pilot</p>
+                  <p style={{ fontSize: "0.78rem", color: "var(--neutral-500)", marginBottom: 10 }}>
+                    {lecture.is_published ? "Bài giảng đang được công bố." : "Bài giảng đang ở chế độ riêng tư."}
+                  </p>
+                  <button
+                    type="button"
+                    className="l-btn-secondary"
+                    disabled={accessSaving}
+                    onClick={() => handlePublish(!lecture.is_published)}
+                    style={{ width: "100%", marginBottom: 12 }}
+                  >
+                    {lecture.is_published ? "Ẩn bài giảng" : "Công bố bài giảng"}
+                  </button>
+                  <label className="form-label" htmlFor="student-email">Ghi danh sinh viên</label>
+                  <input
+                    id="student-email"
+                    type="email"
+                    className="form-input"
+                    placeholder="student@ictu.edu.vn"
+                    value={studentEmail}
+                    onChange={(event) => setStudentEmail(event.target.value)}
+                    disabled={accessSaving}
+                  />
+                  <button
+                    type="button"
+                    className="l-btn-primary"
+                    disabled={accessSaving || !studentEmail.trim()}
+                    onClick={handleEnroll}
+                    style={{ width: "100%", marginTop: 8 }}
+                  >
+                    Ghi danh
+                  </button>
+                  {accessMessage && (
+                    <p style={{ fontSize: "0.75rem", marginTop: 8 }}>{accessMessage}</p>
+                  )}
+                </div>
+              )}
+
               {/* Embedding card */}
               {isOwner && (
                 <div className="lec-side-card">

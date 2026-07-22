@@ -1,13 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
-
-function getUrl(path: string) {
-  const base = API_URL.endsWith("/") ? API_URL.slice(0, -1) : API_URL;
-  return `${base}${path}`;
-}
+import { apiUrl } from "@/lib/api";
 
 async function getToken(): Promise<string> {
   const supabase = await createClient();
@@ -28,7 +22,7 @@ export async function createVideoJob(
 ) {
   try {
     const token = await getToken();
-    const targetUrl = getUrl(`/api/video/${lectureId}/create`);
+    const targetUrl = apiUrl(`/api/video/${lectureId}/create`);
     
     // Build query params
     const params = new URLSearchParams();
@@ -71,7 +65,7 @@ export async function createVideoJob(
 export async function getVideoJobStatus(jobId: string) {
   try {
     const token = await getToken();
-    const res = await fetch(getUrl(`/api/video/jobs/${jobId}/status`), {
+    const res = await fetch(apiUrl(`/api/video/jobs/${jobId}/status`), {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
@@ -93,7 +87,7 @@ export async function listVideoJobs(lectureId?: string) {
     const token = await getToken();
     const params = lectureId ? `?lecture_id=${lectureId}` : "";
     
-    const res = await fetch(getUrl(`/api/video/jobs${params}`), {
+    const res = await fetch(apiUrl(`/api/video/jobs${params}`), {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
@@ -112,7 +106,7 @@ export async function listVideoJobs(lectureId?: string) {
 
 export async function checkVideoSystem() {
   try {
-    const res = await fetch(getUrl("/api/video/check"), {
+    const res = await fetch(apiUrl("/api/video/check"), {
       cache: "no-store",
     });
 
@@ -138,7 +132,7 @@ export async function saveVideoProgress(
     const token = await getToken();
     
     const res = await fetch(
-      `${getUrl(`/api/video/${lectureId}/watch-progress`)}?watch_time_seconds=${watchTimeSeconds}&last_position_seconds=${lastPositionSeconds}&total_duration_seconds=${totalDurationSeconds}`,
+      `${apiUrl(`/api/video/${lectureId}/watch-progress`)}?watch_time_seconds=${watchTimeSeconds}&last_position_seconds=${lastPositionSeconds}&total_duration_seconds=${totalDurationSeconds}`,
       {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
@@ -157,7 +151,7 @@ export async function getVideoProgress(lectureId: string) {
   try {
     const token = await getToken();
     
-    const res = await fetch(getUrl(`/api/video/${lectureId}/watch-progress`), {
+    const res = await fetch(apiUrl(`/api/video/${lectureId}/watch-progress`), {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
@@ -180,7 +174,7 @@ export async function updateWatchProgress(
   try {
     const token = await getToken();
     const res = await fetch(
-      `${getUrl(`/api/video/${lectureId}/watch-progress?watch_time_seconds=${watchTimeSeconds}&last_position_seconds=${lastPositionSeconds}&total_duration_seconds=${totalDurationSeconds}`)}`,
+      `${apiUrl(`/api/video/${lectureId}/watch-progress?watch_time_seconds=${watchTimeSeconds}&last_position_seconds=${lastPositionSeconds}&total_duration_seconds=${totalDurationSeconds}`)}`,
       {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
@@ -198,7 +192,7 @@ export async function updateWatchProgress(
 export async function getWatchProgress(lectureId: string) {
   try {
     const token = await getToken();
-    const res = await fetch(getUrl(`/api/video/${lectureId}/watch-progress`), {
+    const res = await fetch(apiUrl(`/api/video/${lectureId}/watch-progress`), {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
@@ -216,7 +210,7 @@ export async function getVideoStats(lectureId: string) {
   try {
     const token = await getToken();
     const res = await fetch(
-      `${getUrl(`/api/video/${lectureId}/video-stats`)}`,
+      apiUrl(`/api/video/${lectureId}/video-stats`),
       {
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",

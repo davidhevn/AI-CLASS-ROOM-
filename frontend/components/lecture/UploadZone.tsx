@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { apiUrl } from "@/lib/api";
 
 interface UploadZoneProps {
   lectureId: string;
@@ -49,8 +50,7 @@ export default function UploadZone({ lectureId, onSuccess, onError }: UploadZone
 
       setProgress("Đang trích xuất nội dung...");
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-      const res = await fetch(`${apiUrl}/api/lectures/${lectureId}/upload`, {
+      const res = await fetch(apiUrl(`/api/lectures/${lectureId}/upload`), {
         method: "POST",
         headers: { Authorization: `Bearer ${session.access_token}` },
         body: formData,

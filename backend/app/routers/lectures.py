@@ -6,8 +6,18 @@ Phase 5 & 6 implementation.
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Header, HTTPException, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Header,
+    HTTPException,
+    Query,
+    UploadFile,
+)
 
+from app.middleware.sanitization import InputSanitizer
 from app.models.schemas import (
     ApiResponse,
     GenerateQuestionsRequest,
@@ -16,11 +26,36 @@ from app.models.schemas import (
 )
 from app.services.document_service import extract_text, validate_upload
 from app.services.embedding_service import embed_and_store
-from app.utils.auth_helpers import get_profile, get_token, get_user_from_token, require_teacher
+from app.utils.auth_helpers import (
+    get_profile,
+    get_token,
+    get_user_from_token,
+    require_lecture_access,
+    require_teacher,
+)
 from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+
+def _attach_signed_media_urls(lecture: dict, supabase_admin) -> dict:
+    """Add short-lived media URLs after the caller's lecture access was checked."""
+    item = dict(lecture)
+    for path_field, url_field, bucket in (
+        ("document_path", "pdf_url", "documents"),
+        ("video_path", "video_url", "videos"),
+    ):
+        storage_path = item.get(path_field)
+        if not storage_path:
+            continue
+        try:
+            signed = supabase_admin.storage.from_(bucket).create_signed_url(storage_path, 3600)
+            item[url_field] = signed.get("signedURL") or signed.get("signed_url")
+        except Exception as error:
+            logger.warning("Could not sign %s path: %s", bucket, error)
+            item[url_field] = None
+    return item
 
 
 # ──────────────────────────────
@@ -95,12 +130,31 @@ async def list_lectures(token: str = Depends(get_token)):
 
         if profile.get("role") == "teacher":
             query = query.eq("teacher_id", user.id)
+        elif profile.get("role") == "student":
+            enrollments = (
+                supabase_admin.table("lecture_enrollments")
+                .select("lecture_id")
+                .eq("student_id", user.id)
+                .execute()
+            )
+            lecture_ids = [row["lecture_id"] for row in enrollments.data or []]
+            if not lecture_ids:
+                return ApiResponse(
+                    success=True,
+                    message="",
+                    data={"lectures": [], "total": 0},
+                )
+            query = query.eq("is_published", True).in_("id", lecture_ids)
 
         result = query.execute()
+        lectures = [
+            _attach_signed_media_urls(lecture, supabase_admin)
+            for lecture in result.data or []
+        ]
         return ApiResponse(
             success=True,
             message="",
-            data={"lectures": result.data or [], "total": len(result.data or [])},
+            data={"lectures": lectures, "total": len(lectures)},
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -110,9 +164,11 @@ async def list_lectures(token: str = Depends(get_token)):
 async def get_lecture(lecture_id: str, token: str = Depends(get_token)):
     """Get lecture detail."""
     supabase_admin = get_supabase_admin()
-    get_user_from_token(token, supabase_admin)  # just verify auth
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
 
     try:
+        require_lecture_access(lecture_id, user.id, profile, supabase_admin)
         result = (
             supabase_admin.table("lectures")
             .select("*, profiles(full_name, avatar_url)")
@@ -124,7 +180,11 @@ async def get_lecture(lecture_id: str, token: str = Depends(get_token)):
         if not result.data:
             raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
 
-        return ApiResponse(success=True, message="", data=result.data)
+        return ApiResponse(
+            success=True,
+            message="",
+            data=_attach_signed_media_urls(result.data, supabase_admin),
+        )
     except HTTPException:
         raise
     except Exception as e:
@@ -207,6 +267,127 @@ async def delete_lecture(lecture_id: str, token: str = Depends(get_token)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.put("/{lecture_id}/publish", response_model=ApiResponse)
+async def publish_lecture(
+    lecture_id: str,
+    published: bool = Query(...),
+    token: str = Depends(get_token),
+):
+    """Publish or unpublish a lecture owned by the current teacher."""
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_lecture_access(
+        lecture_id,
+        user.id,
+        profile,
+        supabase_admin,
+        owner_only=profile.get("role") != "admin",
+    )
+    result = (
+        supabase_admin.table("lectures")
+        .update({"is_published": published})
+        .eq("id", lecture_id)
+        .execute()
+    )
+    return ApiResponse(
+        success=True,
+        message="Đã công bố bài giảng" if published else "Đã ẩn bài giảng",
+        data=result.data[0] if result.data else {},
+    )
+
+
+@router.post("/{lecture_id}/enroll/{student_id}", response_model=ApiResponse)
+async def enroll_student(
+    lecture_id: str,
+    student_id: str,
+    token: str = Depends(get_token),
+):
+    """Enroll a verified student into a teacher-owned lecture."""
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_lecture_access(
+        lecture_id,
+        user.id,
+        profile,
+        supabase_admin,
+        owner_only=profile.get("role") != "admin",
+    )
+    student = (
+        supabase_admin.table("profiles")
+        .select("id, role")
+        .eq("id", student_id)
+        .single()
+        .execute()
+    )
+    if not student.data or student.data.get("role") != "student":
+        raise HTTPException(status_code=400, detail="Tài khoản sinh viên không hợp lệ")
+    result = (
+        supabase_admin.table("lecture_enrollments")
+        .upsert({"lecture_id": lecture_id, "student_id": student_id})
+        .execute()
+    )
+    return ApiResponse(success=True, message="Đã ghi danh sinh viên", data=result.data)
+
+
+@router.post("/{lecture_id}/enroll", response_model=ApiResponse)
+async def enroll_student_by_email(
+    lecture_id: str,
+    email: str = Query(..., min_length=3, max_length=320),
+    token: str = Depends(get_token),
+):
+    """Enroll a student by their verified account email."""
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_lecture_access(
+        lecture_id,
+        user.id,
+        profile,
+        supabase_admin,
+        owner_only=profile.get("role") != "admin",
+    )
+    student = (
+        supabase_admin.table("profiles")
+        .select("id, role")
+        .ilike("email", email.strip())
+        .single()
+        .execute()
+    )
+    if not student.data or student.data.get("role") != "student":
+        raise HTTPException(status_code=404, detail="Không tìm thấy tài khoản sinh viên")
+    result = (
+        supabase_admin.table("lecture_enrollments")
+        .upsert({"lecture_id": lecture_id, "student_id": student.data["id"]})
+        .execute()
+    )
+    return ApiResponse(success=True, message="Đã ghi danh sinh viên", data=result.data)
+
+
+@router.delete("/{lecture_id}/enroll/{student_id}", response_model=ApiResponse)
+async def remove_student_enrollment(
+    lecture_id: str,
+    student_id: str,
+    token: str = Depends(get_token),
+):
+    """Remove a student from a teacher-owned lecture."""
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_lecture_access(
+        lecture_id,
+        user.id,
+        profile,
+        supabase_admin,
+        owner_only=profile.get("role") != "admin",
+    )
+    supabase_admin.table("lecture_enrollments").delete().eq("lecture_id", lecture_id).eq(
+        "student_id", student_id
+    ).execute()
+    return ApiResponse(success=True, message="Đã hủy ghi danh")
+
+
 # ──────────────────────────────
 # Upload & Embed Endpoints
 # ──────────────────────────────
@@ -241,7 +422,7 @@ async def upload_document(
 
     # Read file
     file_bytes = await file.read()
-    filename = file.filename or "upload"
+    filename = InputSanitizer.sanitize_filename(file.filename or "upload")
 
     # Validate
     try:
@@ -252,17 +433,22 @@ async def upload_document(
     # Upload to Supabase Storage
     storage_path = f"{user.id}/{lecture_id}/{filename}"
     pdf_url = None
+    uploaded_path = None
     try:
         supabase_admin.storage.from_("documents").upload(
             path=storage_path,
             file=file_bytes,
-            file_options={"content-type": file.content_type or "application/octet-stream"},
+            file_options={
+                "content-type": file.content_type or "application/octet-stream",
+                "upsert": "true",
+            },
         )
-        # Get public URL (if bucket is public)
-        url_resp = supabase_admin.storage.from_("documents").get_public_url(storage_path)
-        pdf_url = url_resp
+        signed = supabase_admin.storage.from_("documents").create_signed_url(storage_path, 3600)
+        pdf_url = signed.get("signedURL") or signed.get("signed_url")
+        uploaded_path = storage_path
     except Exception as e:
-        logger.warning(f"Storage upload failed (continuing): {e}")
+        logger.error(f"Storage upload failed: {e}")
+        raise HTTPException(status_code=503, detail="Không thể lưu tài liệu. Vui lòng thử lại.")
 
     # Extract text
     try:
@@ -274,9 +460,10 @@ async def upload_document(
     update_data = {
         "transcript": doc.text,
         "embedding_status": "pending",
+        "pdf_url": None,
     }
-    if pdf_url:
-        update_data["pdf_url"] = pdf_url
+    if uploaded_path:
+        update_data["document_path"] = uploaded_path
 
     supabase_admin.table("lectures").update(update_data).eq("id", lecture_id).execute()
 
@@ -453,6 +640,13 @@ async def generate_questions_from_lecture(
             groq_key=settings.GROQ_API_KEY,
             deepseek_key=settings.DEEPSEEK_API_KEY,
         )
+        questions = [
+            sanitized
+            for question in questions
+            if (sanitized := InputSanitizer.sanitize_question(question)) is not None
+        ]
+        if not questions:
+            raise ValueError("Dịch vụ AI không trả về câu hỏi hợp lệ")
         logger.info(f"QUESTIONS: Generated {len(questions)} questions successfully")
     except ValueError as e:
         logger.error(f"QUESTIONS: Validation error: {e}")
@@ -498,7 +692,11 @@ async def list_lecture_questions(
 ):
     """List all questions generated for a specific lecture."""
     supabase_admin = get_supabase_admin()
-    get_user_from_token(token, supabase_admin)  # just verify auth
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    if profile.get("role") not in {"teacher", "admin"}:
+        raise HTTPException(status_code=403, detail="Ngân hàng câu hỏi chỉ dành cho giảng viên")
+    require_lecture_access(lecture_id, user.id, profile, supabase_admin)
 
     try:
         result = (

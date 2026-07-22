@@ -2,31 +2,27 @@
 
 /**
  * Auth Server Actions
- * Handle sign-up, sign-in, sign-out using Supabase Auth.
+ * Handle sign-up, sign-in, and sign-out using InsForge Auth.
  * These run on the server and are called from client components.
  */
 
+import { createAuthActions, createServerClient } from "@insforge/sdk/ssr";
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 
 export async function signUp(formData: FormData) {
-  const supabase = await createClient();
+  const cookieStore = await cookies();
+  const auth = createAuthActions({ cookies: cookieStore });
 
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
   const fullName = formData.get("full_name") as string;
-  const role = formData.get("role") as string || "student";
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await auth.signUp({
     email,
     password,
-    options: {
-      data: {
-        full_name: fullName,
-        role: role,
-      },
-    },
+    name: fullName,
   });
 
   if (error) {
@@ -34,22 +30,44 @@ export async function signUp(formData: FormData) {
   }
 
   revalidatePath("/", "layout");
+  if (data?.requireEmailVerification) {
+    redirect("/login?registered=1");
+  }
   redirect("/dashboard");
 }
 
 export async function signIn(formData: FormData) {
-  const supabase = await createClient();
+  const cookieStore = await cookies();
+  const auth = createAuthActions({ cookies: cookieStore });
 
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await auth.signInWithPassword({
     email,
     password,
   });
 
   if (error) {
     return { error: error.message };
+  }
+
+  if (data?.user) {
+    const client = createServerClient({ cookies: cookieStore });
+    const { data: profile } = await client.database
+      .from("profiles")
+      .select("id")
+      .eq("id", data.user.id)
+      .single();
+    if (!profile) {
+      await client.database.from("profiles").insert([
+        {
+          id: data.user.id,
+          email: data.user.email,
+          full_name: data.user.email?.split("@", 1)[0] ?? "Student",
+        },
+      ]);
+    }
   }
 
   revalidatePath("/", "layout");
@@ -57,8 +75,8 @@ export async function signIn(formData: FormData) {
 }
 
 export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  const auth = createAuthActions({ cookies: await cookies() });
+  await auth.signOut();
   revalidatePath("/", "layout");
   redirect("/login");
 }

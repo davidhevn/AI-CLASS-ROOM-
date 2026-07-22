@@ -15,11 +15,13 @@ import pytest
 class TestRegisterEndpoint:
     """Test user registration endpoint."""
 
+    @patch("app.routers.auth.get_supabase_admin")
     @patch("app.routers.auth.get_supabase")
-    def test_register_success(self, mock_get_supabase, client):
+    def test_register_success(self, mock_get_supabase, mock_get_supabase_admin, client):
         """Successful registration returns user_id."""
         mock_sb = MagicMock()
         mock_get_supabase.return_value = mock_sb
+        mock_get_supabase_admin.return_value = MagicMock()
         mock_resp = MagicMock()
         mock_resp.user = MagicMock(id="new-user-uuid")
         mock_sb.auth.sign_up.return_value = mock_resp
@@ -46,6 +48,7 @@ class TestRegisterEndpoint:
         mock_get_supabase.return_value = mock_sb
         mock_resp = MagicMock()
         mock_resp.user = None
+        mock_resp.require_email_verification = False
         mock_sb.auth.sign_up.return_value = mock_resp
 
         response = client.post(
@@ -58,6 +61,26 @@ class TestRegisterEndpoint:
         )
 
         assert response.status_code == 400
+
+    @patch("app.routers.auth.get_supabase")
+    def test_register_pending_email_verification(self, mock_get_supabase, client):
+        """InsForge may accept registration without returning a user until verification."""
+        mock_sb = MagicMock()
+        mock_get_supabase.return_value = mock_sb
+        mock_resp = MagicMock(user=None, require_email_verification=True)
+        mock_sb.auth.sign_up.return_value = mock_resp
+
+        response = client.post(
+            "/api/auth/register",
+            json={
+                "email": "pending@example.com",
+                "password": "Test123456!",
+                "full_name": "Pending User",
+            },
+        )
+
+        assert response.status_code == 200
+        assert response.json()["data"]["user_id"] is None
 
     @patch("app.routers.auth.get_supabase")
     def test_register_supabase_error(self, mock_get_supabase, client):
@@ -96,11 +119,13 @@ class TestRegisterEndpoint:
 class TestLoginEndpoint:
     """Test user login endpoint."""
 
+    @patch("app.routers.auth.get_supabase_admin")
     @patch("app.routers.auth.get_supabase")
-    def test_login_success(self, mock_get_supabase, client):
+    def test_login_success(self, mock_get_supabase, mock_get_supabase_admin, client):
         """Successful login returns tokens."""
         mock_sb = MagicMock()
         mock_get_supabase.return_value = mock_sb
+        mock_get_supabase_admin.return_value = MagicMock()
         mock_resp = MagicMock()
         mock_resp.user = MagicMock(id="user-uuid", email="test@example.com")
         mock_resp.session = MagicMock(
@@ -236,11 +261,12 @@ class TestGetProfileEndpoint:
 class TestLogoutEndpoint:
     """Test user logout endpoint."""
 
-    @patch("app.routers.auth.get_supabase")
+    @patch("app.routers.auth.get_supabase_admin")
     def test_logout_success(self, mock_get_supabase, client):
         """Successful logout returns success message."""
         mock_sb = MagicMock()
         mock_get_supabase.return_value = mock_sb
+        mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id="user-1"))
 
         response = client.post(
             "/api/auth/logout",

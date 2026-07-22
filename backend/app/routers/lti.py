@@ -19,12 +19,20 @@ from xml.etree import ElementTree as ET
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.config import get_settings
 from app.models.schemas import ApiResponse
 from app.utils.auth_helpers import get_profile, get_token, get_user_from_token
 from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
-router = APIRouter()
+
+
+def require_lti_demo_enabled():
+    if not get_settings().ENABLE_LTI_DEMO:
+        raise HTTPException(status_code=404, detail="LTI/SCORM demo is disabled")
+
+
+router = APIRouter(dependencies=[Depends(require_lti_demo_enabled)])
 
 # LTI 1.3 Configuration (Demo values)
 LTI_CONFIG = {
@@ -93,7 +101,7 @@ async def export_scorm_package(
         # Get quiz and questions
         quiz = (
             supabase.table("quizzes")
-            .select("*, lectures(title)")
+            .select("*, lectures(title, teacher_id)")
             .eq("id", quiz_id)
             .single()
             .execute()
@@ -218,6 +226,8 @@ async def lti_launch(
     This is a DEMO endpoint - validates LTI message and returns quiz.
     In production, would do proper JWT validation.
     """
+    if not get_settings().ENABLE_LTI_DEMO:
+        raise HTTPException(status_code=503, detail="LTI demo is disabled for the public pilot")
     # Demo: just return success with basic user info
     try:
         user_id = lti_message.get("sub") or lti_message.get("user_id")
@@ -248,6 +258,8 @@ async def lti_jwks():
     Return JWKS (JSON Web Key Set) for LTI 1.3 platform.
     In production, would return actual public keys.
     """
+    if not get_settings().ENABLE_LTI_DEMO:
+        raise HTTPException(status_code=503, detail="LTI demo is disabled for the public pilot")
     # Demo: return sample keys
     return ApiResponse(
         success=True,

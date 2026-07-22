@@ -1,6 +1,10 @@
 # 📚 AI Class Room - Technical Documentation
 
 > Tài liệu kỹ thuật cho developer và người bảo trì hệ thống.
+>
+> Trạng thái public pilot và quy trình triển khai được kiểm soát tại
+> `GO_LIVE_REPORT.md` và `PILOT_RUNBOOK.md`. Các phần LTI/SCORM hiện chỉ là
+> demo và bị tắt mặc định.
 
 ---
 

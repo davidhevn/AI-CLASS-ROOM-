@@ -3,8 +3,11 @@ AI Class Room - FastAPI Application Entry Point.
 Updated with automatic folder creation.
 """
 
+import json
 import logging
 import os
+import time
+import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -12,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
+from app.middleware.rate_limit import check_rate_limit, get_rate_limit_category
 from app.routers import analytics, auth, chat, health, lectures, lti, questions, quizzes, video
 
 logger = logging.getLogger(__name__)
@@ -22,9 +26,6 @@ async def lifespan(app: FastAPI):
     """Application lifecycle: startup and shutdown events."""
     # Startup
     settings = get_settings()
-    for val in dir(settings):
-        # ensure variables are accessed
-        pass
     print(f"INFO: {settings.APP_NAME} v{settings.APP_VERSION} starting...")
 
     # --- AUTO-CREATE TEMP FOLDER ---
@@ -32,7 +33,10 @@ async def lifespan(app: FastAPI):
         os.makedirs("temp")
         print("INFO: Created 'temp' directory for media processing.")
 
-    print(f"INFO: Supabase: {'Connected' if settings.SUPABASE_URL else 'NOT configured'}")
+    if settings.INSFORGE_URL and settings.INSFORGE_API_KEY:
+        await video.recover_incomplete_video_jobs()
+
+    print(f"INFO: InsForge: {'Connected' if settings.INSFORGE_URL else 'NOT configured'}")
     print(f"INFO: Gemini: {'Configured' if settings.GEMINI_API_KEY else 'NOT configured'}")
     yield
     # Shutdown
@@ -54,7 +58,9 @@ def create_app() -> FastAPI:
     )
 
     # --- CORS Middleware ---
-    origins = settings.ALLOWED_ORIGINS.split(",")
+    origins = [origin.strip() for origin in settings.ALLOWED_ORIGINS.split(",") if origin.strip()]
+    if "*" in origins:
+        raise RuntimeError("Wildcard CORS origins are not allowed")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
@@ -62,6 +68,56 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def pilot_security_middleware(request: Request, call_next):
+        """Apply request limits and baseline security headers."""
+        started_at = time.perf_counter()
+        request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
+        content_length = request.headers.get("content-length")
+        if content_length and content_length.isdigit() and int(content_length) > 26 * 1024 * 1024:
+            return JSONResponse(
+                status_code=413,
+                content={"success": False, "message": "Request body quá lớn"},
+                headers={"X-Request-ID": request_id},
+            )
+
+        if (
+            not settings.TESTING
+            and request.url.path not in {"/health", "/docs", "/redoc", "/openapi.json"}
+        ):
+            try:
+                await check_rate_limit(
+                    request,
+                    get_rate_limit_category(f"{request.method} {request.url.path}"),
+                )
+            except Exception as error:
+                if getattr(error, "status_code", None) == 429:
+                    return JSONResponse(
+                        status_code=429,
+                        content={"success": False, "message": str(error.detail)},
+                        headers={"X-Request-ID": request_id, "Retry-After": "60"},
+                    )
+                raise
+
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        logger.info(
+            json.dumps(
+                {
+                    "event": "request_complete",
+                    "request_id": request_id,
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": response.status_code,
+                    "duration_ms": round((time.perf_counter() - started_at) * 1000, 2),
+                }
+            )
+        )
+        return response
 
     # --- Global Exception Handler ---
     @app.exception_handler(Exception)

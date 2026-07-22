@@ -9,7 +9,12 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Header, HTTPException
 
 from app.models.schemas import ApiResponse, QuestionUpdate
-from app.utils.auth_helpers import get_profile, get_token, get_user_from_token
+from app.utils.auth_helpers import (
+    get_profile,
+    get_token,
+    get_user_from_token,
+    require_lecture_access,
+)
 from app.utils.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
@@ -37,11 +42,16 @@ async def list_questions(
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
     profile = get_profile(user.id, supabase_admin)
+    if profile.get("role") not in {"teacher", "admin"}:
+        raise HTTPException(status_code=403, detail="Ngân hàng câu hỏi chỉ dành cho giảng viên")
 
     try:
+        if lecture_id:
+            require_lecture_access(lecture_id, user.id, profile, supabase_admin)
+        fields = "*, lectures(title, teacher_id)"
         query = (
             supabase_admin.table("questions")
-            .select("*, lectures(title, teacher_id)")
+            .select(fields)
             .order("created_at", desc=True)
         )
 

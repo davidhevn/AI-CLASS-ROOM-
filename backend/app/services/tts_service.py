@@ -82,68 +82,31 @@ async def generate_speech(
     os.makedirs(os.path.dirname(output_path) or "temp", exist_ok=True)
 
     subtitle_path = None
-    subtitles: List[Subtitle] = []
 
     try:
         logger.info(f"TTS: Generating speech with voice {selected_voice}")
 
         if generate_subtitles:
-            # Collect subtitle timing data
             communicate = edge_tts.Communicate(text, selected_voice)
-
-            async def save_audio():
-                with open(output_path, "wb") as audio_file:
-                    async for chunk in communicate.stream():
-                        if chunk["type"] == "audio":
-                            audio_file.write(chunk["data"])
-
-            # Get timing for subtitles
+            submaker = edge_tts.SubMaker()
             with open(output_path, "wb") as audio_file:
-                subtitle_index = 1
-                current_time = 0.0
-                current_text = ""
-                chunk_size = 500
-
-                communicate = edge_tts.Communicate(text, selected_voice)
-
                 async for chunk in communicate.stream():
                     if chunk["type"] == "audio":
                         audio_file.write(chunk["data"])
                     elif chunk["type"] == "WordBoundary":
-                        word_info = chunk["data"]
-                        word = word_info.get("text", "")
-                        word_duration = word_info.get("duration", 0) / 10000000.0
+                        submaker.feed(chunk)
 
-                        current_text += word + " "
-
-                        if len(current_text) >= chunk_size or word in ".!?":
-                            subtitles.append(
-                                Subtitle(
-                                    subtitle_index,
-                                    current_time,
-                                    current_time + word_duration,
-                                    current_text.strip(),
-                                )
-                            )
-                            subtitle_index += 1
-                            current_time += word_duration
-                            current_text = ""
-
-            await communicate.save(output_path)
+            base_path = os.path.splitext(output_path)[0]
+            subtitle_path = f"{base_path}.srt"
+            with open(subtitle_path, "w", encoding="utf-8") as subtitle_file:
+                subtitle_file.write(submaker.get_srt())
         else:
             # Simple version without subtitles
             communicate = edge_tts.Communicate(text, selected_voice)
             await communicate.save(output_path)
 
         # Save subtitles
-        if generate_subtitles and subtitles:
-            base_path = os.path.splitext(output_path)[0]
-            subtitle_path = f"{base_path}.srt"
-
-            with open(subtitle_path, "w", encoding="utf-8") as f:
-                for sub in subtitles:
-                    f.write(sub.to_srt())
-
+        if subtitle_path:
             logger.info(f"TTS: Created subtitle at {subtitle_path}")
 
         logger.info(f"TTS: Saved audio at {output_path}")

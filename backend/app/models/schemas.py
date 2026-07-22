@@ -7,7 +7,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 # ========================
 # Enums
@@ -59,15 +59,17 @@ class ApiResponse(BaseModel):
 
 
 class RegisterRequest(BaseModel):
-    email: str
-    password: str
-    full_name: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    email: str = Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: str = Field(min_length=8, max_length=128)
+    full_name: str = Field(min_length=2, max_length=120)
     role: UserRole = UserRole.STUDENT
 
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=1, max_length=128)
 
 
 class UserProfile(BaseModel):
@@ -84,8 +86,10 @@ class UserProfile(BaseModel):
 
 
 class LectureCreate(BaseModel):
-    title: str
-    description: Optional[str] = ""
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=200)
+    description: Optional[str] = Field(default="", max_length=2000)
 
 
 class LectureResponse(BaseModel):
@@ -107,30 +111,30 @@ class LectureResponse(BaseModel):
 
 
 class QuestionCreate(BaseModel):
-    content: str
+    content: str = Field(min_length=10, max_length=1000)
     type: QuestionType = QuestionType.MCQ
     bloom_level: BloomLevel
     options: Optional[List[str]] = None
-    correct_answer: str
-    explanation: Optional[str] = None
-    difficulty: int = 3
+    correct_answer: str = Field(min_length=1, max_length=1000)
+    explanation: Optional[str] = Field(default=None, max_length=2000)
+    difficulty: int = Field(default=3, ge=1, le=5)
 
 
 class QuestionUpdate(BaseModel):
-    content: Optional[str] = None
+    content: Optional[str] = Field(default=None, min_length=10, max_length=1000)
     type: Optional[QuestionType] = None
     bloom_level: Optional[BloomLevel] = None
     options: Optional[List[str]] = None
-    correct_answer: Optional[str] = None
-    explanation: Optional[str] = None
-    difficulty: Optional[int] = None
+    correct_answer: Optional[str] = Field(default=None, min_length=1, max_length=1000)
+    explanation: Optional[str] = Field(default=None, max_length=2000)
+    difficulty: Optional[int] = Field(default=None, ge=1, le=5)
 
 
 class GenerateQuestionsRequest(BaseModel):
-    count: int = 10
+    count: int = Field(default=10, ge=1, le=30)
     question_type: QuestionType = QuestionType.MCQ
     bloom_level: Optional[BloomLevel] = None
-    language: str = "vi"
+    language: str = Field(default="vi", pattern="^(vi|en)$")
 
 
 # ========================
@@ -139,7 +143,7 @@ class GenerateQuestionsRequest(BaseModel):
 
 
 class ChatMessage(BaseModel):
-    message: str
+    message: str = Field(min_length=1, max_length=2000)
 
 
 class ChatResponse(BaseModel):
@@ -172,23 +176,23 @@ class VideoJobResponse(BaseModel):
 
 class QuizCreate(BaseModel):
     lecture_id: str
-    title: str
-    time_limit_minutes: int = 15
-    total_questions: int = 10
-    question_ids: List[str]  # List of IDs from question bank
+    title: str = Field(min_length=1, max_length=200)
+    time_limit_minutes: int = Field(default=15, ge=1, le=240)
+    total_questions: int = Field(default=10, ge=1, le=100)
+    question_ids: List[str] = Field(min_length=1, max_length=100)
 
 
 class QuizAutoGenerate(BaseModel):
     """Auto-generate quiz with random questions and constraints."""
 
     lecture_id: str
-    title: str
-    time_limit_minutes: int = 15
-    total_questions: int = 10
+    title: str = Field(min_length=1, max_length=200)
+    time_limit_minutes: int = Field(default=15, ge=1, le=240)
+    total_questions: int = Field(default=10, ge=1, le=100)
     question_type: Optional[QuestionType] = None  # Filter by type (None = all)
     bloom_levels: Optional[List[BloomLevel]] = None  # Filter by bloom levels
     difficulty_range: Optional[List[int]] = None  # [min, max] difficulty
-    language: str = "vi"
+    language: str = Field(default="vi", pattern="^(vi|en)$")
 
 
 class QuizResponse(BaseModel):
@@ -207,12 +211,12 @@ class QuizSessionStart(BaseModel):
 
 class StudentAnswerSubmission(BaseModel):
     question_id: str
-    student_answer: str
+    student_answer: str = Field(default="", max_length=5000)
 
 
 class QuizSubmission(BaseModel):
     session_id: str
-    answers: List[StudentAnswerSubmission]
+    answers: List[StudentAnswerSubmission] = Field(max_length=100)
 
 
 class QuizSessionResponse(BaseModel):
