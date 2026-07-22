@@ -1,6 +1,8 @@
 # ================================================
-# Render deployment configuration
-# https://render.com/docs/render-yaml-specification
+# Render deployment configuration (LEGACY / OPTIONAL)
+# Primary API host is now InsForge Compute:
+#   https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev
+# Keep this file only if you temporarily fall back to Render.
 # ================================================
 
 services:
@@ -23,7 +25,7 @@ services:
       - key: ALLOWED_ORIGINS
         value: https://ai-class-room-lac.vercel.app,http://localhost:3000
       - key: INSFORGE_URL
-        sync: false   # Set manually in Render dashboard
+        sync: false
       - key: INSFORGE_ANON_KEY
         sync: false
       - key: INSFORGE_API_KEY
@@ -39,4 +41,4 @@ services:
       - key: HF_SPACE_URL
         sync: false
     healthCheckPath: /health
-    autoDeploy: true  # Auto-deploy on push to main
+    autoDeploy: false
