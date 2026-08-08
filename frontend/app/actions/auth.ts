@@ -29,6 +29,26 @@ export async function signUp(formData: FormData) {
     return { error: error.message };
   }
 
+  // Ensure a profile exists even if the DB trigger is unavailable.
+  // New self-serve accounts are always students.
+  if (data?.user) {
+    const client = createServerClient({ cookies: cookieStore });
+    const { data: profile } = await client.database
+      .from("profiles")
+      .select("id")
+      .eq("id", data.user.id)
+      .single();
+    if (!profile) {
+      await client.database.from("profiles").insert([
+        {
+          id: data.user.id,
+          email: data.user.email,
+          full_name: fullName?.trim() || data.user.email?.split("@", 1)[0] || "Student",
+        },
+      ]);
+    }
+  }
+
   revalidatePath("/", "layout");
   if (data?.requireEmailVerification) {
     redirect("/login?registered=1");

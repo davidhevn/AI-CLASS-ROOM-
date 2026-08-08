@@ -108,10 +108,21 @@ async def get_overview_analytics(
             .execute()
         )
 
+        total_questions = 0
+        if lecture_ids:
+            questions = (
+                supabase.table("questions")
+                .select("id", count="exact")
+                .in_("lecture_id", lecture_ids)
+                .execute()
+            )
+            total_questions = questions.count or 0
+
         data = {
             "total_lectures": total_lectures,
             "total_quizzes": total_quizzes,
             "total_students": total_students,
+            "total_questions": total_questions,
             "recent_lectures": recent_lectures.data or [],
         }
 
@@ -122,6 +133,48 @@ async def get_overview_analytics(
         return ApiResponse(success=True, data=data)
     except Exception as e:
         logger.error(f"Overview analytics error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/me", response_model=ApiResponse)
+async def get_my_learning_stats(
+    token: str = Depends(get_token),
+):
+    """Student-facing dashboard stats for the authenticated user."""
+    supabase = get_supabase_admin()
+    user = get_user_from_token(token, supabase)
+
+    try:
+        enrollments = (
+            supabase.table("lecture_enrollments")
+            .select("lecture_id", count="exact")
+            .eq("student_id", user.id)
+            .execute()
+        )
+        enrolled_lectures = enrollments.count or 0
+
+        sessions = (
+            supabase.table("quiz_sessions")
+            .select("id, score, status")
+            .eq("student_id", user.id)
+            .eq("status", "completed")
+            .execute()
+        )
+        completed = sessions.data or []
+        completed_quiz_count = len(completed)
+        scores = [float(s["score"]) for s in completed if s.get("score") is not None]
+        avg_score = round(sum(scores) / len(scores), 1) if scores else None
+
+        return ApiResponse(
+            success=True,
+            data={
+                "enrolled_lectures": enrolled_lectures,
+                "completed_quiz_count": completed_quiz_count,
+                "avg_score": avg_score,
+            },
+        )
+    except Exception as e:
+        logger.error(f"Student analytics error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

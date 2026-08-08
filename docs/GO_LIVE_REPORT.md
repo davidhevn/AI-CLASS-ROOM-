@@ -1,12 +1,12 @@
 # Go-Live Readiness Report
 
-Date: 2026-07-22  
-Target: controlled public pilot  
-Decision: **CONDITIONAL GO** (stack is Vercel + InsForge only; DeepSeek still optional)
+Date: 2026-08-08  
+Target: controlled small-cohort pilot (2–3 teachers + 8–15 students)  
+Decision: **GO for small cohort pilot** (not campus-wide public launch)
 
 ## Verdict (short)
 
-FastAPI now runs on **InsForge Compute** (Fly under the hood). Public API `/health`, `/ready`, and `/health/db` are green against InsForge. Frontend production points at the Compute URL. Render/Supabase are no longer required for the live path.
+Production stack is live: Vercel frontend + InsForge Auth/DB/Storage + InsForge Compute FastAPI. Auth/login smoke passed on 2026-08-08. Course data remains API-mediated (PostgREST revoked for lecture/quiz tables). NCKH evaluation package and uptime probing have started; full acceptance numbers still require the T09–T10 cohort and a 30-day uptime window.
 
 ## Architecture (live)
 
@@ -18,35 +18,40 @@ Browser → Vercel (Next.js + InsForge Auth)
        InsForge DB / Auth / Storage
 ```
 
-API endpoint: `https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev`  
-Frontend: `https://ai-class-room-lac.vercel.app`  
-InsForge: `https://di33vg9f.ap-southeast.insforge.app`
+| Surface | URL |
+|---------|-----|
+| Frontend | https://ai-class-room-lac.vercel.app |
+| API | https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev |
+| InsForge | https://di33vg9f.ap-southeast.insforge.app |
+| API docs | https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev/docs |
 
 ## Health matrix (runtime evidence)
 
 | Surface | Check | Result |
 |---------|-------|--------|
 | Vercel `/` `/login` `/register` | HTTP | **200** |
-| InsForge Compute `/health` | HTTP | **200** |
-| InsForge Compute `/ready` | HTTP | **200** |
-| InsForge Compute `/health/db` | HTTP | **200** connected |
-| InsForge Compute `/health/llm` | HTTP | **200** Gemini+Groq ok; DeepSeek missing |
-| Render (legacy) | — | Optional fallback only; autoDeploy disabled |
+| InsForge Compute `/health` `/ready` `/health/db` | HTTP | **200** |
+| InsForge Compute `/health/llm` | HTTP | Gemini+Groq ok; DeepSeek optional/missing |
+| Smoke register/login → dashboard | Playwright | **PASS** (`docs/_smoke_m1_results.json`) |
+| Prior E2E | JSON | 28 PASS / 0 FAIL (`docs/_e2e_online_results.json`) |
 
-## E2E evidence
+## Security / auth notes
 
-Earlier same-day E2E against InsForge-backed FastAPI: `docs/_e2e_online_results.json` — **28 PASS / 0 FAIL** (auth, lecture, questions, quiz, video queue, progress).
+- `handle_new_user` trigger creates `profiles` as `student` on signup (migration `20260808030905_ensure-profile-on-signup`).
+- Teacher promotion is explicit SQL (`scripts/promote_teacher.sql`). Owner `davidhoangem@gmail.com` promoted to `teacher` for pilot ops.
+- Dashboard stats use FastAPI analytics (`/api/analytics/overview`, `/api/analytics/me`), not direct PostgREST on course tables.
 
-## Remaining soft items
+## Soft items (do not block small pilot)
 
-1. Add `DEEPSEEK_API_KEY` on Compute if premium LLM path is needed; revoke any leaked historical key.
-2. Confirm InsForge email verification codes reach real users.
-3. Run lecture **embed** before expecting RAG chat citations.
-4. Free Compute tier is `shared-1x` / 512MB / may scale-to-zero (cold start).
-5. GitHub Actions billing historically blocked CI.
+1. Re-run video jobs in GV sessions (historical jobs failed).
+2. Schedule `node scripts/uptime_probe.mjs` every 15 minutes for 30 days.
+3. Collect SUS ≥10 responses and expand Bloom reviews with real ICTU teachers.
+4. Embed lectures before claiming RAG citations.
+5. Add `DEEPSEEK_API_KEY` only if premium LLM comparison is needed.
 
 ## Operator notes
 
 - Redeploy API: `npx @insforge/cli compute deploy ./backend --name ai-class-room-api --port 8000 --cpu shared-1x --memory 512 --region sin --env-file ./backend/.env.compute`
-- Rotate secrets: `npx @insforge/cli compute update <id> --env-set KEY=value`
-- Do **not** manage this Fly app with personal `flyctl` credentials.
+- Evaluation summarize: `node scripts/summarize_acceptance.mjs`
+- Uptime: [`docs/UPTIME_MONITORING.md`](UPTIME_MONITORING.md)
+- Pilot runbook: [`docs/PILOT_RUNBOOK.md`](PILOT_RUNBOOK.md)

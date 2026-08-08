@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getLectures } from "@/app/actions/lectures";
+import { getOverview, getMyLearningStats } from "@/app/actions/analytics";
 import Link from "next/link";
 
 export const runtime = "edge";
@@ -18,7 +18,7 @@ export default async function DashboardPage() {
   const fullName  = profile?.full_name || user.email || "User";
   const isTeacher = role === "teacher";
 
-  // Lấy dữ liệu thống kê thực tế từ DB
+  // Stats must go through FastAPI (course tables are revoked from PostgREST).
   let lectureCount = 0;
   let questionCount = 0;
   let studentCount = 0;
@@ -27,52 +27,23 @@ export default async function DashboardPage() {
   let avgScore: number | null = null;
 
   try {
-    const lectures = await getLectures();
-    lectureCount = Array.isArray(lectures) ? lectures.length : 0;
-  } catch (err) {
-    console.error("Dashboard failed to fetch lectures:", err);
-  }
-
-  try {
     if (isTeacher) {
-      // Đếm tổng câu hỏi của giảng viên (qua lectures)
-      const { count: qCount } = await supabase
-        .from("questions")
-        .select("id, lectures!inner(teacher_id)", { count: "exact", head: true })
-        .eq("lectures.teacher_id", user.id);
-      questionCount = qCount || 0;
-
-      // Đếm tổng sinh viên (unique students đã làm quiz)
-      const { data: sessionData } = await supabase
-        .from("quiz_sessions")
-        .select("student_id");
-      const uniqueStudents = new Set((sessionData || []).map((s: { student_id: string }) => s.student_id));
-      studentCount = uniqueStudents.size;
-
-      // Đếm quiz
-      const { count: quizC } = await supabase
-        .from("quizzes")
-        .select("id", { count: "exact", head: true });
-      quizCount = quizC || 0;
+      const overview = await getOverview();
+      if (overview.success && overview.data) {
+        lectureCount = Number(overview.data.total_lectures || 0);
+        quizCount = Number(overview.data.total_quizzes || 0);
+        studentCount = Number(overview.data.total_students || 0);
+        questionCount = Number(overview.data.total_questions || 0);
+      }
     } else {
-      // Student stats
-      const { count: doneQuiz } = await supabase
-        .from("quiz_sessions")
-        .select("id", { count: "exact", head: true })
-        .eq("student_id", user.id)
-        .eq("status", "completed");
-      completedQuizCount = doneQuiz || 0;
-
-      // Điểm trung bình
-      const { data: scores } = await supabase
-        .from("quiz_sessions")
-        .select("score")
-        .eq("student_id", user.id)
-        .eq("status", "completed")
-        .not("score", "is", null);
-      if (scores && scores.length > 0) {
-        const total = scores.reduce((sum: number, s: { score: number }) => sum + Number(s.score), 0);
-        avgScore = Math.round((total / scores.length) * 10) / 10;
+      const mine = await getMyLearningStats();
+      if (mine.success && mine.data) {
+        lectureCount = Number(mine.data.enrolled_lectures || 0);
+        completedQuizCount = Number(mine.data.completed_quiz_count || 0);
+        avgScore =
+          mine.data.avg_score === null || mine.data.avg_score === undefined
+            ? null
+            : Number(mine.data.avg_score);
       }
     }
   } catch (err) {
@@ -174,8 +145,10 @@ export default async function DashboardPage() {
                     </svg>
                   </span>
                 </div>
-                <div className="db-stat-value">0</div>
-                <div className="db-stat-trend">Bắt đầu học ngay</div>
+                <div className="db-stat-value">{lectureCount}</div>
+                <div className="db-stat-trend">
+                  {lectureCount > 0 ? `Đã ghi danh ${lectureCount} bài giảng` : "Bắt đầu học ngay"}
+                </div>
               </div>
               <div className="db-stat" id="stat-done-quiz">
                 <div className="db-stat-header">

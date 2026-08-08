@@ -33,6 +33,29 @@ export async function getOverview() {
   }
 }
 
+export async function getMyLearningStats() {
+  try {
+    const token = await getToken();
+    const url = apiUrl("/api/analytics/me");
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      console.error(`[analytics] GET ${url} → ${res.status}: ${body}`);
+      return { error: `Lỗi server (${res.status})` };
+    }
+
+    const data = await res.json();
+    return { success: true, data: data.data };
+  } catch (e) {
+    console.error("[analytics] Connection error:", e);
+    return { error: `Lỗi kết nối: ${e instanceof Error ? e.message : String(e)}` };
+  }
+}
+
 export async function getLectureAnalytics(lectureId?: string) {
   try {
     const token = await getToken();

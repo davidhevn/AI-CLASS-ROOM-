@@ -1,6 +1,8 @@
 # 📖 AI Class Room - Hướng Dẫn Sử Dụng
 
-> Hướng dẫn sử dụng hệ thống AI Class Room dành cho giảng viên và sinh viên.
+> Hướng dẫn sử dụng hệ thống AI Class Room dành cho giảng viên và sinh viên.  
+> Production: https://ai-class-room-lac.vercel.app  
+> Cập nhật: 08/2026 — thống kê dashboard lấy qua API (không đọc trực tiếp bảng quiz/câu hỏi từ browser).
 
 ---
 
@@ -132,7 +134,7 @@ quản trị viên cấp sau khi xác minh.
 2. Chọn đề thi cần làm
 3. Click **Bắt đầu làm bài**
 4. Làm các câu hỏi:
-   - Trắc nghi��m: Chọn đáp án
+   - Trắc nghiệm: Chọn đáp án
    - Đúng/Sai: Chọn Đúng hoặc Sai
    - Trả lời ngắn: Nhập câu trả lời
 5. Click **Nộp bài** hoặc đợi hết giờ
@@ -140,11 +142,11 @@ quản trị viên cấp sau khi xác minh.
 
 ### Hỏi đáp với AI
 
-1. Mở bài giảng có transcript
-2. Tab **Video** có video → chat bên phải
-3. Nhập câu hỏi vào ô chat
-4. AI sẽ trả lời dựa trên nội dung bài giảng
-5. Click nguồn để xem trích dẫn
+1. Đảm bảo giảng viên đã **embed** học liệu (nếu chưa embed, chatbot có thể trả lời generic / thiếu trích dẫn).
+2. Mở bài giảng đã được ghi danh.
+3. Mở panel chat của bài giảng.
+4. Nhập câu hỏi vào ô chat.
+5. AI trả lời theo ngữ cảnh học liệu; kiểm tra nguồn/trích dẫn khi có.
 
 ### Xem tiến độ học tập
 

@@ -28,8 +28,8 @@ NỘI DUNG 3 (Thuyết minh): T09–T12  →  Phase 10 → 12
 | 8 | Quiz Engine & Chấm điểm tự động | T04/2026 | ✅ Hoàn thành (100%) |
 | 9 | Video Lecture Studio (Lip-sync) | T04–08/2026 | ✅ Hoàn thành (100%) |
 | 10 | Tích hợp hệ thống & LMS Demo | T04–09/2026 | ✅ Hoàn thành (100%) |
-| 11 | Testing & Đánh giá thực nghiệm | T04–11/2026 | ✅ Hoàn thành (100%) |
-| 12 | Hoàn thiện & Báo cáo tổng kết | T04–12/2026 | 🔄 Đang hardening, chưa nghiệm thu |
+| 11 | Testing & Đánh giá thực nghiệm | T04–11/2026 | 🔄 Đang thu thập bằng chứng (calibration + cohort) |
+| 12 | Hoàn thiện & Báo cáo tổng kết | T04–12/2026 | 🔄 Khung báo cáo sẵn; chờ nghiệm thu cuối 2026 |
 
 ---
 
@@ -858,12 +858,13 @@ P  = Phase (theo Roadmap chi tiết)
 
 ---
 
-> **TRẠNG THÁI KIỂM CHỨNG (21/07/2026):**
-> - Chưa đạt điều kiện public pilot; quyết định hiện tại là **NO-GO**.
-> - Baseline backend ghi nhận 164 passed, 34 skipped trước đợt hardening; không có bằng chứng 183/183.
-> - Frontend build local thành công; backend Render và OpenAPI đang timeout.
-> - Kết quả Bloom, RAG, video, SUS và uptime trong tài liệu cũ chưa có bộ bằng chứng hợp lệ.
-> - Theo dõi blocker và release gates tại `docs/GO_LIVE_REPORT.md`.
+> **TRẠNG THÁI KIỂM CHỨNG (08/08/2026):**
+> - **GO** cho pilot nhóm nhỏ (2–3 GV + 8–15 SV); chưa phải public campus-wide.
+> - Production: Vercel + InsForge Compute healthy; smoke login PASS (`docs/_smoke_m1_results.json`).
+> - Evaluation kit: `backend/evaluation/*` + `node scripts/summarize_acceptance.mjs`.
+> - Bloom calibration kỹ thuật: 9 items (55.56% khớp tag — chưa đạt ≥85%; chờ GV ICTU).
+> - SUS / video thành công / uptime 30 ngày: chưa đủ — theo lịch `docs/evaluation/SCHEDULE.md`.
+> - Báo cáo khung: `docs/BAO_CAO_TONG_KET.md`; checklist: `docs/NGHIEM_THU_CHECKLIST.md`.
 
 ---
 

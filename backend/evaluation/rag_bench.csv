@@ -1,0 +1,21 @@
+item_id,lecture_id,language,question,expected_topic,answer_ok,citation_ok,notes
+rag-01,pending-material-01,vi,AI được dùng để làm gì trong giáo dục trực tuyến?,ứng dụng AI giáo dục,,,Ask after embed
+rag-02,pending-material-01,vi,RAG là gì và tại sao cần truy hồi học liệu?,RAG,,,Ask after embed
+rag-03,pending-material-01,vi,Liệt kê các mức Bloom được đề cập trong tài liệu.,Bloom,,,Ask after embed
+rag-04,pending-material-01,vi,Chatbot học liệu khác gì chatbot tổng quát?,RAG vs LLM,,,Ask after embed
+rag-05,pending-material-01,vi,Giảng viên dùng hệ thống để tạo ngân hàng câu hỏi như thế nào?,workflow GV,,,Ask after embed
+rag-06,pending-material-01,vi,Sinh viên có thể hỏi gì sau khi học video?,workflow SV,,,Ask after embed
+rag-07,pending-material-01,vi,Vì sao cần watermark trên nội dung sinh?,bảo mật,,,Ask after embed
+rag-08,pending-material-01,vi,Phân biệt nhớ và áp dụng theo Bloom.,Bloom,,,Ask after embed
+rag-09,pending-material-01,vi,Thành phần nào dùng pgvector?,RAG embeddings,,,Ask after embed
+rag-10,pending-material-01,vi,Mục tiêu accuracy sinh câu hỏi của đề tài là bao nhiêu?,NFR,,,Ask after embed
+rag-11,pending-material-02,en,What are the six Bloom taxonomy levels?,Bloom,,,Ask after embed
+rag-12,pending-material-02,en,Why tag generated quiz items with Bloom levels?,Bloom tagging,,,Ask after embed
+rag-13,pending-material-02,en,What is the difference between Remember and Evaluate?,Bloom,,,Ask after embed
+rag-14,pending-material-02,en,How should teachers review auto-generated questions?,teacher review,,,Ask after embed
+rag-15,pending-material-02,en,What document language pairs does the pilot test?,VI+EN,,,Ask after embed
+rag-16,pending-material-02,en,Define apply-level questions in one sentence.,Bloom apply,,,Ask after embed
+rag-17,pending-material-02,en,What risk appears if a quiz only uses Remember items?,assessment quality,,,Ask after embed
+rag-18,pending-material-02,en,Which stack component stores embeddings?,pgvector,,,Ask after embed
+rag-19,pending-material-02,en,What should happen before RAG citations are expected?,embed lecture,,,Ask after embed
+rag-20,pending-material-02,en,Summarize why bilingual materials are used in evaluation.,VI+EN,,,Ask after embed

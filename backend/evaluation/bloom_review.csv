@@ -1,1 +1,20 @@
 item_id,document_id,language,question,expected_level,observed_level,reviewer,notes
+d85ce43f-5c03-4e9a-82f2-d4e7a83b3925,db-questions,en,What type of learning finds structure without labels?,understand,understand,technical_calibration_2026-08-08,Requires classifying unsupervised learning concept
+f6bf995d-1f50-45ac-846b-f4720d18a378,db-questions,en,What type of learning uses labeled data?,understand,remember,technical_calibration_2026-08-08,Definition recall of supervised learning
+cf44dcec-ae64-43bc-87f9-787d31e27adb,db-questions,en,What is a characteristic of neural network learning?,understand,understand,technical_calibration_2026-08-08,Asks for characteristic/explanation
+e71544c5-462e-46eb-a1a6-fd567fb22607,db-questions,en,What is a key characteristic of unsupervised learning?,understand,remember,technical_calibration_2026-08-08,Mostly definitional recall
+636e02b9-5860-4ee9-8ef0-3865bf36efb7,db-questions,en,What type of learning uses labeled data?,understand,remember,technical_calibration_2026-08-08,Duplicate stem; recall
+751aad34-fd9d-4e0f-a1bc-f03cf0987a35,db-questions,en,What type of learning is a subset of artificial intelligence?,remember,remember,technical_calibration_2026-08-08,Factual hierarchy recall
+ad58e805-2b1e-44e4-aac1-ab22a3a24b08,db-questions,en,What type of learning uses labeled data?,understand,remember,technical_calibration_2026-08-08,Duplicate stem; recall
+d497fda1-b58d-467c-b1c4-c2eec0777e68,db-questions,en,Which learning method does not require labeled data?,understand,understand,technical_calibration_2026-08-08,Discrimination among methods
+8e8cf254-e8c3-4d04-b819-4d05413bba21,db-questions,en,What is the primary function of neural networks in machine learning?,understand,understand,technical_calibration_2026-08-08,Conceptual function
+mat-vi-01,01_intro_ai_vi,vi,AI trong giáo dục được dùng để làm gì?,understand,,pending_teacher,Fill during GV session
+mat-vi-02,01_intro_ai_vi,vi,Liệt kê sáu mức của phân loại Bloom.,remember,,pending_teacher,Fill during GV session
+mat-vi-03,01_intro_ai_vi,vi,Giải thích sự khác nhau giữa nhớ và áp dụng trong Bloom.,understand,,pending_teacher,Fill during GV session
+mat-vi-04,01_intro_ai_vi,vi,Vì sao RAG giúp giảm trả lời bịa trong chatbot học liệu?,analyze,,pending_teacher,Fill during GV session
+mat-vi-05,01_intro_ai_vi,vi,Đề xuất cách kết hợp quiz và chatbot trong một buổi học.,create,,pending_teacher,Fill during GV session
+mat-en-01,02_bloom_taxonomy_en,en,Name the six Bloom taxonomy levels.,remember,,pending_teacher,Fill during GV session
+mat-en-02,02_bloom_taxonomy_en,en,Explain why Bloom tagging matters for auto-generated quizzes.,understand,,pending_teacher,Fill during GV session
+mat-en-03,02_bloom_taxonomy_en,en,Classify: 'Define supervised learning' — which Bloom level?,apply,,pending_teacher,Fill during GV session
+mat-en-04,02_bloom_taxonomy_en,en,Compare Remember vs Evaluate question stems.,analyze,,pending_teacher,Fill during GV session
+mat-en-05,02_bloom_taxonomy_en,en,Critique a quiz that only uses Remember items.,evaluate,,pending_teacher,Fill during GV session

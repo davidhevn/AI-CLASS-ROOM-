@@ -1,8 +1,9 @@
 {
+  "generated_at": "2026-08-08T08:33:42.658Z",
   "bloom": {
-    "reviewed_items": 0,
-    "correct_items": 0,
-    "accuracy_percent": null,
+    "reviewed_items": 9,
+    "correct_items": 5,
+    "accuracy_percent": 55.56,
     "target_percent": 85,
     "achieved": false
   },
@@ -12,5 +13,32 @@
     "target_score": 68,
     "achieved": false
   },
-  "note": "A missing value is unverified and must not be reported as achieved."
+  "video": {
+    "jobs_recorded": 0,
+    "avg_wall_per_script_ratio": null,
+    "target_ratio_lt": 0.5,
+    "achieved": false
+  },
+  "rag": {
+    "graded_items": 0,
+    "answer_accuracy_percent": null,
+    "citation_accuracy_percent": null
+  },
+  "language": {
+    "tested_flows": 2,
+    "vietnamese_ok": true,
+    "english_ok": true,
+    "achieved": true
+  },
+  "uptime": {
+    "samples": 3,
+    "ok_samples": 3,
+    "uptime_percent": 100,
+    "target_percent": 95,
+    "achieved": false,
+    "first_sample_utc": "2026-08-08T08:32:03.797Z",
+    "last_sample_utc": "2026-08-08T08:32:03.797Z",
+    "window_note": "achieved requires >=95% and enough samples; 30-day claim needs ~30d of probes"
+  },
+  "note": "A missing value is unverified and must not be reported as achieved. Human cohort results supersede technical calibration rows."
 }

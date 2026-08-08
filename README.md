@@ -34,7 +34,8 @@ Upload PDF/Word → Extract Text → Generate Questions → Create Quiz → Auto
 | Service | URL |
 |---------|-----|
 | Frontend | https://ai-class-room-lac.vercel.app |
-| Backend API | Pending production redeploy |
+| Backend API | https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev |
+| API docs | https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev/docs |
 | InsForge | https://di33vg9f.ap-southeast.insforge.app |
 
 ---
@@ -159,23 +160,23 @@ npx @insforge/cli db migrations up --all
 
 ---
 
-## Current Status (07/2026)
+## Current Status (08/2026)
 
 | Phase | Status |
 |-------|--------|
 | Phase 1-4 (Setup) | ✅ 100% |
 | Phase 5 (Dashboard) | ✅ 100% |
-| Phase 6 (Question Gen) | ✅ 100% (Tích hợp DeepSeek + Gemini + Cache) |
-| Phase 7 (RAG Chatbot) | ✅ 100% (Tích hợp DeepSeek + Gemini Reranking) |
-| Phase 8 (Quiz Engine) | ✅ 100% (Tích hợp DeepSeek Pro AI Grading) |
-| Phase 9 (Video Studio) | ✅ 100% |
+| Phase 6 (Question Gen) | ✅ 100% |
+| Phase 7 (RAG Chatbot) | ✅ 100% |
+| Phase 8 (Quiz Engine) | ✅ 100% |
+| Phase 9 (Video Studio) | ✅ Module done — re-measure video jobs in pilot |
 | Phase 10 (Integration) | ✅ 100% |
-| Phase 11 (Testing) | In progress — unit coverage exists; live E2E/evaluation pending |
-| Phase 12 (Finalize) | In progress — public pilot hardening |
+| Phase 11 (Testing) | 🔄 Evidence in progress — see `backend/evaluation/` |
+| Phase 12 (Finalize) | 🔄 Report kit ready — cohort SUS/uptime/video pending |
 
-**Release status: NO-GO for public pilot.** See `docs/GO_LIVE_REPORT.md` and
-`docs/PILOT_RUNBOOK.md`. Source-code completion percentages are not used as
-release evidence.
+**Release status: GO for small-cohort pilot** (2–3 GV + 8–15 SV), not campus-wide.
+See `docs/GO_LIVE_REPORT.md`, `docs/PILOT_RUNBOOK.md`, `docs/BAO_CAO_TONG_KET.md`.
+Acceptance numbers: `backend/evaluation/acceptance_summary.json` (do not invent missing metrics).
 
 ---
 

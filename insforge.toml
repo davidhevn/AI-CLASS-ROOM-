@@ -1,9 +1,6 @@
 [auth]
-allowed_redirect_urls = [
-  "http://localhost:3000/login",
-  "https://ai-class-room-lac.vercel.app/login",
-]
-require_email_verification = true
+allowed_redirect_urls = ["http://localhost:3000/login", "https://ai-class-room-lac.vercel.app/login"]
+require_email_verification = false
 verify_email_method = "code"
 reset_password_method = "code"
 disable_signup = false

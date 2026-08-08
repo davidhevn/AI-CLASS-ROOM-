@@ -1,0 +1,4 @@
+job_id,lecture_id,language,script_duration_sec,wall_clock_sec,status,notes
+604acbe4-83f6-4160-8802-88b4e4707b78,3a89527e-17a5-4dc8-988a-ae638932a0f1,vi,30,,failed,Historical pilot job failed; re-run in T10 GV session
+f41249ff-1db7-495d-b63d-710a27e61f73,50bf67ca-bb65-4a01-b02c-a9c374159a57,vi,30,,failed,Historical pilot job failed; re-run in T10 GV session
+80866a4d-4284-4b7c-8eff-624470d2297c,71318d6c-dfeb-417e-bcba-b1097fd912d4,vi,30,,failed,Historical pilot job failed; re-run in T10 GV session

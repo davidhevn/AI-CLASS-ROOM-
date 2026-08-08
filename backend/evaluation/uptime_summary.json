@@ -1,0 +1,10 @@
+{
+  "samples": 3,
+  "ok_samples": 3,
+  "uptime_percent": 100,
+  "target_percent": 95,
+  "achieved": false,
+  "first_sample_utc": "2026-08-08T08:32:03.797Z",
+  "last_sample_utc": "2026-08-08T08:32:03.797Z",
+  "window_note": "achieved requires >=95% and enough samples; 30-day claim needs ~30d of probes"
+}

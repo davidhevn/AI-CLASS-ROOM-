@@ -1,0 +1,40 @@
+{
+  "when": "2026-08-08T08:32:37.374Z",
+  "results": [
+    {
+      "name": "api/health",
+      "ok": true,
+      "status": 200,
+      "ms": 205,
+      "body": "{\"status\":\"healthy\",\"service\":\"AI Class Room API\",\"timestamp\":\"2026-08-08T08:32:22.070771+00:00\"}"
+    },
+    {
+      "name": "api/ready",
+      "ok": true,
+      "status": 200,
+      "ms": 75,
+      "body": "{\"status\":\"ready\"}"
+    },
+    {
+      "name": "api/health/db",
+      "ok": true,
+      "status": 200,
+      "ms": 76,
+      "body": "{\"status\":\"healthy\",\"database\":\"connected\",\"timestamp\":\"2026-08-08T08:32:22.225590+00:00\"}"
+    },
+    {
+      "name": "api/health/llm",
+      "ok": true,
+      "status": 200,
+      "ms": 1794,
+      "body": "{\"status\":\"healthy\",\"gemini\":\"configured\",\"groq\":\"configured\",\"deepseek\":\"missing\",\"huggingface\":\"configured\",\"gemini_test\":\"ok\",\"groq_test\":\"ok\",\"at_least_one_"
+    },
+    {
+      "name": "fe_register_or_login_dashboard",
+      "ok": true,
+      "after": "https://ai-class-room-lac.vercel.app/dashboard",
+      "email": "smoke.nckh.1786177933907@example.com"
+    }
+  ],
+  "ok": true
+}

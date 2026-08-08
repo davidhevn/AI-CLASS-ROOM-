@@ -1,0 +1,4 @@
+timestamp_utc,target,url,ok,status,latency_ms,error
+2026-08-08T08:32:03.797Z,frontend,https://ai-class-room-lac.vercel.app/,1,200,640,
+2026-08-08T08:32:03.797Z,api_health,https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev/health,1,200,6785,
+2026-08-08T08:32:03.797Z,api_ready,https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev/ready,1,200,186,

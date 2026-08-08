@@ -1,0 +1,11 @@
+flow,language,ok,tester,tested_at,notes
+register_login,vi,1,smoke_m1,2026-08-08,docs/_smoke_m1_results.json
+create_lecture_upload,vi,0,pending,,"Run in GV session"
+generate_questions,vi,0,pending,,"Run in GV session"
+generate_questions,en,0,pending,,"Run in GV session"
+quiz_attempt,vi,0,pending,,"Run in SV session"
+rag_chat,vi,0,pending,,"Requires embed"
+rag_chat,en,0,pending,,"Requires embed"
+video_job,vi,0,pending,,"Prior jobs failed; retry T10"
+video_job,en,0,pending,,"Retry T10"
+api_health_docs,en,1,smoke_m1,2026-08-08,OpenAPI/health in English keys
