@@ -19,7 +19,12 @@ node scripts/uptime_probe.mjs
 - Appends rows to `backend/evaluation/uptime_log.csv`
 - Writes `backend/evaluation/uptime_summary.json`
 
-Schedule every 15–30 minutes (Windows Task Scheduler, cron, or GitHub Action `.github/workflows/uptime-probe.yml`) starting from pilot day 0.
+Schedule every 15–30 minutes (Windows Task Scheduler or cron) starting from pilot day 0:
+
+```powershell
+# Example: run once, then register a Task Scheduler job pointing at this command
+node "E:\Cac du an visual\AI CLASS ROOM\scripts\uptime_probe.mjs"
+```
 
 ## Option B — UptimeRobot (recommended for thesis screenshots)
 
