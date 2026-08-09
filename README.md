@@ -1,194 +1,205 @@
-# 🎓 AI Class Room
+# AI Class Room
 
-> Nền tảng AI hỗ trợ dạy - học: tạo video bài giảng lip-sync, sinh câu hỏi theo Bloom, chấm điểm tự động và RAG chatbot theo ngữ cảnh học liệu.  
-> **100% free tier** – dự án NCKH cấp sinh viên, Trường ĐH CNTT&TT Thái Nguyên (ICTU), 2026.
+Nền tảng AI hỗ trợ dạy–học: xử lý học liệu, sinh câu hỏi theo Bloom, quiz & chấm điểm, RAG chatbot có trích dẫn, video bài giảng lip-sync và analytics.
 
-[![Frontend](https://img.shields.io/badge/Frontend-Vercel-000?logo=vercel)](https://vercel.com)
-[![Backend](https://img.shields.io/badge/Backend-Render-46E3B7?logo=render)](https://render.com)
-[![Backend Platform](https://img.shields.io/badge/BaaS-InsForge-6D5DFB)](https://insforge.dev)
-[![AI](https://img.shields.io/badge/AI-Gemini_2.0-4285F4?logo=google)](https://ai.google.dev)
+Dự án NCKH cấp sinh viên — Viện Đào tạo Quốc tế, Trường ĐH CNTT&TT Thái Nguyên (ICTU), 2026.
 
----
-
-## ✨ Điểm nổi bật
-
-- **Video Lecture Studio**: tạo video lip-sync từ text + ảnh giáo viên.
-- **Question Generator**: sinh câu hỏi tự động theo Bloom từ PDF/Word.
-- **Auto Grading**: chấm điểm trắc nghiệm & câu ngắn, có phản hồi AI.
-- **RAG Chatbot**: hỏi-đáp theo ngữ cảnh học liệu với trích dẫn nguồn.
-- **Learning Analytics**: theo dõi tiến độ học tập & sẵn sàng tích hợp LMS.
-
-### Core Flow
-```
-Upload PDF/Word → Extract Text → Generate Questions → Create Quiz → Auto Grading
-                                                         ↓
-                            RAG Chatbot ← Embeddings (pgvector)
-                                                         ↓
-                            Video Lip-sync (TTS + LivePortrait) → Video Player → Progress Tracking
-```
+[![Production](https://img.shields.io/badge/App-aiclassroom.io.vn-0EA5E9)](https://aiclassroom.io.vn)
+[![Frontend](https://img.shields.io/badge/Frontend-Cloudflare_Workers-F38020?logo=cloudflare)](https://workers.cloudflare.com)
+[![Backend](https://img.shields.io/badge/API-InsForge_Compute-6D5DFB)](https://insforge.dev)
+[![BaaS](https://img.shields.io/badge/Data-InsForge_Postgres-6D5DFB)](https://insforge.dev)
 
 ---
 
-## 🔗 Demo
+## Demo
 
 | Service | URL |
 |---------|-----|
-| Frontend | https://ai-class-room-lac.vercel.app |
-| Backend API | https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev |
+| App (production) | https://aiclassroom.io.vn |
+| API | https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev |
 | API docs | https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev/docs |
-| InsForge | https://di33vg9f.ap-southeast.insforge.app |
+| InsForge project | https://di33vg9f.ap-southeast.insforge.app |
+| Uptime summary | https://ai-classroom-uptime-probe.nguyendaihoangbs05kaka.workers.dev/summary |
 
 ---
 
-## 🧱 Tech Stack
+## Tính năng chính
+
+- **Document pipeline (async):** upload PDF/DOCX/PPTX ≤ 50MB → extract → dense summary → embeddings (pgvector)
+- **Question Generator:** sinh câu hỏi theo cấp độ Bloom từ học liệu
+- **Quiz & Auto Grading:** trắc nghiệm / đúng–sai / câu ngắn, phản hồi AI
+- **RAG Chatbot:** hỏi–đáp theo ngữ cảnh bài giảng, tóm tắt + citation có excerpt
+- **Video Lecture Studio:** lip-sync từ script + ảnh giáo viên (TTS)
+- **Learning Analytics:** tiến độ, điểm quiz, tổng quan giảng viên
+
+```text
+Upload tài liệu → Queue extract/summary/embed → Sinh câu hỏi / Quiz
+                              ↓
+                    RAG Chat (summary + chunks + citations)
+                              ↓
+              Video lip-sync → Player → Progress / Analytics
+```
+
+---
+
+## Tech stack
 
 | Layer | Technology | Hosting |
-|-------|-----------|---------|
-| Frontend | Next.js 16 (App Router) | Vercel (Free) |
-| Backend | FastAPI (Python 3.12) | Render (Free) |
+|-------|------------|---------|
+| Frontend | Next.js 16 (App Router) + OpenNext | Cloudflare Workers |
+| Backend API | FastAPI (Python 3.12) | InsForge Compute (Fly.io, region `sin`) |
 | Database | PostgreSQL + pgvector | InsForge |
-| Auth & Storage | InsForge Auth + private buckets | InsForge |
-| AI/LLM | DeepSeek V4 (Flash/Pro) + Gemini 2.0 Flash + Groq | Google AI + Groq + DeepSeek | Free/Paid |
-| Video | LivePortrait + Edge-TTS | HF Spaces (Free) | $0 |
-| CI/CD | GitHub Actions | GitHub (Free) | $0 |
-
-**Chi phí vận hành: Rất nhỏ/Free tier (tùy thuộc vào DeepSeek API key)**
+| Auth & Storage | InsForge Auth + private buckets (S3 upload-strategy) | InsForge |
+| AI / LLM | DeepSeek V4 + Gemini + Groq | Provider APIs |
+| Embeddings | Gemini `gemini-embedding-001` (768-d) | Google AI |
+| Video | LivePortrait + Edge-TTS | Hugging Face Spaces |
+| Uptime | Cloudflare Worker cron + Keep-Alive Action | Cloudflare / GitHub |
 
 ---
 
-## 📦 Cấu trúc dự án
+## Cấu trúc repo
 
-```
+```text
 AI-CLASS-ROOM/
-├── frontend/               # Next.js (Vercel)
-│   ├── app/                # App Router pages
-│   ├── components/         # React components
-│   ├── actions/            # Server actions
-│   └── lib/                # Utils & InsForge client
-│
-├── backend/                # FastAPI (Render)
-│   ├── app/
-│   │   ├── routers/        # API endpoints
-│   │   ├── services/       # Business logic
-│   │   ├── models/         # Pydantic schemas
-│   │   └── utils/          # InsForge REST adapter, prompts
-│   ├── tests/              # Pytest tests
-│   ├── Dockerfile
-│   └── requirements.txt
-│
-├── migrations/             # InsForge-managed SQL migrations
-│
-├── docs/                   # Documentation
-│   ├── TECHNICAL.md        # Technical architecture
-│   └── USER_MANUAL.md      # User guide
-│
-├── ROADMAP.md              # Development roadmap
-└── README.md               # This file
+├── frontend/                 # Next.js → Cloudflare Workers (OpenNext)
+├── backend/                  # FastAPI → InsForge Compute
+├── migrations/               # InsForge SQL migrations
+├── database/migrations/      # Mirror / reference SQL
+├── cloudflare/uptime-probe/  # Cron uptime worker
+├── docs/                     # Manual, technical, pilot, pipeline
+├── design-system/            # Design notes
+├── scripts/                  # Smoke & ops helpers
+└── README.md
 ```
 
 ---
 
-## 🚀 Quick Start
+## Quick start (local)
 
-### Prerequisites
+### Yêu cầu
+
 - Node.js 20+
 - Python 3.12+
-- Git
+- InsForge CLI (`npx @insforge/cli`)
 
-### 1) Clone repository
+### Clone
+
 ```bash
 git clone https://github.com/davidhevn/AI-CLASS-ROOM-.git
 cd AI-CLASS-ROOM-
 ```
 
-### 2) Backend
+### Backend
+
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate       # Windows
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS/Linux
 pip install -r requirements.txt
-cp .env.example .env
+cp .env.example .env            # điền InsForge + LLM keys
 uvicorn app.main:app --reload --port 8000
 ```
 
-### 3) Frontend
+### Frontend
+
 ```bash
 cd frontend
 npm install
-cp .env.example .env.local
+cp .env.example .env.local      # INSFORGE + NEXT_PUBLIC_API_URL
 npm run dev
 ```
 
-### 4) InsForge backend
+### InsForge
+
 ```bash
 npx @insforge/cli login
 npx @insforge/cli link
 npx @insforge/cli db migrations up --all
 ```
 
----
+### Deploy (tóm tắt)
 
-## 🔑 Environment Variables
+```bash
+# API (always-on, region Singapore)
+npx @insforge/cli compute deploy backend --name ai-class-room-api \
+  --port 8000 --env-file backend/.env.compute --always-on --region sin
 
-### Backend (.env)
-| Variable | Description |
-|----------|-------------|
-| `INSFORGE_URL` | InsForge project URL |
-| `INSFORGE_ANON_KEY` | InsForge user-scoped anon key |
-| `INSFORGE_API_KEY` | InsForge admin key (server-only) |
-| `DEEPSEEK_API_KEY` | DeepSeek Platform API Key (Premium LLM provider) |
-| `GEMINI_API_KEY` | Google AI Studio API key |
-| `GROQ_API_KEY` | Groq Cloud API key |
+# Frontend
+cd frontend && npm run deploy
+```
 
-### Frontend (.env.local)
-| Variable | Description |
-|----------|-------------|
-| `NEXT_PUBLIC_INSFORGE_URL` | InsForge project URL |
-| `NEXT_PUBLIC_INSFORGE_ANON_KEY` | InsForge anon key |
-| `NEXT_PUBLIC_API_URL` | Backend API URL |
+Chi tiết domain/Workers: [`docs/DOMAIN_AICLASSROOM.md`](docs/DOMAIN_AICLASSROOM.md)  
+Pipeline tài liệu: [`docs/DOCUMENT_PIPELINE.md`](docs/DOCUMENT_PIPELINE.md)
 
 ---
 
-## 📖 Documentation
+## Biến môi trường
 
-| Document | Link |
-|----------|------|
-| User Manual | docs/USER_MANUAL.md |
-| Technical Docs | docs/TECHNICAL.md |
-| API Reference | `http://localhost:8000/docs` until production redeploy |
-| SUS Survey Form | docs/SUS_Survey.md |
+### Backend
 
----
+| Variable | Mô tả |
+|----------|--------|
+| `INSFORGE_URL` | URL dự án InsForge |
+| `INSFORGE_ANON_KEY` | Anon key |
+| `INSFORGE_API_KEY` | Admin key (chỉ server) |
+| `DEEPSEEK_API_KEY` / `GEMINI_API_KEY` / `GROQ_API_KEY` | LLM providers |
+| `MAX_UPLOAD_MB` | Giới hạn upload (mặc định `50`) |
 
-## Current Status (08/2026)
+### Frontend
 
-| Phase | Status |
-|-------|--------|
-| Phase 1-4 (Setup) | ✅ 100% |
-| Phase 5 (Dashboard) | ✅ 100% |
-| Phase 6 (Question Gen) | ✅ 100% |
-| Phase 7 (RAG Chatbot) | ✅ 100% |
-| Phase 8 (Quiz Engine) | ✅ 100% |
-| Phase 9 (Video Studio) | ✅ Module done — re-measure video jobs in pilot |
-| Phase 10 (Integration) | ✅ 100% |
-| Phase 11 (Testing) | 🔄 Evidence in progress — see `backend/evaluation/` |
-| Phase 12 (Finalize) | 🔄 Report kit ready — cohort SUS/uptime/video pending |
+| Variable | Mô tả |
+|----------|--------|
+| `NEXT_PUBLIC_INSFORGE_URL` | InsForge URL |
+| `NEXT_PUBLIC_INSFORGE_ANON_KEY` | Anon key (Workers secret nếu cần) |
+| `NEXT_PUBLIC_API_URL` | URL FastAPI |
+| `NEXT_PUBLIC_APP_URL` | Origin app (`https://aiclassroom.io.vn`) |
+| `NEXT_PUBLIC_MAX_UPLOAD_MB` | Giới hạn client (mặc định `50`) |
 
-**Release status: GO for small-cohort pilot** (2–3 GV + 8–15 SV), not campus-wide.
-See `docs/GO_LIVE_REPORT.md`, `docs/PILOT_RUNBOOK.md`, `docs/BAO_CAO_TONG_KET.md`.
-Acceptance numbers: `backend/evaluation/acceptance_summary.json` (do not invent missing metrics).
+Không commit file `.env*` — xem `.gitignore`.
 
 ---
 
-## 👨‍💻 Author
+## Tài liệu
 
-**Nguyễn Đại Hoàng** – CNNT QT K22B  
-Viện Đào tạo Quốc tế – Trường ĐH CNTT&TT, ĐH Thái Nguyên (ICTU)
+| Tài liệu | Đường dẫn |
+|----------|-----------|
+| Hướng dẫn người dùng | [`docs/USER_MANUAL.md`](docs/USER_MANUAL.md) |
+| Kiến trúc kỹ thuật | [`docs/TECHNICAL.md`](docs/TECHNICAL.md) |
+| Document pipeline | [`docs/DOCUMENT_PIPELINE.md`](docs/DOCUMENT_PIPELINE.md) |
+| Domain / Cloudflare | [`docs/DOMAIN_AICLASSROOM.md`](docs/DOMAIN_AICLASSROOM.md) |
+| Pilot runbook | [`docs/PILOT_RUNBOOK.md`](docs/PILOT_RUNBOOK.md) |
+| Uptime monitoring | [`docs/UPTIME_MONITORING.md`](docs/UPTIME_MONITORING.md) |
+| Roadmap | [`ROADMAP.md`](ROADMAP.md) |
+
+---
+
+## Trạng thái (08/2026)
+
+| Hạng mục | Trạng thái |
+|----------|------------|
+| Auth / Dashboard / Lectures | Production |
+| Async document pipeline + RAG citations | Production |
+| Quiz / Grading / Analytics | Production |
+| Video Studio | Module xong — đo lại job trong pilot |
+| Frontend hosting | Cloudflare Workers (`aiclassroom.io.vn`) |
+| API hosting | InsForge Compute (always-on) |
+
+**GO** cho pilot nhỏ (2–3 GV + 8–15 SV), chưa campus-wide.  
+Xem `docs/GO_LIVE_REPORT.md`, `docs/PILOT_RUNBOOK.md`, `docs/BAO_CAO_TONG_KET.md`.
+
+---
+
+## Tác giả
+
+**Nguyễn Đại Hoàng** — CNNT QT K22B  
+Viện Đào tạo Quốc tế — Trường ĐH CNTT&TT, ĐH Thái Nguyên (ICTU)
 
 **Cố vấn khoa học:** ThS. Vũ Đức Quang
 
 ---
 
-## 📄 License
+## License
 
-This project is developed for academic research purposes at ICTU.
+Phát triển phục vụ nghiên cứu khoa học tại ICTU.  
+Repo hiện đang ở chế độ private.
