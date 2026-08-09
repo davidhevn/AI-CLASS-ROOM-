@@ -20,13 +20,15 @@ def _update_lecture(supabase_admin, lecture_id: str, fields: dict) -> None:
 
 
 def _fail(supabase_admin, lecture_id: str, message: str) -> None:
+    from app.utils.text_sanitize import sanitize_db_text
+
     logger.error("Document pipeline failed for %s: %s", lecture_id, message)
     _update_lecture(
         supabase_admin,
         lecture_id,
         {
             "embedding_status": "failed",
-            "process_error": message[:2000],
+            "process_error": sanitize_db_text(message)[:2000],
             "process_progress": 0,
         },
     )
@@ -98,7 +100,7 @@ def process_lecture_document(lecture_id: str) -> dict:
             lecture_id,
             {
                 "embedding_status": "processing",
-                "process_error": None,
+                "process_error": "",
                 "process_progress": 10,
             },
         )
@@ -115,7 +117,7 @@ def process_lecture_document(lecture_id: str) -> dict:
         filename = os.path.basename(document_path) or "document.pdf"
         _update_lecture(supabase_admin, lecture_id, {"process_progress": 25})
 
-        # 2. Extract text
+        # 2. Extract text (NUL/control chars stripped for InsForge JSON)
         doc = extract_text(filename, file_bytes)
         if not doc.text or not doc.text.strip():
             raise ValueError(
@@ -123,18 +125,22 @@ def process_lecture_document(lecture_id: str) -> dict:
                 "PDF scan (ảnh) chưa được hỗ trợ OCR trong phiên bản này."
             )
 
+        clean_text = doc.text
         _update_lecture(
             supabase_admin,
             lecture_id,
             {
-                "transcript": doc.text,
+                "transcript": clean_text,
                 "process_progress": 45,
-                "summary": None,
+                "summary": "",
+                "process_error": "",
             },
         )
 
         # 3. Dense summary (best-effort; pipeline continues if LLM fails)
-        summary = generate_dense_summary(doc.text)
+        from app.utils.text_sanitize import sanitize_db_text
+
+        summary = sanitize_db_text(generate_dense_summary(clean_text) or "")
         _update_lecture(
             supabase_admin,
             lecture_id,
@@ -148,7 +154,7 @@ def process_lecture_document(lecture_id: str) -> dict:
         _update_lecture(supabase_admin, lecture_id, {"process_progress": 70})
         embed_result = embed_and_store(
             lecture_id,
-            doc.text,
+            clean_text,
             supabase_admin,
             manage_status=False,
         )

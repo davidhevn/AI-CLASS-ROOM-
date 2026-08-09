@@ -470,7 +470,7 @@ async def upload_document(
             "transcript": None,
             "summary": None,
             "embedding_status": "queued",
-            "process_error": None,
+            "process_error": "",
             "process_progress": 0,
         }
     ).eq("id", lecture_id).execute()
@@ -544,7 +544,7 @@ async def reprocess_document(
     supabase_admin.table("lectures").update(
         {
             "embedding_status": "queued",
-            "process_error": None,
+            "process_error": "",
             "process_progress": 0,
         }
     ).eq("id", lecture_id).execute()

@@ -11,6 +11,7 @@ from urllib.parse import quote
 import httpx
 
 from app.config import get_settings
+from app.utils.text_sanitize import sanitize_json_payload
 
 logger = logging.getLogger(__name__)
 
@@ -133,11 +134,14 @@ class QueryBuilder:
         headers = self.client.headers.copy()
         if self.prefer:
             headers["Prefer"] = ",".join(self.prefer)
+        payload = (
+            sanitize_json_payload(self.payload) if self.payload is not None else None
+        )
         response = self.client.http.request(
             self.method,
             f"/api/database/records/{quote(self.table, safe='')}",
             params=self.params,
-            json=self.payload,
+            json=payload,
             headers=headers,
         )
         _raise_for_status(response)

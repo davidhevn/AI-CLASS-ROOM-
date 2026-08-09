@@ -102,6 +102,20 @@ def extract_text_from_pptx(file_bytes: bytes) -> ExtractedDocument:
         raise ValueError(f"Không thể đọc file PowerPoint: {str(e)}")
 
 
+def _finalize_document(doc: ExtractedDocument) -> ExtractedDocument:
+    """Normalize extracted text so InsForge JSON/Postgres accepts it."""
+    from app.utils.text_sanitize import sanitize_db_text
+
+    cleaned = sanitize_db_text(doc.text)
+    return ExtractedDocument(
+        text=cleaned,
+        page_count=doc.page_count,
+        file_type=doc.file_type,
+        char_count=len(cleaned),
+        word_count=len(cleaned.split()) if cleaned else 0,
+    )
+
+
 def extract_text(filename: str, file_bytes: bytes) -> ExtractedDocument:
     """
     Auto-detect file type and extract text accordingly.
@@ -116,15 +130,16 @@ def extract_text(filename: str, file_bytes: bytes) -> ExtractedDocument:
     name_lower = filename.lower()
 
     if name_lower.endswith(".pdf"):
-        return extract_text_from_pdf(file_bytes)
+        doc = extract_text_from_pdf(file_bytes)
     elif name_lower.endswith(".docx"):
-        return extract_text_from_word(file_bytes)
+        doc = extract_text_from_word(file_bytes)
     elif name_lower.endswith((".pptx", ".ppt")):
-        return extract_text_from_pptx(file_bytes)
+        doc = extract_text_from_pptx(file_bytes)
     else:
         raise ValueError(
             f"Định dạng file không được hỗ trợ: {filename}. Vui lòng upload PDF, DOCX hoặc PPTX."
         )
+    return _finalize_document(doc)
 
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".pptx"}

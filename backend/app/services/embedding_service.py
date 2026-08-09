@@ -21,6 +21,10 @@ EMBEDDING_MODEL = "models/gemini-embedding-001"
 EMBED_MAX_RETRIES = 3
 EMBED_RETRY_DELAY = 1.5
 DB_INSERT_BATCH = 10
+# After a quota/rate-limit hit, cool down before the next chunk.
+EMBED_QUOTA_COOLDOWN = 8.0
+# Small gap between successful embeds to reduce free-tier 429s on large PDFs.
+EMBED_SUCCESS_GAP = 0.25
 
 
 def chunk_text(text: str) -> list[str]:
@@ -76,10 +80,14 @@ def embed_text(text: str) -> Optional[list[float]]:
                 return result["embedding"]
             except Exception as e:
                 last_error = e
+                err = str(e)
                 logger.warning(
                     "Embedding attempt %s failed: %s", attempt + 1, e
                 )
-                if attempt < EMBED_MAX_RETRIES - 1:
+                # Rate limit / quota: backoff harder, then give up this chunk.
+                if "429" in err or "quota" in err.lower() or "rate" in err.lower():
+                    time.sleep(EMBED_QUOTA_COOLDOWN * (attempt + 1))
+                elif attempt < EMBED_MAX_RETRIES - 1:
                     time.sleep(EMBED_RETRY_DELAY * (attempt + 1))
         logger.error("Embedding error after retries: %s", last_error)
         return None
@@ -124,16 +132,36 @@ def embed_and_store(
         stored = 0
         batch_rows: list[dict] = []
 
-        for idx, chunk_text_content in enumerate(chunks):
+        from app.utils.text_sanitize import sanitize_db_text
+
+        embedded_count = 0
+        consecutive_embed_failures = 0
+        for idx, raw_chunk in enumerate(chunks):
+            chunk_text_content = sanitize_db_text(raw_chunk)
+            if not chunk_text_content:
+                continue
             embedding = embed_text(chunk_text_content)
+            if embedding:
+                embedded_count += 1
+                consecutive_embed_failures = 0
+                time.sleep(EMBED_SUCCESS_GAP)
+            else:
+                consecutive_embed_failures += 1
+                # Abort early on sustained Gemini quota/network failures.
+                if consecutive_embed_failures >= 3 and embedded_count == 0:
+                    raise ValueError(
+                        "Không tạo được embeddings (Gemini quota/rate-limit hoặc API key). "
+                        "Vui lòng kiểm tra GEMINI_API_KEY / hạn mức rồi bấm Thử lại xử lý."
+                    )
+
+            # InsForge batch insert requires identical keys on every object.
             row = {
                 "lecture_id": lecture_id,
-                "chunk_index": idx,
+                "chunk_index": stored,
                 "chunk_text": chunk_text_content,
                 "token_count": max(1, len(chunk_text_content) // CHARS_PER_TOKEN),
+                "embedding": embedding,
             }
-            if embedding:
-                row["embedding"] = embedding
 
             batch_rows.append(row)
             stored += 1
@@ -143,14 +171,31 @@ def embed_and_store(
                 batch_rows = []
 
             # Light progress while outer pipeline owns status
-            if not manage_status and idx > 0 and idx % 20 == 0:
-                progress = min(95, 70 + int(25 * idx / max(len(chunks), 1)))
+            if not manage_status and stored > 0 and stored % 20 == 0:
+                progress = min(95, 70 + int(25 * stored / max(len(chunks), 1)))
                 supabase_admin.table("lectures").update(
                     {"process_progress": progress}
                 ).eq("id", lecture_id).execute()
 
         if batch_rows:
             supabase_admin.table("document_chunks").insert(batch_rows).execute()
+
+        if stored == 0:
+            raise ValueError("Không còn đoạn văn hợp lệ sau khi làm sạch văn bản")
+
+        if embedded_count == 0:
+            raise ValueError(
+                "Không tạo được embeddings (Gemini quota/rate-limit hoặc API key). "
+                "Vui lòng kiểm tra GEMINI_API_KEY / hạn mức rồi bấm Thử lại xử lý."
+            )
+
+        if embedded_count < stored:
+            logger.warning(
+                "Lecture %s: only %s/%s chunks have embeddings",
+                lecture_id,
+                embedded_count,
+                stored,
+            )
 
         if manage_status:
             supabase_admin.table("lectures").update({"embedding_status": "done"}).eq(
