@@ -93,6 +93,7 @@ export default function LectureDetailClient({
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [questionsLoading, setQuestionsLoading] = useState(false);
+  const [questionsError, setQuestionsError] = useState<string | null>(null);
 
   // Phase 8 quiz state
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
@@ -168,17 +169,27 @@ export default function LectureDetailClient({
 
   async function loadQuestions() {
     setQuestionsLoading(true);
+    setQuestionsError(null);
     try {
       const token = await getToken();
+      if (!token) {
+        setQuestionsError("Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.");
+        return;
+      }
       const res = await fetch(apiUrl(`/api/questions/?lecture_id=${id}`), {
         headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(25000),
       });
-      const data = await res.json();
-      if (data.success) {
-        setQuestions(data.data?.questions || []);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.detail || data?.message || `Không tải được câu hỏi (${res.status})`);
       }
-    } catch { /* silent */ }
-    setQuestionsLoading(false);
+      setQuestions(data.data?.questions || []);
+    } catch (error) {
+      setQuestionsError(error instanceof Error ? error.message : "Không tải được câu hỏi");
+    } finally {
+      setQuestionsLoading(false);
+    }
   }
 
   async function loadAnalytics(quizId: string) {
@@ -733,6 +744,18 @@ export default function LectureDetailClient({
               {questionsLoading ? (
                 <div style={{ display: "flex", justifyContent: "center", padding: "40px 0" }}>
                   <div className="upload-spinner" />
+                </div>
+              ) : questionsError ? (
+                <div className="auth-alert-error" style={{ marginTop: 8 }}>
+                  <span>{questionsError}</span>
+                  <button
+                    type="button"
+                    className="l-btn-secondary"
+                    style={{ marginLeft: 12 }}
+                    onClick={() => void loadQuestions()}
+                  >
+                    Thử lại
+                  </button>
                 </div>
               ) : (
                 <QuestionBankTable

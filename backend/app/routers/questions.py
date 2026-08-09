@@ -46,17 +46,38 @@ async def list_questions(
         raise HTTPException(status_code=403, detail="Ngân hàng câu hỏi chỉ dành cho giảng viên")
 
     try:
+        # Avoid PostgREST embeds here — nested `lectures(...)` has hung / 300'd
+        # on InsForge when relationship hints are ambiguous. Scope by lecture_id
+        # (access-checked) or by the teacher's lecture IDs instead.
         if lecture_id:
             require_lecture_access(lecture_id, user.id, profile, supabase_admin)
-        fields = "*, lectures(title, teacher_id)"
-        query = (
-            supabase_admin.table("questions")
-            .select(fields)
-            .order("created_at", desc=True)
-        )
+            query = (
+                supabase_admin.table("questions")
+                .select("*")
+                .eq("lecture_id", lecture_id)
+                .order("created_at", desc=True)
+            )
+        else:
+            owned = (
+                supabase_admin.table("lectures")
+                .select("id")
+                .eq("teacher_id", user.id)
+                .execute()
+            )
+            lecture_ids = [row["id"] for row in owned.data or []]
+            if not lecture_ids:
+                return ApiResponse(
+                    success=True,
+                    message="",
+                    data={"questions": [], "total": 0},
+                )
+            query = (
+                supabase_admin.table("questions")
+                .select("*")
+                .in_("lecture_id", lecture_ids)
+                .order("created_at", desc=True)
+            )
 
-        if lecture_id:
-            query = query.eq("lecture_id", lecture_id)
         if type:
             query = query.eq("type", type)
         if bloom_level:
@@ -65,16 +86,15 @@ async def list_questions(
         result = query.execute()
         questions = result.data or []
 
-        # Teacher: filter to own lectures only
-        if profile.get("role") == "teacher":
-            questions = [q for q in questions if q.get("lectures", {}).get("teacher_id") == user.id]
-
         return ApiResponse(
             success=True,
             message="",
             data={"questions": questions, "total": len(questions)},
         )
+    except HTTPException:
+        raise
     except Exception as e:
+        logger.error("list_questions failed: %s", e)
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -92,10 +112,10 @@ async def update_question(
         raise HTTPException(status_code=403, detail="Chỉ giảng viên mới có quyền chỉnh sửa")
 
     try:
-        # Verify ownership via lecture
+        # Verify ownership via lecture without nested embeds
         existing = (
             supabase_admin.table("questions")
-            .select("id, lecture_id, lectures(teacher_id)")
+            .select("id, lecture_id")
             .eq("id", question_id)
             .single()
             .execute()
@@ -104,9 +124,9 @@ async def update_question(
         if not existing.data:
             raise HTTPException(status_code=404, detail="Câu hỏi không tồn tại")
 
-        lecture_teacher = (existing.data.get("lectures") or {}).get("teacher_id")
-        if lecture_teacher != user.id:
-            raise HTTPException(status_code=403, detail="Không có quyền chỉnh sửa câu hỏi này")
+        require_lecture_access(
+            existing.data["lecture_id"], user.id, profile, supabase_admin, owner_only=True
+        )
 
         # Build update payload (only non-None fields)
         update_fields = {k: v for k, v in body.model_dump().items() if v is not None}
@@ -143,7 +163,7 @@ async def delete_question(
     try:
         existing = (
             supabase_admin.table("questions")
-            .select("id, lectures(teacher_id)")
+            .select("id, lecture_id")
             .eq("id", question_id)
             .single()
             .execute()
@@ -152,9 +172,9 @@ async def delete_question(
         if not existing.data:
             raise HTTPException(status_code=404, detail="Câu hỏi không tồn tại")
 
-        lecture_teacher = (existing.data.get("lectures") or {}).get("teacher_id")
-        if lecture_teacher != user.id:
-            raise HTTPException(status_code=403, detail="Không có quyền xóa câu hỏi này")
+        require_lecture_access(
+            existing.data["lecture_id"], user.id, profile, supabase_admin, owner_only=True
+        )
 
         supabase_admin.table("questions").delete().eq("id", question_id).execute()
         return ApiResponse(success=True, message="Đã xóa câu hỏi")

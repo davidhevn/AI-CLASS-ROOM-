@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { apiUrl } from "@/lib/api";
-import { createClient } from "@/lib/supabase/client";
+import { ensureBrowserAccessToken } from "@/lib/auth/browser-token";
 
 interface GenerateQuestionsRequest {
   count: number;
@@ -68,9 +68,8 @@ export default function GenerateQuestionsPanel({ lectureId, hasTranscript, onGen
     setSuccess(null);
 
     try {
-      const supabase = createClient();
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error("Chưa đăng nhập");
+      const accessToken = await ensureBrowserAccessToken();
+      if (!accessToken) throw new Error("Chưa đăng nhập");
 
       const body: Record<string, unknown> = {
         count: form.count,
@@ -82,10 +81,11 @@ export default function GenerateQuestionsPanel({ lectureId, hasTranscript, onGen
       const res = await fetch(apiUrl(`/api/lectures/${lectureId}/generate-questions`), {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${session.access_token}`,
+          Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(180000),
       });
 
       const data = await res.json();
