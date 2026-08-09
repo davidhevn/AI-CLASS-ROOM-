@@ -1,13 +1,11 @@
 # ================================================
-# Keep-Alive: Monitor InsForge, Render, and Vercel
-# Render free tier sleep sau 15 phút không dùng
-# → Ping mỗi 10 phút để giữ backend luôn awake
+# Keep-Alive: Monitor Fly API, InsForge, Cloudflare FE
 # ================================================
 name: Keep Alive
 
 on:
   schedule:
-    # Chạy mỗi 10 phút để prevent Render sleep
+    # Chạy mỗi 10 phút
     - cron: '*/10 * * * *'
   workflow_dispatch: # Cho phép chạy thủ công
 
@@ -17,9 +15,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Ping Backend (Render)
+      - name: Ping Backend (Fly)
         run: |
-          echo "Pinging Render backend..."
+          echo "Pinging Fly backend..."
           curl --fail --silent --show-error --retry 3 --retry-delay 10 \
             "${{ secrets.NEXT_PUBLIC_API_URL }}/ready"
 
@@ -29,11 +27,11 @@ jobs:
           curl --fail --silent --show-error --retry 2 \
             "${{ secrets.NEXT_PUBLIC_INSFORGE_URL }}/api/auth/public-config"
 
-      - name: Ping Frontend (Vercel)
+      - name: Ping Frontend (Cloudflare)
         run: |
-          echo "Pinging Vercel frontend..."
+          echo "Pinging Cloudflare frontend..."
           curl --fail --silent --show-error --retry 2 \
-            "https://ai-class-room-lac.vercel.app"
+            "https://aiclassroom.io.vn/"
 
       - name: Log result
         run: echo "✅ Keep-alive ping completed at $(date)"
