@@ -17,7 +17,11 @@ export async function getLectureQuestions(lectureId: string) {
       headers: {
         Authorization: `Bearer ${session.access_token}`,
       },
+      redirect: "manual",
     });
+    if (res.status >= 300 && res.status < 400) {
+      return { success: false, message: "API redirect không hợp lệ (HTTPS). Vui lòng thử lại." };
+    }
     return await res.json();
   } catch {
     return { success: false, message: "Lỗi kết nối server" };
@@ -46,8 +50,15 @@ export async function createQuiz(data: {
         Authorization: `Bearer ${session.access_token}`,
       },
       body: JSON.stringify(data),
+      redirect: "manual",
     });
-    const payload = await res.json();
+    if (res.status >= 300 && res.status < 400) {
+      return {
+        success: false,
+        message: "API redirect không hợp lệ (HTTPS). Vui lòng thử lại.",
+      };
+    }
+    const payload = await res.json().catch(() => null);
 
     if (!res.ok) {
       return {
@@ -72,9 +83,11 @@ export async function listQuizzes(lectureId?: string) {
   if (!session) return { success: false, message: "Chưa đăng nhập" };
 
   try {
-    const suffix = lectureId ? `?lecture_id=${encodeURIComponent(lectureId)}` : "";
+    const path = lectureId
+      ? `/api/quizzes/?lecture_id=${encodeURIComponent(lectureId)}`
+      : "/api/quizzes/";
     // Trailing slash required — FastAPI otherwise 307-redirects to http:// and fetch fails.
-    const res = await fetch(apiUrl(`/api/quizzes/${suffix}`), {
+    const res = await fetch(apiUrl(path), {
       headers: {
         Authorization: `Bearer ${session.access_token}`,
       },

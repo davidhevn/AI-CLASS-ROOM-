@@ -2,6 +2,14 @@ const LOCAL_API_URL = "http://127.0.0.1:8000";
 const PRODUCTION_API_URL =
   "https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev";
 
+/** Collection routes that FastAPI historically redirected with a trailing slash. */
+const SLASHED_COLLECTIONS = new Set([
+  "/api/quizzes",
+  "/api/questions",
+  "/api/lectures",
+  "/api/analytics",
+]);
+
 export function getApiBaseUrl(): string {
   let configured = process.env.NEXT_PUBLIC_API_URL?.trim();
   if (!configured) {
@@ -11,19 +19,36 @@ export function getApiBaseUrl(): string {
   }
   configured = configured.replace(/\/+$/, "");
   // Guard against mixed-content: HTTPS pages must not call http:// API hosts.
-  if (
-    configured.startsWith("http://") &&
-    (configured.includes("fly.dev") ||
-      configured.includes("insforge.app") ||
-      configured.includes("aiclassroom"))
-  ) {
-    configured = `https://${configured.slice("http://".length)}`;
+  if (configured.startsWith("http://")) {
+    const host = configured.slice("http://".length);
+    if (
+      host.includes("fly.dev") ||
+      host.includes("insforge.app") ||
+      host.includes("aiclassroom") ||
+      process.env.NODE_ENV === "production"
+    ) {
+      configured = `https://${host}`;
+    }
   }
   return configured;
 }
 
+/**
+ * Build an absolute API URL.
+ * Normalizes collection paths so we never trigger FastAPI slash-redirects
+ * that can rewrite Location to http:// behind TLS terminators.
+ */
 export function apiUrl(path: string): string {
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  let normalizedPath = path.startsWith("/") ? path : `/${path}`;
+
+  // /api/quizzes?lecture_id=x  →  /api/quizzes/?lecture_id=x
+  normalizedPath = normalizedPath.replace(/^(\/api\/[^/?#]+)(\?)/, "$1/$2");
+
+  // /api/quizzes  →  /api/quizzes/
+  if (SLASHED_COLLECTIONS.has(normalizedPath)) {
+    normalizedPath = `${normalizedPath}/`;
+  }
+
   return `${getApiBaseUrl()}${normalizedPath}`;
 }
 

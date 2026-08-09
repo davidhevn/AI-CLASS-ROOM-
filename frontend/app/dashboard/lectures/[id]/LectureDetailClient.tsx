@@ -156,15 +156,23 @@ export default function LectureDetailClient({
     setQuizzesLoading(true);
     try {
       const token = await getToken();
-      const res = await fetch(apiUrl(`/api/quizzes?lecture_id=${id}`), {
+      if (!token) return;
+      const res = await fetch(apiUrl(`/api/quizzes/?lecture_id=${id}`), {
         headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(25000),
+        redirect: "manual",
       });
-      const data = await res.json();
-      if (data.success) {
+      if (res.status >= 300 && res.status < 400) {
+        throw new Error("API redirect không hợp lệ (kiểm tra HTTPS)");
+      }
+      const data = await res.json().catch(() => null);
+      if (data?.success) {
         setQuizzes(data.data || []);
       }
     } catch { /* silent */ }
-    setQuizzesLoading(false);
+    finally {
+      setQuizzesLoading(false);
+    }
   }
 
   async function loadQuestions() {

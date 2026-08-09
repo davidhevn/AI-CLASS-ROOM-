@@ -55,6 +55,9 @@ def create_app() -> FastAPI:
         docs_url="/docs",
         redoc_url="/redoc",
         lifespan=lifespan,
+        # Avoid 307 redirects that emit http:// Location behind Fly TLS
+        # (browsers block those as Mixed Content from https://aiclassroom.io.vn).
+        redirect_slashes=False,
     )
 
     # --- CORS Middleware ---
