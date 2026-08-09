@@ -1,5 +1,16 @@
 [auth]
-allowed_redirect_urls = ["http://localhost:3000/login", "https://ai-class-room-lac.vercel.app/login"]
+allowed_redirect_urls = [
+  "http://localhost:3000/login",
+  "http://localhost:3000/api/auth/callback",
+  "https://ai-class-room-lac.vercel.app/login",
+  "https://ai-class-room-lac.vercel.app/api/auth/callback",
+  "https://aiclassroom.io.vn/login",
+  "https://aiclassroom.io.vn/api/auth/callback",
+  "https://www.aiclassroom.io.vn/login",
+  "https://www.aiclassroom.io.vn/api/auth/callback",
+  "https://ai-classroom.nguyendaihoangbs05kaka.workers.dev/login",
+  "https://ai-classroom.nguyendaihoangbs05kaka.workers.dev/api/auth/callback",
+]
 require_email_verification = false
 verify_email_method = "code"
 reset_password_method = "code"

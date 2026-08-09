@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     HF_API_TOKEN: str = ""
     HF_SPACE_URL: str = ""
 
+    # --- Uploads ---
+    MAX_UPLOAD_MB: int = 50
+
 @lru_cache()
 def get_settings() -> Settings:
     """Cached settings instance - loaded once, reused everywhere."""

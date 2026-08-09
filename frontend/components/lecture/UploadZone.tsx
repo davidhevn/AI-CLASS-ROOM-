@@ -3,19 +3,23 @@
 import { useState, useRef } from "react";
 import { apiUrl } from "@/lib/api";
 
+const MAX_UPLOAD_MB = Number(process.env.NEXT_PUBLIC_MAX_UPLOAD_MB || "50");
+
 interface UploadZoneProps {
   lectureId: string;
   onSuccess: (result: UploadResult) => void;
   onError: (msg: string) => void;
 }
 
-interface UploadResult {
+export interface UploadResult {
+  status?: string;
   file_type: string;
   page_count: number;
   word_count: number;
   char_count: number;
   preview: string;
   pdf_url: string | null;
+  max_upload_mb?: number;
 }
 
 export default function UploadZone({ lectureId, onSuccess, onError }: UploadZoneProps) {
@@ -30,8 +34,8 @@ export default function UploadZone({ lectureId, onSuccess, onError }: UploadZone
       onError("Chỉ chấp nhận PDF, DOCX, PPTX");
       return;
     }
-    if (file.size > 20 * 1024 * 1024) {
-      onError("File quá lớn (tối đa 20MB)");
+    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      onError(`File quá lớn (tối đa ${MAX_UPLOAD_MB}MB)`);
       return;
     }
 
@@ -39,7 +43,6 @@ export default function UploadZone({ lectureId, onSuccess, onError }: UploadZone
     setProgress("Đang upload...");
 
     try {
-      // Get token from Supabase
       const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
       const { data: { session } } = await supabase.auth.getSession();
@@ -48,7 +51,7 @@ export default function UploadZone({ lectureId, onSuccess, onError }: UploadZone
       const formData = new FormData();
       formData.append("file", file);
 
-      setProgress("Đang trích xuất nội dung...");
+      setProgress("Đang lưu tài liệu...");
 
       const res = await fetch(apiUrl(`/api/lectures/${lectureId}/upload`), {
         method: "POST",
@@ -62,7 +65,7 @@ export default function UploadZone({ lectureId, onSuccess, onError }: UploadZone
         throw new Error(data.detail || data.message || "Upload thất bại");
       }
 
-      setProgress("Hoàn thành!");
+      setProgress("Đã xếp hàng xử lý...");
       onSuccess(data.data);
     } catch (e: unknown) {
       onError(e instanceof Error ? e.message : "Lỗi không xác định");
@@ -112,7 +115,7 @@ export default function UploadZone({ lectureId, onSuccess, onError }: UploadZone
           <p className="upload-zone-title">
             {dragging ? "Thả file vào đây" : "Kéo thả hoặc nhấn để chọn file"}
           </p>
-          <p className="upload-zone-desc">Hỗ trợ PDF, DOCX, PPTX · Tối đa 20MB</p>
+          <p className="upload-zone-desc">Hỗ trợ PDF, DOCX, PPTX · Tối đa {MAX_UPLOAD_MB}MB</p>
         </>
       )}
     </div>

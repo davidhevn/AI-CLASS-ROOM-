@@ -1,12 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { signIn } from "@/app/actions/auth";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  oauth_failed: "Đăng nhập Google thất bại. Vui lòng thử lại.",
+  missing_verifier: "Phiên Google hết hạn. Vui lòng thử lại.",
+  exchange_failed: "Không thể xác thực Google. Vui lòng thử lại.",
+  oauth_init_failed: "Không khởi tạo được đăng nhập Google.",
+  session_expired: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+};
 
 export default function LoginPage() {
   const [error, setError]   = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const oauthError = new URLSearchParams(window.location.search).get("error");
+    if (!oauthError) return;
+    setError(OAUTH_ERROR_MESSAGES[oauthError] || decodeURIComponent(oauthError));
+  }, []);
 
   async function handleSubmit(formData: FormData) {
     setLoading(true);
@@ -26,7 +42,7 @@ export default function LoginPage() {
         <div className="auth-left-content">
           <div className="auth-left-brand">
             <div className="auth-left-brand-mark">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
                 <path d="M6 12v5c3 3 9 3 12 0v-5"/>
               </svg>
@@ -66,6 +82,9 @@ export default function LoginPage() {
 
       {/* Right panel — form */}
       <div className="auth-panel-right">
+        <div className="auth-theme-slot">
+          <ThemeToggle />
+        </div>
         <div className="auth-form-wrapper">
           <div className="auth-form-header">
             <h1 className="auth-form-title">Đăng nhập</h1>
@@ -82,6 +101,11 @@ export default function LoginPage() {
               {error}
             </div>
           )}
+
+          <GoogleSignInButton label="Đăng nhập với Google" />
+          <div className="auth-divider" aria-hidden>
+            <span>hoặc</span>
+          </div>
 
           <form action={handleSubmit} className="auth-form-body">
             <div className="form-group">

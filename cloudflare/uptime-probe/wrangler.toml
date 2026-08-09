@@ -1,0 +1,19 @@
+name = "ai-classroom-uptime-probe"
+main = "src/index.js"
+compatibility_date = "2026-08-08"
+workers_dev = true
+
+# Every 15 minutes (UTC)
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[kv_namespaces]]
+binding = "UPTIME_KV"
+id = "178e40e888354f148a7f9252995c371c"
+preview_id = "82ce05693aaa41ed9476e533c0246207"
+
+[vars]
+FRONTEND_URL = "https://aiclassroom.io.vn/"
+API_HEALTH_URL = "https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev/health"
+API_READY_URL = "https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev/ready"
+TARGET_UPTIME_PERCENT = "95"

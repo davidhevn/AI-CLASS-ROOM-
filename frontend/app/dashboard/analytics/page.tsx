@@ -2,8 +2,6 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AnalyticsDashboard from "@/components/dashboard/AnalyticsDashboard";
 
-export const runtime = "edge";
-
 export default async function AnalyticsPage() {
 
   const supabase = await createClient();

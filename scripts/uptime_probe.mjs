@@ -11,7 +11,7 @@ const LOG = join(ROOT, "backend", "evaluation", "uptime_log.csv");
 const SUMMARY = join(ROOT, "backend", "evaluation", "uptime_summary.json");
 
 const TARGETS = [
-  ["frontend", "https://ai-class-room-lac.vercel.app/"],
+  ["frontend", "https://aiclassroom.io.vn/"],
   [
     "api_health",
     "https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev/health",

@@ -28,12 +28,14 @@ export default async function DashboardLayout({
       {/* Sidebar */}
       <aside className="db-sidebar">
         <div className="db-sidebar-brand">
-          <div className="db-sidebar-brand-mark">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-            </svg>
+          <div className="db-sidebar-brand-main">
+            <div className="db-sidebar-brand-mark">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+              </svg>
+            </div>
+            <span className="db-sidebar-brand-name">AI Class Room</span>
           </div>
-          <span className="db-sidebar-brand-name">AI Class Room</span>
         </div>
 
         <nav className="db-nav">
@@ -111,7 +113,7 @@ export default async function DashboardLayout({
               <p className="db-user-role">{isTeacher ? "Giảng viên" : "Sinh viên"}</p>
             </div>
             <form action={signOut}>
-              <button type="submit" className="db-logout-btn" id="logout-btn" title="Đăng xuất">
+              <button type="submit" className="db-logout-btn" id="logout-btn" title="Đăng xuất" aria-label="Đăng xuất">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                   <polyline points="16 17 21 12 16 7"/>

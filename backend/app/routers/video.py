@@ -651,7 +651,7 @@ async def get_video_stats(
     # Get all progress records
     result = (
         supabase.table("video_progress")
-        .select("*, profiles(full_name)")
+        .select("*, profiles!video_progress_student_id_fkey(full_name)")
         .eq("lecture_id", lecture_id)
         .execute()
     )

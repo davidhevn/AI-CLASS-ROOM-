@@ -38,7 +38,7 @@ export async function createLecture(formData: FormData) {
     const isJson = res.headers.get("content-type")?.includes("application/json");
     if (!isJson) {
       if (res.status === 500) {
-        return { error: "Lỗi hệ thống (500): Backend Render đang gặp sự cố. Vui lòng kiểm tra Log trên Render dashboard." };
+        return { error: "Lỗi hệ thống (500): Backend đang gặp sự cố. Thử lại sau." };
       }
       const text = await res.text();
       return { error: `Máy chủ trả về phản hồi không hợp lệ (${res.status}): ${text.slice(0, 50)}` };

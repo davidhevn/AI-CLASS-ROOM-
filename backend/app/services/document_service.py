@@ -128,8 +128,30 @@ def extract_text(filename: str, file_bytes: bytes) -> ExtractedDocument:
 
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".pptx"}
-MAX_FILE_SIZE_MB = 20
-MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024
+
+
+def get_max_upload_mb() -> int:
+    """Configurable upload limit (default 50MB via Settings / MAX_UPLOAD_MB)."""
+    try:
+        from app.config import get_settings
+
+        return max(1, int(get_settings().MAX_UPLOAD_MB))
+    except Exception:
+        import os
+
+        try:
+            return max(1, int(os.getenv("MAX_UPLOAD_MB", "50")))
+        except ValueError:
+            return 50
+
+
+def get_max_upload_bytes() -> int:
+    return get_max_upload_mb() * 1024 * 1024
+
+
+# Back-compat aliases (resolved at import; prefer get_max_upload_* at runtime)
+MAX_FILE_SIZE_MB = get_max_upload_mb()
+MAX_FILE_SIZE_BYTES = get_max_upload_bytes()
 
 
 def validate_upload(filename: str, file_size: int) -> None:
@@ -140,13 +162,15 @@ def validate_upload(filename: str, file_size: int) -> None:
     import os
 
     ext = os.path.splitext(filename.lower())[1]
+    max_mb = get_max_upload_mb()
+    max_bytes = max_mb * 1024 * 1024
 
     if ext not in SUPPORTED_EXTENSIONS:
         raise ValueError(
             f"Định dạng '{ext}' không được hỗ trợ. Chỉ chấp nhận: {', '.join(SUPPORTED_EXTENSIONS)}"
         )
 
-    if file_size > MAX_FILE_SIZE_BYTES:
+    if file_size > max_bytes:
         raise ValueError(
-            f"File quá lớn ({file_size / 1024 / 1024:.1f}MB). Giới hạn: {MAX_FILE_SIZE_MB}MB"
+            f"File quá lớn ({file_size / 1024 / 1024:.1f}MB). Giới hạn: {max_mb}MB"
         )

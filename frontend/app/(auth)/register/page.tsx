@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { signUp } from "@/app/actions/auth";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 
 export default function RegisterPage() {
   const [error, setError]     = useState<string | null>(null);
@@ -26,7 +28,7 @@ export default function RegisterPage() {
         <div className="auth-left-content">
           <div className="auth-left-brand">
             <div className="auth-left-brand-mark">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
                 <path d="M6 12v5c3 3 9 3 12 0v-5"/>
               </svg>
@@ -65,6 +67,9 @@ export default function RegisterPage() {
 
       {/* Right panel */}
       <div className="auth-panel-right">
+        <div className="auth-theme-slot">
+          <ThemeToggle />
+        </div>
         <div className="auth-form-wrapper">
           <div className="auth-form-header">
             <h1 className="auth-form-title">Tạo tài khoản</h1>
@@ -81,6 +86,11 @@ export default function RegisterPage() {
               {error}
             </div>
           )}
+
+          <GoogleSignInButton label="Đăng ký với Google" />
+          <div className="auth-divider" aria-hidden>
+            <span>hoặc</span>
+          </div>
 
           <form action={handleSubmit} className="auth-form-body">
             <div className="form-group">

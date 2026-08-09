@@ -2,8 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getLectures } from "@/app/actions/lectures";
 import Link from "next/link";
-
-export const runtime = "edge";
+import { HeaderActions } from "@/components/dashboard/HeaderActions";
 
 interface Lecture {
   id: string;
@@ -36,14 +35,16 @@ export default async function LecturesPage() {
             {isTeacher ? "Quản lý bài giảng của bạn" : "Danh sách bài giảng có thể học"}
           </p>
         </div>
-        {isTeacher && (
-          <Link href="/dashboard/lectures/new" className="lec-btn-create" id="btn-new-lecture">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-            Tạo bài giảng
-          </Link>
-        )}
+        <HeaderActions>
+          {isTeacher && (
+            <Link href="/dashboard/lectures/new" className="lec-btn-create" id="btn-new-lecture">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              Tạo bài giảng
+            </Link>
+          )}
+        </HeaderActions>
       </div>
 
       <div className="db-content">
@@ -93,6 +94,7 @@ export default async function LecturesPage() {
                   <span className={`lec-status lec-status--${lec.embedding_status || "pending"}`}>
                     {lec.embedding_status === "done" ? "Sẵn sàng"
                       : lec.embedding_status === "processing" ? "Đang xử lý"
+                      : lec.embedding_status === "queued" ? "Đã xếp hàng"
                       : lec.embedding_status === "failed" ? "Lỗi"
                       : "Chờ xử lý"}
                   </span>

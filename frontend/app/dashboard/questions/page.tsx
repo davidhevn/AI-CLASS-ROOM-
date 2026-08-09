@@ -1,11 +1,10 @@
 "use client";
 
-export const runtime = "edge";
-
 import { useState, useEffect, useCallback } from "react";
 import QuestionBankTable from "@/components/lecture/QuestionBankTable";
 import GenerateQuestionsPanel from "@/components/lecture/GenerateQuestionsPanel";
 import { apiUrl } from "@/lib/api";
+import { HeaderActions } from "@/components/dashboard/HeaderActions";
 
 interface Lecture {
   id: string;
@@ -146,19 +145,15 @@ export default function QuestionsBankPage() {
             Quản lý và sinh câu hỏi tự động từ nội dung bài giảng
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <HeaderActions>
           <button
             onClick={() => setActiveTab(activeTab === "generate" ? "bank" : "generate")}
             className="l-btn-primary"
             id="btn-toggle-generate"
           >
-            {activeTab === "generate" ? (
-              <>📋 Xem ngân hàng</>
-            ) : (
-              <>✨ Sinh câu hỏi AI</>
-            )}
+            {activeTab === "generate" ? "Xem ngân hàng" : "Sinh câu hỏi AI"}
           </button>
-        </div>
+        </HeaderActions>
       </div>
 
       {/* Stats Cards */}

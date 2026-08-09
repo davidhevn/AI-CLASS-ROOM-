@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getOverview, getMyLearningStats } from "@/app/actions/analytics";
+import { getLectures } from "@/app/actions/lectures";
 import Link from "next/link";
-
-export const runtime = "edge";
+import { HeaderActions } from "@/components/dashboard/HeaderActions";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -28,12 +28,16 @@ export default async function DashboardPage() {
 
   try {
     if (isTeacher) {
-      const overview = await getOverview();
+      const [overview, lectures] = await Promise.all([getOverview(), getLectures()]);
       if (overview.success && overview.data) {
         lectureCount = Number(overview.data.total_lectures || 0);
         quizCount = Number(overview.data.total_quizzes || 0);
         studentCount = Number(overview.data.total_students || 0);
         questionCount = Number(overview.data.total_questions || 0);
+      }
+      // Lectures list is source of truth if overview count is missing/stale.
+      if (Array.isArray(lectures) && lectures.length > lectureCount) {
+        lectureCount = lectures.length;
       }
     } else {
       const mine = await getMyLearningStats();
@@ -60,13 +64,15 @@ export default async function DashboardPage() {
             {isTeacher ? "Quản lý bài giảng và theo dõi tiến độ sinh viên" : "Tiếp tục hành trình học tập của bạn"}
           </p>
         </div>
-        <div className="db-role-tag">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-            <circle cx="12" cy="7" r="4"/>
-          </svg>
-          {isTeacher ? "Giảng viên" : "Sinh viên"}
-        </div>
+        <HeaderActions>
+          <div className="db-role-tag">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            {isTeacher ? "Giảng viên" : "Sinh viên"}
+          </div>
+        </HeaderActions>
       </div>
 
       {/* Content */}
@@ -93,7 +99,7 @@ export default async function DashboardPage() {
               <div className="db-stat" id="stat-questions">
                 <div className="db-stat-header">
                   <span className="db-stat-label">NGÂN HÀNG CÂU HỎI</span>
-                  <span className="db-stat-icon db-stat-icon-indigo">
+                  <span className="db-stat-icon db-stat-icon-blue">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <circle cx="12" cy="12" r="10"/>
                       <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
@@ -107,7 +113,7 @@ export default async function DashboardPage() {
               <div className="db-stat" id="stat-students">
                 <div className="db-stat-header">
                   <span className="db-stat-label">SINH VIÊN</span>
-                  <span className="db-stat-icon db-stat-icon-green">
+                  <span className="db-stat-icon db-stat-icon-slate">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                       <circle cx="9" cy="7" r="4"/>
@@ -122,7 +128,7 @@ export default async function DashboardPage() {
               <div className="db-stat" id="stat-quizzes">
                 <div className="db-stat-header">
                   <span className="db-stat-label">QUIZ</span>
-                  <span className="db-stat-icon db-stat-icon-amber">
+                  <span className="db-stat-icon db-stat-icon-blue">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <polyline points="9 11 12 14 22 4"/>
                       <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
@@ -153,7 +159,7 @@ export default async function DashboardPage() {
               <div className="db-stat" id="stat-done-quiz">
                 <div className="db-stat-header">
                   <span className="db-stat-label">QUIZ ĐÃ LÀM</span>
-                  <span className="db-stat-icon db-stat-icon-indigo">
+                  <span className="db-stat-icon db-stat-icon-blue">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <polyline points="9 11 12 14 22 4"/>
                       <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
@@ -166,10 +172,11 @@ export default async function DashboardPage() {
               <div className="db-stat" id="stat-score">
                 <div className="db-stat-header">
                   <span className="db-stat-label">ĐIỂM TRUNG BÌNH</span>
-                  <span className="db-stat-icon db-stat-icon-green">
+                  <span className="db-stat-icon db-stat-icon-slate">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
-                      <polyline points="17 6 23 6 23 12"/>
+                      <path d="M12 20V10"/>
+                      <path d="M18 20V4"/>
+                      <path d="M6 20v-4"/>
                     </svg>
                   </span>
                 </div>
@@ -179,10 +186,12 @@ export default async function DashboardPage() {
               <div className="db-stat" id="stat-streak">
                 <div className="db-stat-header">
                   <span className="db-stat-label">NGÀY LIÊN TIẾP</span>
-                  <span className="db-stat-icon db-stat-icon-amber">
+                  <span className="db-stat-icon db-stat-icon-blue">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="12" cy="12" r="10"/>
-                      <polyline points="12 6 12 12 16 14"/>
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                      <line x1="16" y1="2" x2="16" y2="6"/>
+                      <line x1="8" y1="2" x2="8" y2="6"/>
+                      <line x1="3" y1="10" x2="21" y2="10"/>
                     </svg>
                   </span>
                 </div>

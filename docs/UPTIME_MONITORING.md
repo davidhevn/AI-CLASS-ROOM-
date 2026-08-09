@@ -2,37 +2,45 @@
 
 Target (thuyết minh): hệ thống uptime ≥ 95% trong ≥ 30 ngày.
 
-## Endpoints
+## Recommended — Cloudflare Worker (đã deploy, tự chạy)
+
+Worker tự probe **mỗi 15 phút** và lưu data trên **Cloudflare KV**.
+
+| | |
+|--|--|
+| Worker | https://ai-classroom-uptime-probe.nguyendaihoangbs05kaka.workers.dev |
+| Summary | https://ai-classroom-uptime-probe.nguyendaihoangbs05kaka.workers.dev/summary |
+| Export CSV | https://ai-classroom-uptime-probe.nguyendaihoangbs05kaka.workers.dev/export.csv |
+| Manual run | `POST /run` |
+| Source | [`cloudflare/uptime-probe/`](../cloudflare/uptime-probe/) |
+
+Đồng bộ về repo khi viết báo cáo:
+
+```bash
+node scripts/sync_uptime_from_cloudflare.mjs
+node scripts/summarize_acceptance.mjs
+```
+
+## Targets được probe
 
 | Name | URL |
 |------|-----|
-| Frontend | https://ai-class-room-lac.vercel.app/ |
+| Frontend | https://aiclassroom.io.vn/ |
 | API health | https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev/health |
 | API ready | https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev/ready |
 
-## Option A — Local / cron probe (in-repo)
+## Fallback — Local probe (không bắt buộc nếu đã dùng Cloudflare)
 
 ```bash
 node scripts/uptime_probe.mjs
 ```
 
-- Appends rows to `backend/evaluation/uptime_log.csv`
-- Writes `backend/evaluation/uptime_summary.json`
-
-Schedule every 15–30 minutes (Windows Task Scheduler or cron) starting from pilot day 0:
-
-```powershell
-# Example: run once, then register a Task Scheduler job pointing at this command
-node "E:\Cac du an visual\AI CLASS ROOM\scripts\uptime_probe.mjs"
-```
-
-## Option B — UptimeRobot (recommended for thesis screenshots)
+## Option — UptimeRobot (screenshot phụ lục)
 
 1. Create free monitors for the three URLs above (5-min interval).
-2. Keep the monitor history for ≥ 30 days before claiming the NFR.
-3. Export / screenshot the 30-day availability into `docs/evaluation/appendix_uptime/`.
+2. Keep history ≥ 30 days; screenshot into `docs/evaluation/appendix_uptime/`.
 
 ## Reporting rules
 
-- Do **not** claim 30-day uptime until 30 days of samples exist.
-- Cold-start on free Compute may cause occasional slow `/ready`; count only hard failures (5xx / timeout) as downtime if using custom SLA notes.
+- Do **not** claim 30-day uptime until sample span ≥ 30 days (`span_days` in `/summary`).
+- Cold-start on free Compute may cause occasional slow `/ready`; Worker still counts HTTP failures/timeouts.

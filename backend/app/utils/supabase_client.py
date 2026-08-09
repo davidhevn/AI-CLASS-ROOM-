@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
@@ -10,6 +11,8 @@ from urllib.parse import quote
 import httpx
 
 from app.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 @dataclass
 class APIResult:
@@ -170,15 +173,143 @@ class StorageBucket:
         self.client = client
         self.bucket = bucket
 
+    def _base(self) -> str:
+        return str(self.client.http.base_url).rstrip("/")
+
+    def _abs_url(self, url: str) -> str:
+        if not url:
+            return url
+        if url.startswith("/"):
+            return f"{self._base()}{url}"
+        if url.startswith("http://") and (
+            "insforge.app" in url or "fly.dev" in url or "aiclassroom" in url
+        ):
+            return "https://" + url[len("http://") :]
+        return url
+
+    def _request_path(self, url: str) -> str:
+        """Return a path suitable for the base_url httpx client when possible."""
+        absolute = self._abs_url(url)
+        base = self._base()
+        if absolute.startswith(base):
+            return absolute[len(base) :] or "/"
+        return absolute
+
+    def _put_multipart(self, url: str, original_name: str, file: bytes, content_type: str):
+        target = self._abs_url(url)
+        base = self._base()
+        if target.startswith(base):
+            return self.client.http.put(
+                target[len(base) :] or "/",
+                files={"file": (original_name, file, content_type)},
+                headers=self.client.headers,
+            )
+        with httpx.Client(timeout=300.0) as client:
+            return client.put(
+                target,
+                files={"file": (original_name, file, content_type)},
+                headers=self.client.headers,
+            )
+
     def upload(self, path: str, file: bytes, file_options: dict | None = None) -> dict:
+        """
+        Upload via InsForge upload-strategy (presigned S3 on Cloud).
+        Falls back to deprecated PUT if strategy is unavailable.
+        """
         content_type = (file_options or {}).get("content-type", "application/octet-stream")
-        response = self.client.http.put(
-            f"/api/storage/buckets/{quote(self.bucket, safe='')}/objects/{quote(path, safe='/')}",
-            files={"file": (path.rsplit("/", 1)[-1], file, content_type)},
+        original_name = path.rsplit("/", 1)[-1] or "upload.bin"
+
+        try:
+            strategy_res = self.client.http.post(
+                f"/api/storage/buckets/{quote(self.bucket, safe='')}/upload-strategy",
+                json={
+                    "filename": path,
+                    "contentType": content_type,
+                    "size": len(file),
+                },
+                headers={**self.client.headers, "Content-Type": "application/json"},
+            )
+            _raise_for_status(strategy_res)
+            strategy = strategy_res.json()
+        except Exception as strategy_error:
+            logger.warning(
+                "upload-strategy failed, falling back to deprecated PUT: %s",
+                strategy_error,
+            )
+            response = self.client.http.put(
+                f"/api/storage/buckets/{quote(self.bucket, safe='')}/objects/"
+                f"{quote(path, safe='/')}",
+                files={"file": (original_name, file, content_type)},
+                headers=self.client.headers,
+            )
+            _raise_for_status(response)
+            return response.json()
+
+        method = strategy.get("method")
+        upload_url = strategy.get("uploadUrl") or ""
+        object_key = strategy.get("key") or path
+
+        if method == "presigned":
+            fields = dict(strategy.get("fields") or {})
+            with httpx.Client(timeout=300.0) as s3_client:
+                s3_res = s3_client.post(
+                    self._abs_url(upload_url),
+                    data=fields,
+                    files={"file": (original_name, file, content_type)},
+                )
+            if s3_res.status_code not in (200, 201, 204):
+                raise InsForgeError(
+                    f"InsForge S3 upload {s3_res.status_code}: "
+                    f"{(s3_res.text or 'upload failed')[:300]}"
+                )
+            if strategy.get("confirmRequired"):
+                confirm_path = strategy.get("confirmUrl") or (
+                    f"/api/storage/buckets/{quote(self.bucket, safe='')}/objects/"
+                    f"{quote(object_key, safe='/')}/confirm-upload"
+                )
+                confirm_res = self.client.http.post(
+                    self._request_path(confirm_path),
+                    json={"size": len(file), "contentType": content_type},
+                    headers={**self.client.headers, "Content-Type": "application/json"},
+                )
+                _raise_for_status(confirm_res)
+                return confirm_res.json() if confirm_res.content else {"key": object_key}
+            return {
+                "bucket": self.bucket,
+                "key": object_key,
+                "size": len(file),
+                "mimeType": content_type,
+            }
+
+        if not upload_url:
+            raise InsForgeError("upload-strategy returned empty uploadUrl")
+        response = self._put_multipart(upload_url, original_name, file, content_type)
+        _raise_for_status(response)
+        return response.json() if response.content else {"key": object_key}
+
+    def download(self, path: str) -> bytes:
+        """Download object bytes via download-strategy (presigned/direct)."""
+        strategy_res = self.client.http.get(
+            f"/api/storage/buckets/{quote(self.bucket, safe='')}/download-strategy/objects/"
+            f"{quote(path, safe='/')}",
             headers=self.client.headers,
         )
+        _raise_for_status(strategy_res)
+        url = self._abs_url((strategy_res.json() or {}).get("url") or "")
+        if not url:
+            raise InsForgeError(f"No download URL for {self.bucket}/{path}")
+
+        base = self._base()
+        if url.startswith(base) or url.startswith("/"):
+            response = self.client.http.get(
+                self._request_path(url),
+                headers=self.client.headers,
+            )
+        else:
+            with httpx.Client(timeout=300.0) as client:
+                response = client.get(url)
         _raise_for_status(response)
-        return response.json()
+        return response.content
 
     def create_signed_url(self, path: str, expires_in: int) -> dict:
         del expires_in  # InsForge derives private-bucket expiry server-side.
@@ -189,7 +320,8 @@ class StorageBucket:
         )
         _raise_for_status(response)
         payload = response.json()
-        return {"signedURL": payload.get("url"), "signed_url": payload.get("url")}
+        url = self._abs_url(payload.get("url") or "")
+        return {"signedURL": url, "signed_url": url}
 
     def remove(self, paths: list[str]) -> list[dict]:
         removed = []
@@ -293,7 +425,8 @@ class InsForgeClient:
     def __init__(self, base_url: str, key: str):
         if not base_url or not key:
             raise InsForgeError("INSFORGE_URL and the required InsForge key must be configured")
-        self.http = httpx.Client(base_url=base_url.rstrip("/"), timeout=60)
+        # Large PDF uploads/downloads need a longer timeout than the default.
+        self.http = httpx.Client(base_url=base_url.rstrip("/"), timeout=300.0)
         self.headers = {"Authorization": f"Bearer {key}"}
         self.auth = AuthClient(self)
         self.storage = StorageClient(self)

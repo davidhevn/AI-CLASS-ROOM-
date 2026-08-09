@@ -73,14 +73,36 @@ export async function listQuizzes(lectureId?: string) {
 
   try {
     const suffix = lectureId ? `?lecture_id=${encodeURIComponent(lectureId)}` : "";
-    const res = await fetch(apiUrl(`/api/quizzes${suffix}`), {
+    // Trailing slash required — FastAPI otherwise 307-redirects to http:// and fetch fails.
+    const res = await fetch(apiUrl(`/api/quizzes/${suffix}`), {
       headers: {
         Authorization: `Bearer ${session.access_token}`,
       },
+      redirect: "manual",
     });
-    return await res.json();
-  } catch {
-    return { success: false, message: "Lỗi kết nối server" };
+
+    if (res.status >= 300 && res.status < 400) {
+      return { success: false, message: "API redirect không hợp lệ. Vui lòng thử lại." };
+    }
+
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      return { success: false, message: `Phản hồi API không hợp lệ (${res.status})` };
+    }
+
+    const payload = await res.json();
+    if (!res.ok) {
+      return {
+        success: false,
+        message: payload?.message || payload?.detail || `Không thể tải đề thi (${res.status})`,
+      };
+    }
+    return payload;
+  } catch (error) {
+    return {
+      success: false,
+      message: `Lỗi kết nối server: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
 }
 

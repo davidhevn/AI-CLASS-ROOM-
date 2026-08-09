@@ -11,6 +11,8 @@ export async function updateSession(request: NextRequest) {
       get: (name) => request.cookies.get(name),
     },
     responseCookies: response.cookies as unknown as CookieStore,
+    baseUrl: process.env.NEXT_PUBLIC_INSFORGE_URL,
+    anonKey: process.env.NEXT_PUBLIC_INSFORGE_ANON_KEY,
   });
 
   const isAuthRoute =
@@ -23,6 +25,7 @@ export async function updateSession(request: NextRequest) {
   if (!isAuthenticated && isProtectedRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.searchParams.set("error", "session_expired");
     return NextResponse.redirect(url);
   }
 

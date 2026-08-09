@@ -4,7 +4,27 @@
   "uptime_percent": 100,
   "target_percent": 95,
   "achieved": false,
-  "first_sample_utc": "2026-08-08T08:32:03.797Z",
-  "last_sample_utc": "2026-08-08T08:32:03.797Z",
-  "window_note": "achieved requires >=95% and enough samples; 30-day claim needs ~30d of probes"
+  "first_sample_utc": "2026-08-08T08:45:20.183Z",
+  "last_sample_utc": "2026-08-08T08:45:20.183Z",
+  "span_days": 0,
+  "by_target": {
+    "frontend": {
+      "samples": 1,
+      "ok": 1,
+      "uptime_percent": 100
+    },
+    "api_health": {
+      "samples": 1,
+      "ok": 1,
+      "uptime_percent": 100
+    },
+    "api_ready": {
+      "samples": 1,
+      "ok": 1,
+      "uptime_percent": 100
+    }
+  },
+  "window_note": "achieved requires >= target% AND sample span >= 30 days",
+  "stored_on": "cloudflare_kv",
+  "generated_at": "2026-08-08T08:45:20.183Z"
 }

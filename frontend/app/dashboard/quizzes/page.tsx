@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { listQuizzes } from "@/actions/quizzes";
+import { HeaderActions } from "@/components/dashboard/HeaderActions";
 
 interface Quiz {
   id: string;
@@ -34,6 +35,7 @@ export default function StudentQuizzesPage() {
           <h1 className="db-topbar-title">Bài kiểm tra</h1>
           <p className="db-topbar-subtitle">Các đề thi đã công bố trong lớp bạn được ghi danh</p>
         </div>
+        <HeaderActions />
       </div>
       <div className="db-content">
         {loading && <p>Đang tải...</p>}

@@ -24,7 +24,8 @@ from app.models.schemas import (
     LectureCreate,
     LectureResponse,
 )
-from app.services.document_service import extract_text, validate_upload
+from app.services.document_pipeline import process_lecture_document
+from app.services.document_service import get_max_upload_mb, validate_upload
 from app.services.embedding_service import embed_and_store
 from app.utils.auth_helpers import (
     get_profile,
@@ -124,7 +125,7 @@ async def list_lectures(token: str = Depends(get_token)):
     try:
         query = (
             supabase_admin.table("lectures")
-            .select("*, profiles(full_name)")
+            .select("*, profiles!lectures_teacher_id_fkey(full_name)")
             .order("created_at", desc=True)
         )
 
@@ -171,7 +172,7 @@ async def get_lecture(lecture_id: str, token: str = Depends(get_token)):
         require_lecture_access(lecture_id, user.id, profile, supabase_admin)
         result = (
             supabase_admin.table("lectures")
-            .select("*, profiles(full_name, avatar_url)")
+            .select("*, profiles!lectures_teacher_id_fkey(full_name, avatar_url)")
             .eq("id", lecture_id)
             .single()
             .execute()
@@ -396,12 +397,12 @@ async def remove_student_enrollment(
 @router.post("/{lecture_id}/upload", response_model=ApiResponse)
 async def upload_document(
     lecture_id: str,
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     token: str = Depends(get_token),
 ):
     """
-    Upload PDF/DOCX/PPTX → extract text → save transcript to DB.
-    Also uploads raw file to Supabase Storage.
+    Thin upload: store PDF/DOCX/PPTX on Storage, queue async extract→summary→embed.
     Teacher (owner) only.
     """
     supabase_admin = get_supabase_admin()
@@ -412,13 +413,19 @@ async def upload_document(
     # Verify lecture ownership
     existing = (
         supabase_admin.table("lectures")
-        .select("teacher_id")
+        .select("teacher_id, embedding_status")
         .eq("id", lecture_id)
         .single()
         .execute()
     )
     if not existing.data or existing.data["teacher_id"] != user.id:
         raise HTTPException(status_code=403, detail="Không có quyền upload cho bài giảng này")
+
+    if existing.data.get("embedding_status") == "processing":
+        raise HTTPException(
+            status_code=400,
+            detail="Đang xử lý tài liệu. Vui lòng chờ hoàn tất hoặc thử lại sau.",
+        )
 
     # Read file
     file_bytes = await file.read()
@@ -430,12 +437,11 @@ async def upload_document(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    # Upload to Supabase Storage
+    # Upload to InsForge Storage (presigned S3 on Cloud)
     storage_path = f"{user.id}/{lecture_id}/{filename}"
     pdf_url = None
-    uploaded_path = None
     try:
-        supabase_admin.storage.from_("documents").upload(
+        upload_meta = supabase_admin.storage.from_("documents").upload(
             path=storage_path,
             file=file_bytes,
             file_options={
@@ -443,29 +449,33 @@ async def upload_document(
                 "upsert": "true",
             },
         )
+        # Strategy may return a canonical key — persist that for reprocess/download.
+        if isinstance(upload_meta, dict) and upload_meta.get("key"):
+            storage_path = upload_meta["key"]
         signed = supabase_admin.storage.from_("documents").create_signed_url(storage_path, 3600)
         pdf_url = signed.get("signedURL") or signed.get("signed_url")
-        uploaded_path = storage_path
     except Exception as e:
         logger.error(f"Storage upload failed: {e}")
-        raise HTTPException(status_code=503, detail="Không thể lưu tài liệu. Vui lòng thử lại.")
+        detail = "Không thể lưu tài liệu. Vui lòng thử lại."
+        err = str(e)
+        if err:
+            detail = f"{detail} ({err[:180]})"
+        raise HTTPException(status_code=503, detail=detail)
 
-    # Extract text
-    try:
-        doc = extract_text(filename, file_bytes)
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+    # Queue processing — do not extract in-request
+    supabase_admin.table("lectures").update(
+        {
+            "document_path": storage_path,
+            "pdf_url": None,
+            "transcript": None,
+            "summary": None,
+            "embedding_status": "queued",
+            "process_error": None,
+            "process_progress": 0,
+        }
+    ).eq("id", lecture_id).execute()
 
-    # Save transcript + pdf_url to DB
-    update_data = {
-        "transcript": doc.text,
-        "embedding_status": "pending",
-        "pdf_url": None,
-    }
-    if uploaded_path:
-        update_data["document_path"] = uploaded_path
-
-    supabase_admin.table("lectures").update(update_data).eq("id", lecture_id).execute()
+    background_tasks.add_task(process_lecture_document, lecture_id)
 
     # Invalidate question cache for this lecture when new document is uploaded
     try:
@@ -477,17 +487,74 @@ async def upload_document(
     except Exception as cache_err:
         logger.warning(f"Question cache invalidation failed: {cache_err}")
 
+    max_mb = get_max_upload_mb()
     return ApiResponse(
         success=True,
-        message=f"Upload thành công! Trích xuất được {doc.word_count} từ từ {doc.page_count} trang.",
+        message="Upload thành công! Đang xử lý tài liệu ở nền (trích xuất → tóm tắt → embeddings).",
         data={
-            "file_type": doc.file_type,
-            "page_count": doc.page_count,
-            "char_count": doc.char_count,
-            "word_count": doc.word_count,
-            "preview": doc.text[:500] + "..." if len(doc.text) > 500 else doc.text,
+            "status": "queued",
+            "file_type": filename.rsplit(".", 1)[-1].lower() if "." in filename else "",
+            "page_count": 0,
+            "char_count": 0,
+            "word_count": 0,
+            "preview": "",
             "pdf_url": pdf_url,
+            "max_upload_mb": max_mb,
         },
+    )
+
+
+@router.post("/{lecture_id}/reprocess", response_model=ApiResponse)
+async def reprocess_document(
+    lecture_id: str,
+    background_tasks: BackgroundTasks,
+    token: str = Depends(get_token),
+):
+    """
+    Re-run extract → summary → embed from an existing document_path.
+    Teacher (owner) only. Idempotent retry after failure or stuck jobs.
+    """
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_teacher(profile)
+
+    result = (
+        supabase_admin.table("lectures")
+        .select("teacher_id, document_path, embedding_status")
+        .eq("id", lecture_id)
+        .single()
+        .execute()
+    )
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
+    lecture = result.data
+    if lecture["teacher_id"] != user.id:
+        raise HTTPException(status_code=403, detail="Không có quyền")
+
+    if not lecture.get("document_path"):
+        raise HTTPException(
+            status_code=400,
+            detail="Chưa có tài liệu trên Storage. Vui lòng upload trước.",
+        )
+
+    if lecture.get("embedding_status") == "processing":
+        raise HTTPException(status_code=400, detail="Đang xử lý, vui lòng chờ...")
+
+    supabase_admin.table("lectures").update(
+        {
+            "embedding_status": "queued",
+            "process_error": None,
+            "process_progress": 0,
+        }
+    ).eq("id", lecture_id).execute()
+
+    background_tasks.add_task(process_lecture_document, lecture_id)
+
+    return ApiResponse(
+        success=True,
+        message="Đã xếp hàng xử lý lại tài liệu.",
+        data={"status": "queued"},
     )
 
 

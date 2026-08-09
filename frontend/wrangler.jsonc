@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-classroom",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-08-08",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "keep_names": false,
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "aiclassroom.io.vn",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.aiclassroom.io.vn/*",
+      "zone_name": "aiclassroom.io.vn"
+    }
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "ai-classroom"
+    }
+  ],
+  "vars": {
+    "NEXT_PUBLIC_INSFORGE_URL": "https://di33vg9f.ap-southeast.insforge.app",
+    "NEXT_PUBLIC_API_URL": "https://ai-class-room-api-03ba2450-cc5e-4774-b3fa-67f55b629f4d.fly.dev",
+    "NEXT_PUBLIC_APP_URL": "https://aiclassroom.io.vn"
+  }
+}

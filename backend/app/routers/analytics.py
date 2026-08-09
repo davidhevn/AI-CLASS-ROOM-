@@ -23,6 +23,20 @@ CACHE_TTL_OVERVIEW = 300  # 5 minutes
 CACHE_TTL_LECTURE = 60  # 1 minute
 
 
+def _row_count(result) -> int:
+    """InsForge/PostgREST often omits Response.count; prefer len(data)."""
+    if result is None:
+        return 0
+    count = getattr(result, "count", None)
+    if isinstance(count, int) and count >= 0:
+        # Prefer explicit count when present, but never trust 0 if rows exist.
+        rows = result.data or []
+        if count == 0 and rows:
+            return len(rows)
+        return count
+    return len(result.data or [])
+
+
 @router.get("/overview", response_model=ApiResponse)
 async def get_overview_analytics(
     token: str = Depends(get_token),
@@ -51,52 +65,37 @@ async def get_overview_analytics(
             return ApiResponse(success=True, data=cached_data, message="(cached)")
 
     try:
-        # Total lectures
-        lectures = (
-            supabase.table("lectures")
-            .select("id", count="exact")
-            .eq("teacher_id", user.id)
-            .execute()
-        )
-        total_lectures = lectures.count or 0
-
-        # Total quizzes created
         quiz_lecture_ids = (
             supabase.table("lectures").select("id").eq("teacher_id", user.id).execute()
         )
         lecture_ids = [lec["id"] for lec in quiz_lecture_ids.data] if quiz_lecture_ids.data else []
+        total_lectures = len(lecture_ids)
 
         total_quizzes = 0
+        quiz_ids: list[str] = []
         if lecture_ids:
             quizzes = (
                 supabase.table("quizzes")
-                .select("id", count="exact")
+                .select("id")
                 .in_("lecture_id", lecture_ids)
                 .execute()
             )
-            total_quizzes = quizzes.count or 0
+            quiz_ids = [q["id"] for q in (quizzes.data or [])]
+            total_quizzes = len(quiz_ids)
 
         # Total students (unique students who took quizzes)
         total_students = 0
-        if lecture_ids:
-            # Get quiz IDs for these lectures first
-            quiz_ids_result = (
-                supabase.table("quizzes").select("id").in_("lecture_id", lecture_ids).execute()
+        if quiz_ids:
+            sessions = (
+                supabase.table("quiz_sessions")
+                .select("student_id")
+                .in_("quiz_id", quiz_ids)
+                .execute()
             )
-            quiz_ids = [q["id"] for q in quiz_ids_result.data] if quiz_ids_result.data else []
-
-            if quiz_ids:
-                sessions = (
-                    supabase.table("quiz_sessions")
-                    .select("student_id", count="exact")
-                    .in_("quiz_id", quiz_ids)
-                    .execute()
-                )
-                unique_students = set()
-                for s in sessions.data or []:
-                    if s.get("student_id"):
-                        unique_students.add(s["student_id"])
-                total_students = len(unique_students)
+            unique_students = {
+                s["student_id"] for s in (sessions.data or []) if s.get("student_id")
+            }
+            total_students = len(unique_students)
 
         # Recent lectures
         recent_lectures = (
@@ -112,11 +111,11 @@ async def get_overview_analytics(
         if lecture_ids:
             questions = (
                 supabase.table("questions")
-                .select("id", count="exact")
+                .select("id")
                 .in_("lecture_id", lecture_ids)
                 .execute()
             )
-            total_questions = questions.count or 0
+            total_questions = len(questions.data or [])
 
         data = {
             "total_lectures": total_lectures,
@@ -147,11 +146,11 @@ async def get_my_learning_stats(
     try:
         enrollments = (
             supabase.table("lecture_enrollments")
-            .select("lecture_id", count="exact")
+            .select("lecture_id")
             .eq("student_id", user.id)
             .execute()
         )
-        enrolled_lectures = enrollments.count or 0
+        enrolled_lectures = _row_count(enrollments)
 
         sessions = (
             supabase.table("quiz_sessions")
@@ -226,11 +225,11 @@ async def get_lecture_analytics(
             # Question count
             questions = (
                 supabase.table("questions")
-                .select("id", count="exact")
+                .select("id")
                 .eq("lecture_id", lecture_id)
                 .execute()
             )
-            question_count = questions.count or 0
+            question_count = _row_count(questions)
 
             # Quiz submissions & scores — join through quizzes table
             quiz_ids_for_lecture = [q["id"] for q in (quizzes.data or [])]
@@ -449,7 +448,7 @@ async def get_quiz_detailed_analytics(
         sessions = (
             supabase.table("quiz_sessions")
             .select(
-                "id, student_id, score, total_correct, total_questions, completed_at, profiles(full_name)"
+                "id, student_id, score, total_correct, total_questions, completed_at, profiles!quiz_sessions_student_id_fkey(full_name)"
             )
             .eq("quiz_id", quiz_id)
             .eq("status", "completed")

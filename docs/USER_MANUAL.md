@@ -68,7 +68,7 @@ quản trị viên cấp sau khi xác minh.
    - **PDF** (.pdf)
    - **Word** (.docx)
    - **PowerPoint** (.pptx)
-4. Đợi upload hoàn tất (~10-30 giây/tệp)
+4. Đợi upload hoàn tất (lưu file nhanh), rồi theo dõi tiến trình xử lý nền (trích xuất → tóm tắt → embeddings) đến trạng thái **Sẵn sàng**. Giới hạn tệp: PDF/DOCX/PPTX ≤ 50MB.
 5. System sẽ:
    - Trích xuất text tự động
    - Đếm số trang, số từ
@@ -163,10 +163,11 @@ quản trị viên cấp sau khi xác minh.
 | Vấn đề | Giải pháp |
 |--------|----------|
 | Không đăng nhập được | Kiểm tra email/password |
-| Upload lỗi | File phải < 20MB, định dạng PDF/DOCX/PPTX |
-| Sinh câu hỏi lỗi | Kiểm tra đã upload tài liệu |
+| Upload lỗi | File phải ≤ 50MB, định dạng PDF/DOCX/PPTX |
+| Xử lý tài liệu lỗi | Bấm **Thử lại xử lý**; PDF scan (ảnh) chưa hỗ trợ OCR |
+| Sinh câu hỏi lỗi | Kiểm tra đã upload và xử lý xong tài liệu |
 | Video không tạo được | Kiểm tra URL ảnh giáo viên |
-| Chatbot không trả lời | Cần embed bài giảng trước |
+| Chatbot không trả lời | Chờ trạng thái bài giảng **Sẵn sàng** (pipeline embeddings xong) |
 
 ---
 

@@ -33,9 +33,16 @@ backend/.env
 # --- IDE ---
 .vscode/
 .idea/
+.continue/
 *.swp
 *.swo
 *~
+
+# --- Cloudflare / Wrangler local cache ---
+**/.wrangler/
+
+# --- Local test screenshots / dumps ---
+test-artifacts/
 
 # --- OS ---
 .DS_Store

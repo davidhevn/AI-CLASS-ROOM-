@@ -59,7 +59,7 @@ Rollback procedure:
 
 - Student self-registration always creates the `student` role.
 - Unenrolled students receive 403 for private lectures, quizzes, chat, and progress.
-- Teacher can upload a supported document, embed it, generate and review questions.
+- Teacher can upload a supported document (≤50MB); pipeline reaches `done` (or retry via reprocess); generate and review questions.
 - Student never receives `correct_answer` or `explanation` before submission.
 - Quiz rejects foreign question IDs, wrong session/quiz pairs, duplicate submissions, and late submissions.
 - RAG citations refer to the selected lecture.

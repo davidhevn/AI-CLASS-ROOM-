@@ -602,7 +602,7 @@ async def get_quiz_analytics(
             supabase_admin.table("quiz_sessions")
             .select(
                 "id, student_id, score, total_correct, total_questions, completed_at, "
-                "profiles(full_name)"
+                "profiles!quiz_sessions_student_id_fkey(full_name)"
             )
             .eq("quiz_id", quiz_id)
             .eq("status", "completed")

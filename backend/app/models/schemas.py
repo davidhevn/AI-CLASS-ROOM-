@@ -100,7 +100,10 @@ class LectureResponse(BaseModel):
     pdf_url: Optional[str] = None
     video_url: Optional[str] = None
     transcript: Optional[str] = None
+    summary: Optional[str] = None
     embedding_status: str = "pending"
+    process_error: Optional[str] = None
+    process_progress: int = 0
     created_at: datetime
     updated_at: datetime
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getLectures } from "@/app/actions/lectures";
 import { getWatchProgress } from "@/app/actions/video";
+import { HeaderActions } from "@/components/dashboard/HeaderActions";
 
 interface ProgressItem {
   id: string;
@@ -40,6 +41,7 @@ export default function StudentProgressPage() {
           <h1 className="db-topbar-title">Tiến độ học tập</h1>
           <p className="db-topbar-subtitle">Tiến độ video trong các lớp đã ghi danh</p>
         </div>
+        <HeaderActions />
       </div>
       <div className="db-content">
         {loading && <p>Đang tải...</p>}

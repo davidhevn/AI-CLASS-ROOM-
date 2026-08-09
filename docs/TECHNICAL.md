@@ -145,8 +145,9 @@ chat_messages (
 | GET | `/api/lectures/` | List all lectures |
 | POST | `/api/lectures/` | Create lecture |
 | GET | `/api/lectures/{id}` | Get lecture details |
-| POST | `/api/lectures/{id}/upload` | Upload document |
-| POST | `/api/lectures/{id}/embed` | Create embeddings |
+| POST | `/api/lectures/{id}/upload` | Thin upload (≤50MB) → queue async extract/summary/embed |
+| POST | `/api/lectures/{id}/reprocess` | Re-run pipeline from stored `document_path` |
+| POST | `/api/lectures/{id}/embed` | Re-create embeddings from transcript |
 | POST | `/api/lectures/{id}/generate-questions` | Generate questions |
 
 ### Questions

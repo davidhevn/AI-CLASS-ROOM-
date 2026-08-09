@@ -5,15 +5,19 @@ import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import ReactMarkdown from "react-markdown";
 
+interface SourceRef {
+  chunk_index?: number;
+  page_number?: number;
+  similarity?: number;
+  excerpt?: string;
+  ord?: number;
+}
+
 interface ChatMsg {
   id?: string;
   role: "user" | "assistant";
   content: string;
-  source_references?: Array<{
-    chunk_index?: number;
-    page_number?: number;
-    similarity?: number;
-  }> | null;
+  source_references?: SourceRef[] | null;
   created_at?: string;
   isStreaming?: boolean;
 }
@@ -31,6 +35,7 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
   const [sending, setSending]     = useState(false);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [error, setError]         = useState<string | null>(null);
+  const [expandedSource, setExpandedSource] = useState<string | null>(null);
   const messagesEndRef            = useRef<HTMLDivElement>(null);
   const inputRef                  = useRef<HTMLTextAreaElement>(null);
 
@@ -285,16 +290,36 @@ export default function ChatWidget({ lectureId, lectureTitle, embeddingStatus }:
                             <p className="chat-msg-text">{msg.content}</p>
                           )}
                           
-                          {/* Sources */}
+                          {/* Sources with expandable excerpts */}
                           {msg.source_references && msg.source_references.length > 0 && (
                             <div className="chat-sources">
-                              <span className="chat-sources-label">📎 Nguồn:</span>
-                              {msg.source_references.slice(0, 3).map((s, si) => (
-                                <span key={si} className="chat-source-chip">
-                                  {s.page_number ? `Trang ${s.page_number}` : `Đoạn ${(s.chunk_index ?? 0) + 1}`}
-                                  {s.similarity ? ` (${(s.similarity * 100).toFixed(0)}%)` : ""}
-                                </span>
-                              ))}
+                              <span className="chat-sources-label">Nguồn:</span>
+                              <div className="chat-sources-list">
+                                {msg.source_references.slice(0, 5).map((s, si) => {
+                                  const key = `${midx}-${si}`;
+                                  const label = s.ord
+                                    ? `[${s.ord}]`
+                                    : s.page_number
+                                      ? `Trang ${s.page_number}`
+                                      : `Đoạn ${(s.chunk_index ?? 0) + 1}`;
+                                  const open = expandedSource === key;
+                                  return (
+                                    <div key={key} className="chat-source-item">
+                                      <button
+                                        type="button"
+                                        className={`chat-source-chip ${open ? "chat-source-chip--open" : ""}`}
+                                        onClick={() => setExpandedSource(open ? null : key)}
+                                      >
+                                        {label}
+                                        {s.similarity ? ` (${(s.similarity * 100).toFixed(0)}%)` : ""}
+                                      </button>
+                                      {open && s.excerpt && (
+                                        <p className="chat-source-excerpt">{s.excerpt}</p>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
                             </div>
                           )}
                         </>

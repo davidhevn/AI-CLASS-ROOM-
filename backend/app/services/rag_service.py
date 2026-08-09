@@ -28,12 +28,15 @@ Cấu trúc câu trả lời ưu tiên:
 3. **Liên hệ bài giảng**: Nhấn mạnh phần kiến thức này nằm ở đâu hoặc quan trọng thế nào.
 
 **Lưu ý quan trọng**:
-- Chỉ trả lời dựa trên nội dung bài giảng được cung cấp.
+- Chỉ trả lời dựa trên nội dung bài giảng được cung cấp (tóm tắt + các đoạn nguồn).
+- Khi dùng thông tin từ đoạn nguồn [N], hãy đánh dấu [N] ngay sau ý liên quan.
 - Nếu không tìm thấy thông tin, hãy nói: "Tôi không tìm thấy thông tin này trong bài giảng. Vui lòng hỏi giảng viên hoặc xem thêm tài liệu bổ trợ."
 - Sử dụng định dạng Markdown (đậm, nghiêng, danh sách) để câu trả lời dễ đọc.
 - Giữ tông giọng thân thiện, khuyến khích học tập.
 
 Trả lời bằng ngôn ngữ phù hợp với câu hỏi (Tiếng Việt hoặc Tiếng Anh)."""
+
+EXCERPT_MAX_CHARS = 240
 
 
 # ─────────────────────────────────────────────
@@ -139,26 +142,48 @@ def retrieve_chunks(
 # ─────────────────────────────────────────────
 
 
-def build_context(chunks: list[dict]) -> tuple[str, list[dict]]:
+def _make_excerpt(text: str, max_chars: int = EXCERPT_MAX_CHARS) -> str:
+    cleaned = " ".join((text or "").split())
+    if len(cleaned) <= max_chars:
+        return cleaned
+    return cleaned[: max_chars - 1].rstrip() + "…"
+
+
+def build_context(
+    chunks: list[dict],
+    lecture_summary: str = "",
+) -> tuple[str, list[dict]]:
     """
-    Concatenate retrieved chunks into a single context string.
-    Returns (context_text, source_refs).
+    Build LLM context from dense summary + retrieved chunks.
+    Returns (context_text, source_refs with excerpts).
     """
     parts: list[str] = []
     sources: list[dict] = []
     total_chars = 0
 
-    for chunk in chunks:
+    summary = (lecture_summary or "").strip()
+    if summary:
+        summary_block = f"[Tóm tắt bài giảng]\n{summary}"
+        # Reserve room for chunk evidence
+        budget = min(len(summary_block), max(800, MAX_CONTEXT_CHARS // 3))
+        clipped = summary_block[:budget]
+        parts.append(clipped)
+        total_chars += len(clipped)
+
+    for ord_idx, chunk in enumerate(chunks, start=1):
         text = chunk.get("chunk_text", "")
-        if total_chars + len(text) > MAX_CONTEXT_CHARS:
+        labeled = f"[{ord_idx}] {text}"
+        if total_chars + len(labeled) > MAX_CONTEXT_CHARS:
             break
-        parts.append(text)
-        total_chars += len(text)
+        parts.append(labeled)
+        total_chars += len(labeled)
         sources.append(
             {
                 "chunk_index": chunk.get("chunk_index"),
                 "page_number": chunk.get("page_number"),
                 "similarity": chunk.get("similarity"),
+                "excerpt": _make_excerpt(text),
+                "ord": ord_idx,
             }
         )
 
@@ -367,6 +392,19 @@ def rag_answer(
 
     sources: list[dict] = []
     context = ""
+    lecture_summary = ""
+
+    try:
+        lec = (
+            supabase_admin.table("lectures")
+            .select("summary")
+            .eq("id", lecture_id)
+            .single()
+            .execute()
+        )
+        lecture_summary = (lec.data or {}).get("summary") or ""
+    except Exception as e:
+        logger.warning("Could not load lecture summary: %s", e)
 
     if query_vec:
         # 2. Retrieve chunks (get more candidates for re-ranking)
@@ -382,9 +420,9 @@ def rag_answer(
         if chunks:
             chunks = re_rank_chunks(question, chunks, gemini_key)
 
-        # 3. Build context
-        if chunks:
-            context, sources = build_context(chunks)
+        # 3. Build context (summary + chunks)
+        if chunks or lecture_summary:
+            context, sources = build_context(chunks or [], lecture_summary)
 
     # 4. Call LLM (DeepSeek as preference, fallback to Gemini / Groq)
     answer = call_rag_llm(

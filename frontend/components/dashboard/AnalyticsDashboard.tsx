@@ -20,6 +20,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react";
+import { HeaderActions } from "@/components/dashboard/HeaderActions";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -439,10 +440,12 @@ export default function AnalyticsDashboard() {
           <p className="db-topbar-title">Thống kê & Báo cáo</p>
           <p className="db-topbar-subtitle">Tổng quan hoạt động của hệ thống</p>
         </div>
-        <button onClick={loadAnalytics} className="btn btn-secondary">
-          <RefreshCw size={14} style={{ marginRight: 6 }} />
-          Làm mới
-        </button>
+        <HeaderActions>
+          <button onClick={loadAnalytics} className="btn btn-secondary">
+            <RefreshCw size={14} style={{ marginRight: 6 }} />
+            Làm mới
+          </button>
+        </HeaderActions>
       </div>
 
       {/* Tab Navigation */}
