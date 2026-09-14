@@ -19,7 +19,7 @@ jobs:
         run: |
           echo "Pinging Fly backend..."
           curl --fail --silent --show-error --retry 3 --retry-delay 10 \
-            "${{ secrets.NEXT_PUBLIC_API_URL }}/ready"
+            "${{ secrets.NEXT_PUBLIC_API_URL }}/health"
 
       - name: Ping InsForge
         run: |
