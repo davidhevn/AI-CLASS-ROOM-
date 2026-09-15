@@ -135,9 +135,19 @@ export async function startQuiz(quizId: string) {
         Authorization: `Bearer ${session.access_token}`,
       },
     });
-    return await res.json();
-  } catch {
-    return { success: false, message: "Lỗi kết nối server" };
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+      return {
+        success: false,
+        message: payload?.message || payload?.detail || `Không thể bắt đầu làm bài (${res.status})`,
+      };
+    }
+    return payload || { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Lỗi kết nối server: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
 }
 
@@ -162,9 +172,19 @@ export async function submitQuiz(quizId: string, data: {
       },
       body: JSON.stringify(data),
     });
-    return await res.json();
-  } catch {
-    return { success: false, message: "Lỗi kết nối server" };
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+      return {
+        success: false,
+        message: payload?.message || payload?.detail || `Lỗi khi nộp bài (${res.status})`,
+      };
+    }
+    return payload || { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Lỗi kết nối server: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
 }
 
@@ -186,8 +206,18 @@ export async function getQuizResults(quizId: string, sessionId?: string) {
         Authorization: `Bearer ${session.access_token}`,
       },
     });
-    return await res.json();
-  } catch {
-    return { success: false, message: "Lỗi kết nối server" };
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+      return {
+        success: false,
+        message: payload?.message || payload?.detail || `Không thể tải kết quả (${res.status})`,
+      };
+    }
+    return payload || { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Lỗi kết nối server: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
 }

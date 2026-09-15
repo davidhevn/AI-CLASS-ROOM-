@@ -1,8 +1,9 @@
 """Routers package - HTTP endpoint handlers."""
 
-from app.routers import analytics, auth, chat, health, lectures, lti, questions, quizzes, video
+from app.routers import admin, analytics, auth, chat, health, lectures, lti, questions, quizzes, video
 
 __all__ = [
+    "admin",
     "auth",
     "chat",
     "health",

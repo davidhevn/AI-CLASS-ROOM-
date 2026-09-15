@@ -8,6 +8,7 @@ const SLASHED_COLLECTIONS = new Set([
   "/api/questions",
   "/api/lectures",
   "/api/analytics",
+  "/api/admin/users",
 ]);
 
 export function getApiBaseUrl(): string {

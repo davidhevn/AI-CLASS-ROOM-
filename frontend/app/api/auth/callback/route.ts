@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAuthActions, createServerClient } from "@insforge/sdk/ssr";
 import { ensureProfile } from "@/lib/auth/ensure-profile";
+import { safeNextPath } from "@/lib/auth/safe-next";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("insforge_code");
@@ -18,7 +19,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/login?error=missing_verifier", request.url));
   }
 
-  const response = NextResponse.redirect(new URL("/dashboard", request.url));
+  const next = safeNextPath(request.cookies.get("auth_next")?.value);
+  const response = NextResponse.redirect(new URL(next, request.url));
   const auth = createAuthActions({
     requestCookies: request.cookies,
     responseCookies: response.cookies,
@@ -39,6 +41,7 @@ export async function GET(request: NextRequest) {
   }
 
   response.cookies.delete("insforge_code_verifier");
+  response.cookies.delete("auth_next");
 
   try {
     const client = createServerClient({

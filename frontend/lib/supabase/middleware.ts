@@ -3,6 +3,7 @@
 import { updateSession as refreshInsForgeSession } from "@insforge/sdk/ssr/middleware";
 import type { CookieStore } from "@insforge/sdk/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNextPath } from "@/lib/auth/safe-next";
 
 export async function updateSession(request: NextRequest) {
   const response = NextResponse.next({ request });
@@ -24,14 +25,18 @@ export async function updateSession(request: NextRequest) {
 
   if (!isAuthenticated && isProtectedRoute) {
     const url = request.nextUrl.clone();
+    const next = `${request.nextUrl.pathname}${request.nextUrl.search}`;
     url.pathname = "/login";
-    url.searchParams.set("error", "session_expired");
+    url.search = "";
+    url.searchParams.set("next", next);
     return NextResponse.redirect(url);
   }
 
   if (isAuthenticated && isAuthRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    const next = safeNextPath(request.nextUrl.searchParams.get("next"));
+    url.pathname = next;
+    url.search = "";
     return NextResponse.redirect(url);
   }
 

@@ -7,6 +7,7 @@ Flow:
 """
 
 import logging
+import re
 from typing import Optional
 
 from app.services.llm_service import call_llm, extract_json_array
@@ -38,6 +39,22 @@ BLOOM_DESCRIPTIONS_EN = {
     "create": "synthesize, design, or generate new ideas (Create)",
 }
 
+BLOOM_GUIDELINES_VI = """QUY TẮC PHÂN LOẠI BLOOM BẮT BUỘC:
+1. Remember (Nhớ): Hỏi về định nghĩa, thuật ngữ, sự kiện chính xác được nêu trực tiếp. Ví dụ: 'Học máy là gì?', 'Thuật ngữ X viết tắt của từ nào?'.
+2. Understand (Hiểu): Yêu cầu giải thích bản chất, so sánh 2 khái niệm, diễn giải nguyên nhân 'tại sao'. TUYỆT ĐỐI KHÔNG gán câu hỏi định nghĩa đơn thuần vào cấp độ này! Ví dụ: 'Sự khác biệt cốt lõi giữa học có giám sát và không giám sát là gì?', 'Tại sao cần chuẩn hóa dữ liệu?'.
+3. Apply (Vận dụng): Cho kịch bản/tình huống cụ thể và yêu cầu áp dụng kiến thức để giải quyết. Ví dụ: 'Với bài toán dự đoán giá nhà từ 10 biến số, thuật toán nào phù hợp nhất?'.
+4. Analyze (Phân tích): Phân rã cấu trúc, tìm lỗi sai, phát hiện nguyên nhân gốc rễ. Ví dụ: 'Khi mô hình có train acc 99% nhưng test acc 50%, lỗi nằm ở thành phần nào?'.
+5. Evaluate (Đánh giá): Đánh giá ưu/nhược điểm, nhận định phương án tối ưu dựa trên tiêu chí. Ví dụ: 'Phương án nào tối ưu nhất khi cần độ trễ < 10ms trên thiết bị nhúng?'.
+6. Create (Sáng tạo): Đề xuất giải pháp, thiết kế kiến trúc hoặc quy trình mới kết hợp nhiều thành phần."""
+
+BLOOM_GUIDELINES_EN = """MANDATORY BLOOM TAXONOMY GUIDELINES:
+1. Remember: Factual recall, definitions, terminology directly stated in the text. (e.g. 'What is supervised learning?'). DO NOT label simple recall questions as Understand!
+2. Understand: Explaining concepts, comparing two ideas, clarifying 'why' or paraphrasing. (e.g. 'What is the primary conceptual difference between supervised and unsupervised learning?').
+3. Apply: Using concepts to solve a practical case study or scenario. (e.g. 'Given a dataset with missing values, which strategy should be applied?').
+4. Analyze: Deconstructing components, diagnosing errors, detecting underlying causes. (e.g. 'If training loss drops but validation error spikes, which phenomenon explains this?').
+5. Evaluate: Critiquing trade-offs, judging optimal solutions against criteria. (e.g. 'Which metric is most appropriate when evaluating an imbalanced fraud dataset?').
+6. Create: Designing new architectures, synthesizing workflows or proposing novel solutions."""
+
 
 # ──────────────────────────────────────────
 # Chunking
@@ -64,14 +81,17 @@ def _chunk_text(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP)
 
 def _build_mcq_prompt(chunk: str, count: int, bloom_desc: str, language: str) -> str:
     if language == "vi":
-        return f"""Bạn là chuyên gia giáo dục. Hãy sinh {count} câu hỏi trắc nghiệm từ nội dung sau.
+        return f"""Bạn là chuyên gia giáo dục và khảo thí học thuật. Hãy sinh {count} câu hỏi trắc nghiệm chất lượng cao từ nội dung sau.
 
-Yêu cầu:
-- Mỗi câu có 4 đáp án (A, B, C, D), chỉ 1 đáp án đúng
-- Phân loại theo Bloom: {bloom_desc}
-- Ngôn ngữ: Tiếng Việt
-- Không trùng lặp nội dung
-- Kèm giải thích ngắn cho đáp án đúng (1-2 câu)
+{BLOOM_GUIDELINES_VI}
+
+Yêu cầu sinh câu hỏi:
+- Cấp độ Bloom mục tiêu: {bloom_desc}
+- Mỗi câu có 4 đáp án (A, B, C, D), CHỈ DUY NHẤT 1 đáp án đúng, 3 phương án nhiễu (distractors) phải hợp lý và có tính phân loại cao.
+- Phân loại đúng cấp độ Bloom theo quy tắc trên; tuyệt đối không nhầm lẫn giữa Remember (định nghĩa) và Understand (giải thích bản chất).
+- Không trùng lặp nội dung hoặc lặp lại cùng mẫu câu hỏi (stem).
+- Kèm giải thích ngắn gọn, thuyết phục cho đáp án đúng (1-2 câu).
+- Ngôn ngữ: Tiếng Việt.
 
 Nội dung bài giảng:
 {chunk}
@@ -87,14 +107,17 @@ Trả về JSON array ONLY (không prose), format:
   "difficulty": 3
 }}]"""
     else:
-        return f"""You are an education expert. Generate {count} multiple-choice questions from the content below.
+        return f"""You are an educational assessment expert. Generate {count} high-quality multiple-choice questions from the content below.
+
+{BLOOM_GUIDELINES_EN}
 
 Requirements:
-- Each question has 4 options (A, B, C, D), exactly 1 correct answer
-- Bloom taxonomy level: {bloom_desc}
-- Language: English
-- No duplicate content
-- Include a brief explanation for the correct answer (1-2 sentences)
+- Target Bloom taxonomy level: {bloom_desc}
+- Each question has 4 options (A, B, C, D), exactly 1 correct answer, and 3 plausible distractors.
+- Strictly adhere to Bloom taxonomy guidelines: do NOT label simple definition questions as Understand.
+- No duplicate content or repetitive question stems.
+- Include a clear, brief explanation for the correct answer (1-2 sentences).
+- Language: English.
 
 Lecture content:
 {chunk}
@@ -311,6 +334,7 @@ def generate_questions(
 
     all_questions: list[dict] = []
     seen_content: set[str] = set()
+    seen_word_sets: list[set[str]] = []
 
     for i, chunk in enumerate(chunks):
         chunk_count = per_chunk + (1 if i < remainder else 0)
@@ -337,11 +361,29 @@ def generate_questions(
             q = _validate_question(item, question_type, bloom_level)
             if q is None:
                 continue
-            # Deduplicate by first 60 chars of content
-            key = q["content"][:60].lower()
-            if key in seen_content:
+
+            content_clean = re.sub(r"[^\w\s]", "", q["content"].lower()).strip()
+            content_words = set(content_clean.split())
+            if not content_words:
                 continue
-            seen_content.add(key)
+
+            # Exact normalized match
+            if content_clean in seen_content:
+                continue
+
+            # Token overlap check to eliminate duplicate stems
+            is_dup = False
+            for prev_words in seen_word_sets:
+                inter = content_words.intersection(prev_words)
+                union = content_words.union(prev_words)
+                if union and (len(inter) / len(union)) > 0.75:
+                    is_dup = True
+                    break
+            if is_dup:
+                continue
+
+            seen_content.add(content_clean)
+            seen_word_sets.append(content_words)
             all_questions.append(q)
             if len(all_questions) >= count:
                 break

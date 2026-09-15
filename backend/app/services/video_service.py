@@ -234,6 +234,29 @@ def create_lipsync_video(
             validate_image_file(image_path)
             image_input = handle_file(image_path)
 
+        # Check for Mock Video Mode (for fast local dev without GPU quota)
+        if settings.MOCK_VIDEO_MODE or os.environ.get("MOCK_VIDEO_MODE", "").lower() in ("true", "1"):
+            logger.info("VIDEO: MOCK_VIDEO_MODE enabled. Generating local fast mock video...")
+            img_file = local_image_path or image_path
+            os.makedirs(os.path.dirname(output_path) or "temp", exist_ok=True)
+            from app.services.video_postprocess import check_ffmpeg
+            if check_ffmpeg() and os.path.exists(img_file):
+                import subprocess
+                cmd = [
+                    "ffmpeg", "-y", "-loop", "1", "-i", img_file,
+                    "-i", audio_path, "-c:v", "libx264", "-tune", "stillimage",
+                    "-c:a", "aac", "-b:a", "192k", "-pix_fmt", "yuv420p",
+                    "-shortest", output_path
+                ]
+                res = subprocess.run(cmd, capture_output=True, text=True)
+                if res.returncode == 0 and os.path.exists(output_path):
+                    logger.info(f"VIDEO: Created local mock video using FFmpeg at {output_path}")
+                    return output_path
+            with open(output_path, "wb") as f:
+                f.write(b"MOCK_MP4_VIDEO_PLACEHOLDER")
+            logger.info(f"VIDEO: Created fallback mock video file at {output_path}")
+            return output_path
+
         # Handle audio input
         audio_input = handle_file(audio_path)
 

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-08T08:33:42.658Z",
+  "generated_at": "2026-09-15T05:20:50.035Z",
   "bloom": {
     "reviewed_items": 9,
     "correct_items": 5,
@@ -31,14 +31,34 @@
     "achieved": true
   },
   "uptime": {
-    "samples": 3,
-    "ok_samples": 3,
-    "uptime_percent": 100,
+    "samples": 10878,
+    "ok_samples": 8045,
+    "uptime_percent": 73.96,
     "target_percent": 95,
     "achieved": false,
-    "first_sample_utc": "2026-08-08T08:32:03.797Z",
-    "last_sample_utc": "2026-08-08T08:32:03.797Z",
-    "window_note": "achieved requires >=95% and enough samples; 30-day claim needs ~30d of probes"
+    "first_sample_utc": "2026-08-08T10:47:06.768Z",
+    "last_sample_utc": "2026-09-15T05:15:50.635Z",
+    "span_days": 37.77,
+    "by_target": {
+      "frontend": {
+        "samples": 3626,
+        "ok": 3626,
+        "uptime_percent": 100
+      },
+      "api_health": {
+        "samples": 3626,
+        "ok": 3625,
+        "uptime_percent": 99.97
+      },
+      "api_ready": {
+        "samples": 3626,
+        "ok": 794,
+        "uptime_percent": 21.9
+      }
+    },
+    "window_note": "achieved requires >= target% AND sample span >= 30 days",
+    "stored_on": "cloudflare_kv",
+    "generated_at": "2026-09-15T05:15:50.635Z"
   },
   "note": "A missing value is unverified and must not be reported as achieved. Human cohort results supersede technical calibration rows."
 }

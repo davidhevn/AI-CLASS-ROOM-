@@ -1,14 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { signUp } from "@/app/actions/auth";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 
+function formatAuthError(rawError: string): string {
+  const decoded = decodeURIComponent(rawError);
+  if (decoded.includes("Service Unavailable") || decoded.includes("503")) {
+    return "Dịch vụ đăng nhập/đăng ký Google chưa được kích hoạt trên hệ thống (vui lòng cấu hình Google OAuth trong InsForge Dashboard hoặc dùng tài khoản Email/Mật khẩu).";
+  }
+  if (decoded.includes("BLOCKED_BY_CLIENT") || decoded.includes("blocked")) {
+    return "Trình duyệt hoặc tiện ích chặn quảng cáo (AdBlock) đã chặn Google. Vui lòng tắt AdBlock cho trang này và thử lại.";
+  }
+  return decoded;
+}
+
 export default function RegisterPage() {
   const [error, setError]     = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauthError = params.get("error");
+    if (!oauthError) return;
+    setError(formatAuthError(oauthError));
+  }, []);
 
   async function handleSubmit(formData: FormData) {
     setLoading(true);

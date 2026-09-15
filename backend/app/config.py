@@ -41,10 +41,13 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GROQ_API_KEY: str = ""
     DEEPSEEK_API_KEY: str = ""
+    VOYAGE_API_KEY: str = ""
+    VOYAGE_MODEL: str = "voyage-4"
 
     # --- Hugging Face ---
     HF_API_TOKEN: str = ""
     HF_SPACE_URL: str = ""
+    MOCK_VIDEO_MODE: bool = False
 
     # --- Uploads ---
     MAX_UPLOAD_MB: int = 50

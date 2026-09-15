@@ -15,6 +15,12 @@ export default async function LectureDetailPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?error=session_expired");
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+
   const lecture = await getLecture(id);
   if (!lecture) redirect("/dashboard/lectures");
 
@@ -22,6 +28,7 @@ export default async function LectureDetailPage({
     <LectureDetailClient
       initialLecture={lecture}
       userId={user.id}
+      userRole={profile?.role || "student"}
     />
   );
 }

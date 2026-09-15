@@ -55,6 +55,15 @@ def require_teacher(profile: dict):
         )
 
 
+def require_admin(profile: dict):
+    """Enforce admin role for user-management actions."""
+    if profile.get("role") != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Chỉ quản trị viên mới có quyền thực hiện thao tác này",
+        )
+
+
 def require_owner(teacher_id: str, user_id: str):
     """Verify the current user owns the resource."""
     if teacher_id != user_id:
@@ -68,6 +77,7 @@ def require_lecture_access(
     supabase_admin,
     *,
     owner_only: bool = False,
+    auto_enroll: bool = False,
 ) -> dict:
     """Return a lecture after enforcing owner/admin/enrollment access."""
     result = (
@@ -91,8 +101,13 @@ def require_lecture_access(
         return lecture
     if owner_only:
         raise HTTPException(status_code=403, detail="Bạn không sở hữu bài giảng này")
-    if role != "student" or not lecture.get("is_published"):
+    if role != "student":
         raise HTTPException(status_code=403, detail="Bạn không có quyền truy cập bài giảng này")
+    if not lecture.get("is_published"):
+        raise HTTPException(
+            status_code=403,
+            detail="Bài giảng chưa được công bố. Liên hệ giảng viên để mở bài giảng.",
+        )
 
     enrollment = (
         supabase_admin.table("lecture_enrollments")
@@ -103,7 +118,15 @@ def require_lecture_access(
         .execute()
     )
     if not enrollment.data:
-        raise HTTPException(status_code=403, detail="Bạn chưa được ghi danh vào bài giảng này")
+        if auto_enroll:
+            supabase_admin.table("lecture_enrollments").upsert(
+                {"lecture_id": lecture_id, "student_id": user_id}
+            ).execute()
+        else:
+            raise HTTPException(
+                status_code=403,
+                detail="Bạn chưa được ghi danh vào bài giảng này",
+            )
     return lecture
 
 
@@ -114,6 +137,7 @@ def require_quiz_access(
     supabase_admin,
     *,
     owner_only: bool = False,
+    auto_enroll: bool = False,
 ) -> dict:
     """Return a quiz after enforcing lecture access and publication state."""
     result = (
@@ -133,6 +157,7 @@ def require_quiz_access(
         profile,
         supabase_admin,
         owner_only=owner_only,
+        auto_enroll=auto_enroll,
     )
     if profile.get("role") == "student" and not quiz.get("is_published"):
         raise HTTPException(status_code=403, detail="Đề thi chưa được công bố")

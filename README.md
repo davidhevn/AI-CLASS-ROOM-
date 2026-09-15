@@ -21,23 +21,30 @@ Dự án NCKH cấp sinh viên — Viện Đào tạo Quốc tế, Trường ĐH
 | InsForge project | https://di33vg9f.ap-southeast.insforge.app |
 | Uptime summary | https://ai-classroom-uptime-probe.nguyendaihoangbs05kaka.workers.dev/summary |
 
+Smoke gần nhất (2026-08-09): app `/` **200**, API `/health` **200**, `/ready` **ready**.
+
 ---
 
 ## Tính năng chính
 
-- **Document pipeline (async):** upload PDF/DOCX/PPTX ≤ 50MB → extract → dense summary → embeddings (pgvector)
+- **Document pipeline (async):** upload PDF/DOCX/PPTX ≤ 50MB → extract → dense summary → embeddings (pgvector); sanitize Unicode để tránh lỗi JSON InsForge
 - **Question Generator:** sinh câu hỏi theo cấp độ Bloom từ học liệu
-- **Quiz & Auto Grading:** trắc nghiệm / đúng–sai / câu ngắn, phản hồi AI
+- **Quiz & Auto Grading:** trắc nghiệm / đúng–sai / câu ngắn; màn làm bài & kết quả immersive; link chia sẻ tự ghi danh khi bài giảng đã công bố
 - **RAG Chatbot:** hỏi–đáp theo ngữ cảnh bài giảng, tóm tắt + citation có excerpt
-- **Video Lecture Studio:** lip-sync từ script + ảnh giáo viên (TTS)
+- **Video Lecture Studio:** lip-sync từ script + ảnh giáo viên (TTS) — **chỉ giảng viên**; sinh viên chỉ xem khi đã có video
 - **Learning Analytics:** tiến độ, điểm quiz, tổng quan giảng viên
+- **Giao diện Neobrutalism:** Landing page có hiệu ứng WOW với Framer Motion
+- **Quản lý Thông báo (Real-time):** Chuông thông báo drop-down tiện dụng cho người dùng
+- **Profile & Cài đặt:** Đổi tên, avatar, mật khẩu bảo mật
+- **RBAC:** route/UI tách rõ GV / SV (ẩn tạo video, ngân hàng câu hỏi, analytics, tạo bài giảng đối với sinh viên)
+- **Admin console:** tạo tài khoản + phân quyền (`/dashboard/admin`, chỉ role `admin`)
 
 ```text
 Upload tài liệu → Queue extract/summary/embed → Sinh câu hỏi / Quiz
                               ↓
                     RAG Chat (summary + chunks + citations)
                               ↓
-              Video lip-sync → Player → Progress / Analytics
+              Video lip-sync (GV) → Player (SV) → Progress / Analytics
 ```
 
 ---
@@ -46,8 +53,8 @@ Upload tài liệu → Queue extract/summary/embed → Sinh câu hỏi / Quiz
 
 | Layer | Technology | Hosting |
 |-------|------------|---------|
-| Frontend | Next.js 16 (App Router) + OpenNext | Cloudflare Workers |
-| Backend API | FastAPI (Python 3.12) | InsForge Compute (Fly.io, region `sin`) |
+| Frontend | Next.js 16 (App Router) + OpenNext | Cloudflare Workers (`aiclassroom.io.vn`) |
+| Backend API | FastAPI (Python 3.12) | InsForge Compute (Fly.io, region `sin`, always-on) |
 | Database | PostgreSQL + pgvector | InsForge |
 | Auth & Storage | InsForge Auth + private buckets (S3 upload-strategy) | InsForge |
 | AI / LLM | DeepSeek V4 + Gemini + Groq | Provider APIs |
@@ -122,8 +129,9 @@ npx @insforge/cli db migrations up --all
 
 ```bash
 # API (always-on, region Singapore)
-npx @insforge/cli compute deploy backend --name ai-class-room-api \
-  --port 8000 --env-file backend/.env.compute --always-on --region sin
+npx @insforge/cli compute deploy ./backend --name ai-class-room-api \
+  --port 8000 --cpu shared-1x --memory 512 --region sin \
+  --env-file ./backend/.env.compute
 
 # Frontend
 cd frontend && npm run deploy
@@ -170,23 +178,69 @@ Không commit file `.env*` — xem `.gitignore`.
 | Domain / Cloudflare | [`docs/DOMAIN_AICLASSROOM.md`](docs/DOMAIN_AICLASSROOM.md) |
 | Pilot runbook | [`docs/PILOT_RUNBOOK.md`](docs/PILOT_RUNBOOK.md) |
 | Uptime monitoring | [`docs/UPTIME_MONITORING.md`](docs/UPTIME_MONITORING.md) |
+| Go-live report | [`docs/GO_LIVE_REPORT.md`](docs/GO_LIVE_REPORT.md) |
 | Roadmap | [`ROADMAP.md`](ROADMAP.md) |
 
 ---
 
-## Trạng thái (08/2026)
+## Tiến độ dự án (cập nhật 15/09/2026)
+
+### Theo phase NCKH
+
+| Phase | Hạng mục | Trạng thái |
+|-------|----------|------------|
+| 1–4 | Nghiên cứu, SRS, DB, Auth | ✅ Hoàn thành |
+| 5 | Dashboard & Upload | ✅ Production |
+| 6 | Sinh câu hỏi Bloom | ✅ Production |
+| 7 | RAG Chatbot | ✅ Production (summary + citations) |
+| 8 | Quiz & chấm điểm | ✅ Production (UX làm bài / kết quả đã nâng cấp) |
+| 9 | Video Lecture Studio | ✅ Module xong — cần đo lại job lip-sync trong pilot |
+| 10 | Tích hợp hệ thống | ✅ Production trên Cloudflare + InsForge |
+| 11 | Cải tiến UI/UX & Tính năng | ✅ Production (Neobrutalism Landing, Notifications, Profile, Filters) |
+| 12 | Testing & TDD | ✅ Hoàn thành (áp dụng skill TDD với Playwright/Node:test) |
+| 13 | Đánh giá thực nghiệm | 🔄 Đang thu thập (SUS, Bloom review GV, uptime 30 ngày) |
+| 14 | Báo cáo tổng kết / nghiệm thu | 🔄 Khung sẵn — chờ cohort T09–T10 |
+
+### Module production
 
 | Hạng mục | Trạng thái |
 |----------|------------|
-| Auth / Dashboard / Lectures | Production |
-| Async document pipeline + RAG citations | Production |
-| Quiz / Grading / Analytics | Production |
-| Video Studio | Module xong — đo lại job trong pilot |
-| Frontend hosting | Cloudflare Workers (`aiclassroom.io.vn`) |
-| API hosting | InsForge Compute (always-on) |
+| Auth (email + Google) + redirect `?next=` | Production |
+| Dashboard GV / SV tách menu | Production |
+| Lectures + async document pipeline ≤ 50MB | Production |
+| Question bank (scoped query, không embed lồng) | Production |
+| Quiz share link + auto-enroll khi bài đã công bố | Production |
+| Quiz take / results UI immersive | Production |
+| Lọc & Tìm kiếm bài giảng | Production |
+| RBAC UI + guard route chỉ GV | Production |
+| Admin: tạo tài khoản + phân quyền GV | Production |
+| RAG chat + expandable citations | Production |
+| Hệ thống Thông báo (Notifications) | Production |
+| Quản lý tài khoản (Profile & Security) | Production |
+| Giao diện Neobrutalism Landing Page | Production |
+| Video studio (GV tạo / SV xem) | Production (job HF cần đo lại) |
+| Analytics giảng viên | Production |
+| Frontend hosting | Cloudflare Workers — `aiclassroom.io.vn` |
+| API hosting | InsForge Compute always-on (`sin`, 512MB) |
 
-**GO** cho pilot nhỏ (2–3 GV + 8–15 SV), chưa campus-wide.  
-Xem `docs/GO_LIVE_REPORT.md`, `docs/PILOT_RUNBOOK.md`, `docs/BAO_CAO_TONG_KET.md`.
+### Đã ổn định gần đây (08/2026)
+
+- Cutover frontend **Vercel → Cloudflare Workers** + domain riêng
+- Pipeline tài liệu async + upload S3/presigned trên InsForge Cloud
+- Fix Mixed Content (slash redirect HTTP), Unicode PDF → InsForge JSON
+- Fix sinh viên vào nhầm UI tạo video / tab giảng viên
+- Fix link quiz: công bố bài giảng + login quay lại `/take`
+
+### Còn lại trước nghiệm thu cuối
+
+1. Pilot cohort **2–3 GV + 8–15 SV** theo [`docs/PILOT_RUNBOOK.md`](docs/PILOT_RUNBOOK.md)
+2. Thu **SUS ≥ 10** phản hồi; mở rộng Bloom review với GV ICTU
+3. Đo lại **video lip-sync** trên phiên GV thật (job HF Spaces)
+4. Giữ cửa sổ **uptime ≥ 30 ngày** (`docs/UPTIME_MONITORING.md`)
+5. Cập nhật số liệu vào [`docs/BAO_CAO_TONG_KET.md`](docs/BAO_CAO_TONG_KET.md) sau T10
+
+**Quyết định hiện tại:** **GO** cho pilot nhỏ — chưa campus-wide.  
+Chi tiết: `docs/GO_LIVE_REPORT.md`, `docs/NGHIEM_THU_CHECKLIST.md`.
 
 ---
 

@@ -3,10 +3,9 @@ import { expect, test } from "@playwright/test";
 test("public landing page and authentication routes are available", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Nền tảng hỗ trợ");
-  await page.getByRole("link", { name: /tạo tài khoản/i }).click();
-  await expect(page).toHaveURL(/\/register$/);
-  await expect(page.getByRole("heading", { name: "Tạo tài khoản", exact: true })).toBeVisible();
-  await expect(page.getByText(/tài khoản giảng viên được quản trị viên/i)).toBeVisible();
+  await page.getByRole("link", { name: /đăng nhập/i }).first().click();
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByRole("heading", { name: "Đăng nhập", exact: true })).toBeVisible();
 });
 
 test("student pilot account can sign in", async ({ page }) => {

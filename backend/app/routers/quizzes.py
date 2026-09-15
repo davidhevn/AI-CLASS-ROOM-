@@ -313,7 +313,10 @@ async def start_quiz(
 
     if profile.get("role") != "student":
         raise HTTPException(status_code=403, detail="Chỉ sinh viên mới có thể làm bài")
-    quiz = require_quiz_access(quiz_id, user.id, profile, supabase_admin)
+    # Shareable take-links auto-enroll students into published lectures.
+    quiz = require_quiz_access(
+        quiz_id, user.id, profile, supabase_admin, auto_enroll=True
+    )
 
     existing_session = (
         supabase_admin.table("quiz_sessions")
@@ -713,3 +716,165 @@ async def get_quiz_analytics(
     except Exception as e:
         logger.error(f"Quiz analytics error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# ──────────────────────────────────────────
+# 7. Export to LMS (Moodle)
+# ──────────────────────────────────────────
+
+@router.get("/{quiz_id}/export-moodle")
+async def export_moodle_csv(
+    quiz_id: str,
+    token: str = Depends(get_token),
+):
+    """
+    Export quiz results to Moodle Gradebook CSV format.
+    Teacher only.
+    """
+    from fastapi import Response
+    import csv
+    import io
+
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+
+    if profile.get("role") not in ["teacher", "admin"]:
+        raise HTTPException(status_code=403, detail="Chỉ giảng viên mới có quyền xuất điểm")
+
+    require_quiz_access(
+        quiz_id,
+        user.id,
+        profile,
+        supabase_admin,
+        owner_only=profile.get("role") != "admin",
+    )
+
+    # Fetch sessions
+    sessions_res = (
+        supabase_admin.table("quiz_sessions")
+        .select(
+            "student_id, score, profiles!quiz_sessions_student_id_fkey(full_name, email)"
+        )
+        .eq("quiz_id", quiz_id)
+        .eq("status", "completed")
+        .execute()
+    )
+
+    sessions = sessions_res.data or []
+
+    # Generate CSV
+    output = io.StringIO()
+    # Write BOM for Excel compatibility with UTF-8
+    output.write('\ufeff')
+    writer = csv.writer(output)
+    
+    # Header required by Moodle
+    writer.writerow(["First name", "Last name", "Email address", "Grade"])
+
+    for s in sessions:
+        prof = s.get("profiles") or {}
+        full_name = prof.get("full_name", "Unknown")
+        email = prof.get("email", "no-email@domain.com")
+        
+        # Try to split first/last name
+        name_parts = full_name.split(" ", 1)
+        if len(name_parts) > 1:
+            first_name, last_name = name_parts[1], name_parts[0]
+        else:
+            first_name, last_name = full_name, ""
+            
+        score = s.get("score", 0)
+        writer.writerow([first_name, last_name, email, score])
+
+    csv_content = output.getvalue()
+    
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="quiz_{quiz_id}_moodle.csv"'}
+    )
+
+
+# ──────────────────────────────────────────
+# Flashcard: Student's Wrong Answers
+# ──────────────────────────────────────────
+
+@router.get("/my-wrong-answers", response_model=ApiResponse)
+async def get_my_wrong_answers(
+    lecture_id: str | None = None,
+    token: str = Depends(get_token),
+):
+    """
+    Return questions a student answered incorrectly, for use in Flashcard review.
+    Optionally filter by lecture_id.
+    """
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+
+    if profile.get("role") != "student":
+        raise HTTPException(
+            status_code=403,
+            detail="Tính năng Flashcard chỉ dành cho sinh viên",
+        )
+
+    try:
+        # Get all completed quiz sessions for this student
+        sessions_query = (
+            supabase_admin.table("quiz_sessions")
+            .select("id, quiz_id")
+            .eq("student_id", user.id)
+            .eq("status", "completed")
+        )
+        sessions_res = sessions_query.execute()
+        sessions = sessions_res.data or []
+
+        if not sessions:
+            return ApiResponse(success=True, message="", data=[])
+
+        session_ids = [s["id"] for s in sessions]
+
+        # Get answers where is_correct = false
+        answers_query = (
+            supabase_admin.table("quiz_answers")
+            .select("question_id, student_answer, questions(id, content, options, correct_answer, explanation, lecture_id)")
+            .in_("session_id", session_ids)
+            .eq("is_correct", False)
+        )
+        if lecture_id:
+            answers_query = answers_query.eq("questions.lecture_id", lecture_id)
+
+        answers_res = answers_query.execute()
+        raw_answers = answers_res.data or []
+
+        # Deduplicate by question_id and shape for flashcard
+        seen = {}
+        for a in raw_answers:
+            q = a.get("questions")
+            if not q:
+                continue
+            qid = q.get("id")
+            if not qid or qid in seen:
+                continue
+            # Filter by lecture_id if provided (since inner filter may not work in all versions)
+            if lecture_id and q.get("lecture_id") != lecture_id:
+                continue
+            seen[qid] = {
+                "question_id": qid,
+                "content": q.get("content", ""),
+                "options": q.get("options", []),
+                "correct_answer": q.get("correct_answer", ""),
+                "explanation": q.get("explanation", ""),
+                "your_answer": a.get("student_answer", ""),
+            }
+
+        flashcards = list(seen.values())
+        return ApiResponse(success=True, message=f"{len(flashcards)} flashcard(s) cần ôn tập", data=flashcards)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"get_my_wrong_answers error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+

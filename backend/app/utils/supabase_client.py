@@ -185,6 +185,9 @@ class StorageBucket:
             return url
         if url.startswith("/"):
             return f"{self._base()}{url}"
+        base = self._base()
+        if "host.docker.internal" in base:
+            url = url.replace("localhost:7140", "host.docker.internal:7140").replace("127.0.0.1:7140", "host.docker.internal:7140")
         if url.startswith("http://") and (
             "insforge.app" in url or "fly.dev" in url or "aiclassroom" in url
         ):
@@ -197,14 +200,17 @@ class StorageBucket:
         base = self._base()
         if absolute.startswith(base):
             return absolute[len(base) :] or "/"
+        for prefix in ("http://localhost:7140", "http://127.0.0.1:7140", "http://host.docker.internal:7140"):
+            if absolute.startswith(prefix):
+                return absolute[len(prefix) :] or "/"
         return absolute
 
     def _put_multipart(self, url: str, original_name: str, file: bytes, content_type: str):
         target = self._abs_url(url)
-        base = self._base()
-        if target.startswith(base):
+        path = self._request_path(target)
+        if path.startswith("/"):
             return self.client.http.put(
-                target[len(base) :] or "/",
+                path,
                 files={"file": (original_name, file, content_type)},
                 headers=self.client.headers,
             )
@@ -303,10 +309,10 @@ class StorageBucket:
         if not url:
             raise InsForgeError(f"No download URL for {self.bucket}/{path}")
 
-        base = self._base()
-        if url.startswith(base) or url.startswith("/"):
+        req_path = self._request_path(url)
+        if req_path.startswith("/"):
             response = self.client.http.get(
-                self._request_path(url),
+                req_path,
                 headers=self.client.headers,
             )
         else:
@@ -359,6 +365,16 @@ class AuthAdmin:
             headers={"Authorization": f"Bearer {token}"},
         )
         _raise_for_status(response)
+
+    def delete_users(self, user_ids: list[str]) -> dict:
+        response = self.client.http.request(
+            "DELETE",
+            "/api/auth/users",
+            headers={**self.client.headers, "Content-Type": "application/json"},
+            json={"userIds": user_ids},
+        )
+        _raise_for_status(response)
+        return response.json() if response.content else {"deletedCount": len(user_ids)}
 
 
 class AuthClient:

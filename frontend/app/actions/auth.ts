@@ -12,14 +12,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAppOrigin } from "@/lib/auth/app-origin";
 import { ensureProfile } from "@/lib/auth/ensure-profile";
+import { safeNextPath } from "@/lib/auth/safe-next";
 
 export async function signUp(formData: FormData) {
   const cookieStore = await cookies();
   const auth = createAuthActions({
     cookies: cookieStore,
     options: {
-      accessToken: { path: "/", sameSite: "lax", secure: true },
-      refreshToken: { path: "/", sameSite: "lax", secure: true, httpOnly: true },
+      accessToken: { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production" },
+      refreshToken: { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production", httpOnly: true },
     },
   });
 
@@ -55,8 +56,8 @@ export async function signIn(formData: FormData) {
     cookies: cookieStore,
     // Cloudflare Workers require Secure cookies on HTTPS.
     options: {
-      accessToken: { path: "/", sameSite: "lax", secure: true },
-      refreshToken: { path: "/", sameSite: "lax", secure: true, httpOnly: true },
+      accessToken: { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production" },
+      refreshToken: { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production", httpOnly: true },
     },
   });
 
@@ -78,14 +79,15 @@ export async function signIn(formData: FormData) {
   }
 
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+  redirect(safeNextPath(formData.get("next") as string | null));
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(formData: FormData) {
   const cookieStore = await cookies();
   const auth = createAuthActions({ cookies: cookieStore });
   const origin = await getAppOrigin();
   const redirectTo = new URL("/api/auth/callback", origin).toString();
+  const next = safeNextPath(formData.get("next") as string | null);
 
   const { data, error } = await auth.signInWithOAuth("google", {
     redirectTo,
@@ -98,6 +100,13 @@ export async function signInWithGoogle() {
   }
 
   cookieStore.set("insforge_code_verifier", data.codeVerifier, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 600,
+  });
+  cookieStore.set("auth_next", next, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

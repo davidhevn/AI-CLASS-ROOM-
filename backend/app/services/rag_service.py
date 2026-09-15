@@ -45,7 +45,32 @@ EXCERPT_MAX_CHARS = 240
 
 
 def embed_query(query: str, gemini_key: str) -> Optional[list[float]]:
-    """Embed a user query for similarity search (task_type=retrieval_query)."""
+    """Embed a user query for similarity search (task_type=retrieval_query). Uses Voyage AI if configured."""
+    from app.config import get_settings
+
+    settings = get_settings()
+    if settings.VOYAGE_API_KEY:
+        try:
+            import httpx
+
+            headers = {
+                "Authorization": f"Bearer {settings.VOYAGE_API_KEY}",
+                "Content-Type": "application/json",
+            }
+            payload = {
+                "input": [query],
+                "model": settings.VOYAGE_MODEL or "voyage-4",
+                "input_type": "query",
+            }
+            with httpx.Client(timeout=30.0) as client:
+                res = client.post("https://api.voyageai.com/v1/embeddings", headers=headers, json=payload)
+                if res.status_code == 200:
+                    data = res.json()
+                    return data["data"][0]["embedding"]
+                logger.error("Voyage AI query embed error %s: %s", res.status_code, res.text[:200])
+        except Exception as e:
+            logger.error("Voyage AI query embedding error: %s", e)
+
     try:
         import google.generativeai as genai
 

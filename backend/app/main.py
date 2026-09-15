@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.middleware.rate_limit import check_rate_limit, get_rate_limit_category
-from app.routers import analytics, auth, chat, health, lectures, lti, questions, quizzes, video
+from app.routers import admin, analytics, auth, chat, health, lectures, lti, questions, quizzes, video
 
 logger = logging.getLogger(__name__)
 
@@ -153,6 +153,7 @@ def create_app() -> FastAPI:
     # --- Register Routers ---
     app.include_router(health.router, tags=["Health"])
     app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
+    app.include_router(admin.router, prefix="/api/admin", tags=["Admin"])
     app.include_router(lectures.router, prefix="/api/lectures", tags=["Lectures"])
     app.include_router(questions.router, prefix="/api/questions", tags=["Questions"])
     app.include_router(quizzes.router, prefix="/api/quizzes", tags=["Quizzes"])

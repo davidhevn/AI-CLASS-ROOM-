@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
 import Link from "next/link";
+import { NotificationProvider } from "@/components/notifications/NotificationProvider";
 
 export default async function DashboardLayout({
   children,
@@ -21,12 +22,14 @@ export default async function DashboardLayout({
   const role      = profile?.role || "student";
   const fullName  = profile?.full_name || user.email || "User";
   const initial   = fullName.charAt(0).toUpperCase();
-  const isTeacher = role === "teacher";
+  const isAdmin   = role === "admin";
+  const isTeacher = role === "teacher" || isAdmin;
 
   return (
-    <div className="db-root">
-      {/* Sidebar */}
-      <aside className="db-sidebar">
+    <NotificationProvider userId={user.id}>
+      <div className="db-root">
+        {/* Sidebar */}
+        <aside className="db-sidebar">
         <div className="db-sidebar-brand">
           <div className="db-sidebar-brand-main">
             <div className="db-sidebar-brand-mark">
@@ -77,6 +80,20 @@ export default async function DashboardLayout({
                 </svg>
                 Thống kê
               </Link>
+              {isAdmin && (
+                <Link href="/dashboard/admin" className="db-nav-item" id="nav-admin">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  </svg>
+                  Quản trị
+                </Link>
+              )}
+              <Link href="/dashboard/profile" className="db-nav-item" id="nav-profile-teacher">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+                Hồ sơ cá nhân
+              </Link>
             </>
           ) : (
             <>
@@ -101,6 +118,19 @@ export default async function DashboardLayout({
                 </svg>
                 Tiến độ
               </Link>
+              <Link href="/dashboard/flashcards" className="db-nav-item" id="nav-flashcards">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2"/>
+                  <path d="M12 8v8M8 12h8"/>
+                </svg>
+                Flashcard Ôn tập
+              </Link>
+              <Link href="/dashboard/profile" className="db-nav-item" id="nav-profile-student">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+                Hồ sơ cá nhân
+              </Link>
             </>
           )}
         </nav>
@@ -110,7 +140,9 @@ export default async function DashboardLayout({
             <div className="db-user-avatar">{initial}</div>
             <div className="db-user-info">
               <p className="db-user-name">{fullName}</p>
-              <p className="db-user-role">{isTeacher ? "Giảng viên" : "Sinh viên"}</p>
+              <p className="db-user-role">
+                {isAdmin ? "Admin" : isTeacher ? "Giảng viên" : "Sinh viên"}
+              </p>
             </div>
             <form action={signOut}>
               <button type="submit" className="db-logout-btn" id="logout-btn" title="Đăng xuất" aria-label="Đăng xuất">
@@ -128,5 +160,6 @@ export default async function DashboardLayout({
       {/* Main content (rendered by each sub-page) */}
       {children}
     </div>
+    </NotificationProvider>
   );
 }

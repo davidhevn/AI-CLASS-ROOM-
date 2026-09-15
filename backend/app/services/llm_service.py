@@ -58,7 +58,24 @@ def _call_deepseek(
 
     raise RuntimeError(f"DeepSeek failed after {retries} attempts: {last_error}")
 
-
+def _call_deepseek_stream(
+    prompt: str,
+    api_key: str,
+    model: str = "deepseek-v4-flash",
+    retries: int = 1,
+):
+    from openai import OpenAI  # type: ignore
+    client = OpenAI(api_key=api_key, base_url=DEEPSEEK_BASE_URL)
+    response = client.chat.completions.create(
+        model=model,
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.7,
+        max_tokens=4096,
+        stream=True,
+    )
+    for chunk in response:
+        if chunk.choices[0].delta.content:
+            yield chunk.choices[0].delta.content
 def _call_gemini(prompt: str, api_key: str, retries: int = MAX_RETRIES) -> str:
     """Call Gemini 2.0 Flash with retry logic."""
     import google.generativeai as genai  # type: ignore
@@ -174,6 +191,24 @@ def call_llm(
     raise RuntimeError(
         f"All LLM providers failed. Tried: {', '.join(tried)}. Please check API keys configuration."
     )
+
+def call_llm_stream(
+    prompt: str,
+    gemini_key: str = "",
+    groq_key: str = "",
+    deepseek_key: str = "",
+    prefer: str = "deepseek",
+    deepseek_model: str = "deepseek-v4-flash",
+):
+    """
+    Call LLM with streaming support. Currently falls back directly to DeepSeek.
+    Yields text chunks.
+    """
+    if not deepseek_key:
+        raise RuntimeError("Streaming requires DeepSeek API key")
+    
+    logger.info(f"LLM Stream: Trying DeepSeek ({deepseek_model})...")
+    yield from _call_deepseek_stream(prompt, deepseek_key, model=deepseek_model)
 
 
 # ──────────────────────────────────────────

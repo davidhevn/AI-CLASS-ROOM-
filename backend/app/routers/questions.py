@@ -42,8 +42,6 @@ async def list_questions(
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
     profile = get_profile(user.id, supabase_admin)
-    if profile.get("role") not in {"teacher", "admin"}:
-        raise HTTPException(status_code=403, detail="Ngân hàng câu hỏi chỉ dành cho giảng viên")
 
     try:
         # Avoid PostgREST embeds here — nested `lectures(...)` has hung / 300'd
@@ -58,6 +56,8 @@ async def list_questions(
                 .order("created_at", desc=True)
             )
         else:
+            if profile.get("role") not in {"teacher", "admin"}:
+                raise HTTPException(status_code=403, detail="Ngân hàng câu hỏi chỉ dành cho giảng viên")
             owned = (
                 supabase_admin.table("lectures")
                 .select("id")

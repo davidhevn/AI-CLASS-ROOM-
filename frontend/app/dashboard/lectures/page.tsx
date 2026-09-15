@@ -3,15 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getLectures } from "@/app/actions/lectures";
 import Link from "next/link";
 import { HeaderActions } from "@/components/dashboard/HeaderActions";
-
-interface Lecture {
-  id: string;
-  title: string;
-  description?: string;
-  embedding_status?: string;
-  created_at: string;
-  profiles?: { full_name?: string } | null;
-}
+import LectureListClient from "@/components/lecture/LectureListClient";
 
 export default async function LecturesPage() {
   const supabase = await createClient();
@@ -47,9 +39,8 @@ export default async function LecturesPage() {
         </HeaderActions>
       </div>
 
-      <div className="db-content">
-        {lectures.length === 0 ? (
-          /* Empty state */
+      {lectures.length === 0 ? (
+        <div className="db-content">
           <div className="lec-empty">
             <div className="lec-empty-icon">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -74,48 +65,12 @@ export default async function LecturesPage() {
               </Link>
             )}
           </div>
-        ) : (
-          /* Lecture grid */
-          <div className="lec-grid">
-            {lectures.map((lec: Lecture) => (
-              <Link
-                key={lec.id}
-                href={`/dashboard/lectures/${lec.id}`}
-                className="lec-card"
-                id={`lec-${lec.id}`}
-              >
-                <div className="lec-card-header">
-                  <div className="lec-card-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-                    </svg>
-                  </div>
-                  <span className={`lec-status lec-status--${lec.embedding_status || "pending"}`}>
-                    {lec.embedding_status === "done" ? "Sẵn sàng"
-                      : lec.embedding_status === "processing" ? "Đang xử lý"
-                      : lec.embedding_status === "queued" ? "Đã xếp hàng"
-                      : lec.embedding_status === "failed" ? "Lỗi"
-                      : "Chờ xử lý"}
-                  </span>
-                </div>
-                <h3 className="lec-card-title">{lec.title}</h3>
-                {lec.description && (
-                  <p className="lec-card-desc">{lec.description}</p>
-                )}
-                <div className="lec-card-footer">
-                  <span className="lec-card-meta">
-                    {lec.profiles?.full_name || ""}
-                  </span>
-                  <span className="lec-card-meta">
-                    {new Date(lec.created_at).toLocaleDateString("vi-VN")}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <LectureListClient lectures={lectures} isTeacher={isTeacher} />
+      )}
     </div>
   );
 }
+
+

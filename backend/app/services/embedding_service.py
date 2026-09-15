@@ -53,15 +53,41 @@ def _simple_chunk(text: str, size: int, overlap: int) -> list[str]:
 
 def embed_text(text: str) -> Optional[list[float]]:
     """
-    Generate embedding vector for a single text chunk via Gemini API.
-    Returns list of floats (768 dimensions) or None on error.
+    Generate embedding vector for a single text chunk.
+    Prioritizes Voyage AI (e.g. voyage-4) if VOYAGE_API_KEY is configured,
+    otherwise falls back to Gemini API.
     """
+    from app.config import get_settings
+
+    settings = get_settings()
+
+    # 1. Voyage AI
+    if settings.VOYAGE_API_KEY:
+        try:
+            import httpx
+
+            headers = {
+                "Authorization": f"Bearer {settings.VOYAGE_API_KEY}",
+                "Content-Type": "application/json",
+            }
+            payload = {
+                "input": [text],
+                "model": settings.VOYAGE_MODEL or "voyage-4",
+                "input_type": "document",
+            }
+            with httpx.Client(timeout=30.0) as client:
+                res = client.post("https://api.voyageai.com/v1/embeddings", headers=headers, json=payload)
+                if res.status_code == 200:
+                    data = res.json()
+                    return data["data"][0]["embedding"]
+                logger.error("Voyage AI error %s: %s", res.status_code, res.text[:200])
+        except Exception as e:
+            logger.error("Voyage AI embedding error: %s", e)
+
+    # 2. Gemini fallback
     try:
         import google.generativeai as genai
 
-        from app.config import get_settings
-
-        settings = get_settings()
         if not settings.GEMINI_API_KEY:
             logger.error("Embedding error: GEMINI_API_KEY missing")
             return None

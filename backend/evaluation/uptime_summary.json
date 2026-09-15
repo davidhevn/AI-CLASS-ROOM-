@@ -1,30 +1,30 @@
 {
-  "samples": 3,
-  "ok_samples": 3,
-  "uptime_percent": 100,
+  "samples": 10878,
+  "ok_samples": 8045,
+  "uptime_percent": 73.96,
   "target_percent": 95,
   "achieved": false,
-  "first_sample_utc": "2026-08-08T08:45:20.183Z",
-  "last_sample_utc": "2026-08-08T08:45:20.183Z",
-  "span_days": 0,
+  "first_sample_utc": "2026-08-08T10:47:06.768Z",
+  "last_sample_utc": "2026-09-15T05:15:50.635Z",
+  "span_days": 37.77,
   "by_target": {
     "frontend": {
-      "samples": 1,
-      "ok": 1,
+      "samples": 3626,
+      "ok": 3626,
       "uptime_percent": 100
     },
     "api_health": {
-      "samples": 1,
-      "ok": 1,
-      "uptime_percent": 100
+      "samples": 3626,
+      "ok": 3625,
+      "uptime_percent": 99.97
     },
     "api_ready": {
-      "samples": 1,
-      "ok": 1,
-      "uptime_percent": 100
+      "samples": 3626,
+      "ok": 794,
+      "uptime_percent": 21.9
     }
   },
   "window_note": "achieved requires >= target% AND sample span >= 30 days",
   "stored_on": "cloudflare_kv",
-  "generated_at": "2026-08-08T08:45:20.183Z"
+  "generated_at": "2026-09-15T05:15:50.635Z"
 }

@@ -24,9 +24,16 @@ function GoogleSubmit({ label }: { label: string }) {
   );
 }
 
-export function GoogleSignInButton({ label = "Đăng nhập với Google" }: { label?: string }) {
+export function GoogleSignInButton({
+  label = "Đăng nhập với Google",
+  next,
+}: {
+  label?: string;
+  next?: string | null;
+}) {
   return (
     <form action={signInWithGoogle} className="oauth-block">
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <GoogleSubmit label={label} />
     </form>
   );

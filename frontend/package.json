@@ -23,8 +23,11 @@
   },
   "dependencies": {
     "@insforge/sdk": "^1.5.0",
+    "@supabase/supabase-js": "^2.116.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
+    "framer-motion": "^13.3.0",
     "lucide-react": "^1.8.0",
     "next": "16.3.5",
     "next-themes": "^0.4.6",

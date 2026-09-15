@@ -747,6 +747,135 @@ async def generate_questions_from_lecture(
     )
 
 
+@router.post("/{lecture_id}/generate-script", response_model=ApiResponse)
+async def generate_script_from_lecture(
+    lecture_id: str,
+    token: str = Depends(get_token),
+):
+    """
+    Generate a short video script from lecture transcript using LLM.
+    Teacher (owner) only.
+    """
+    from app.config import get_settings
+    from app.services.script_gen import generate_script
+
+    settings = get_settings()
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_teacher(profile)
+
+    # Get lecture & transcript
+    result = (
+        supabase_admin.table("lectures")
+        .select("teacher_id, transcript")
+        .eq("id", lecture_id)
+        .single()
+        .execute()
+    )
+
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
+
+    lecture = result.data
+    if lecture["teacher_id"] != user.id:
+        raise HTTPException(status_code=403, detail="Không có quyền")
+
+    if not lecture.get("transcript"):
+        raise HTTPException(
+            status_code=400,
+            detail="Chưa có nội dung bài giảng. Vui lòng upload tài liệu trước.",
+        )
+
+    # Check API keys
+    if not settings.GEMINI_API_KEY and not settings.GROQ_API_KEY and not settings.DEEPSEEK_API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Dịch vụ AI chưa được cấu hình.",
+        )
+
+    try:
+        script_text = generate_script(
+            transcript=lecture["transcript"],
+            gemini_key=settings.GEMINI_API_KEY,
+            groq_key=settings.GROQ_API_KEY,
+            deepseek_key=settings.DEEPSEEK_API_KEY,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    except Exception as e:
+        logger.error(f"SCRIPT_GEN: Unexpected error: {e}")
+        raise HTTPException(status_code=500, detail=f"Lỗi sinh kịch bản: {str(e)}")
+
+    return ApiResponse(
+        success=True,
+        message="Sinh kịch bản thành công",
+        data={"script": script_text},
+    )
+
+@router.post("/{lecture_id}/generate-script-stream")
+async def generate_script_stream_endpoint(
+    lecture_id: str,
+    token: str = Depends(get_token),
+):
+    from fastapi.responses import StreamingResponse
+    from app.config import get_settings
+    from app.services.script_gen import generate_script_stream
+
+    settings = get_settings()
+    supabase_admin = get_supabase_admin()
+    user = get_user_from_token(token, supabase_admin)
+    profile = get_profile(user.id, supabase_admin)
+    require_teacher(profile)
+
+    result = (
+        supabase_admin.table("lectures")
+        .select("teacher_id, transcript")
+        .eq("id", lecture_id)
+        .single()
+        .execute()
+    )
+
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Bài giảng không tồn tại")
+
+    lecture = result.data
+    if lecture["teacher_id"] != user.id:
+        raise HTTPException(status_code=403, detail="Không có quyền")
+
+    if not lecture.get("transcript"):
+        raise HTTPException(
+            status_code=400,
+            detail="Chưa có nội dung bài giảng. Vui lòng upload tài liệu trước.",
+        )
+
+    if not settings.DEEPSEEK_API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Streaming yêu cầu DEEPSEEK_API_KEY.",
+        )
+
+    def event_generator():
+        try:
+            generator = generate_script_stream(
+                transcript=lecture["transcript"],
+                deepseek_key=settings.DEEPSEEK_API_KEY,
+            )
+            for chunk in generator:
+                if chunk:
+                    # Escape newlines for SSE
+                    escaped = chunk.replace("\\", "\\\\").replace("\\n", "\\\\n").replace('"', '\\"')
+                    yield f'data: {{"text": "{escaped}"}}\n\n'
+            yield 'data: {"done": true}\n\n'
+        except Exception as e:
+            logger.error(f"STREAM_GEN Error: {e}")
+            yield f'data: {{"error": "{str(e)}"}}\n\n'
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
 # ──────────────────────────────
 # Question Bank (Phase 6/8)
 # ──────────────────────────────
@@ -761,8 +890,8 @@ async def list_lecture_questions(
     supabase_admin = get_supabase_admin()
     user = get_user_from_token(token, supabase_admin)
     profile = get_profile(user.id, supabase_admin)
-    if profile.get("role") not in {"teacher", "admin"}:
-        raise HTTPException(status_code=403, detail="Ngân hàng câu hỏi chỉ dành cho giảng viên")
+    
+    # allow students to access if they are enrolled (handled by require_lecture_access)
     require_lecture_access(lecture_id, user.id, profile, supabase_admin)
 
     try:

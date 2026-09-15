@@ -16,6 +16,7 @@ services:
       - ./backend/.env
     environment:
       - PYTHONUNBUFFERED=1
+      - INSFORGE_URL=http://host.docker.internal:7140
     volumes:
       - ./backend/temp:/app/temp
     healthcheck:

@@ -14,19 +14,38 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   session_expired: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
 };
 
+function formatAuthError(rawError: string): string {
+  const decoded = decodeURIComponent(rawError);
+  if (OAUTH_ERROR_MESSAGES[rawError]) return OAUTH_ERROR_MESSAGES[rawError];
+  if (decoded.includes("Service Unavailable") || decoded.includes("503")) {
+    return "Dịch vụ đăng nhập Google chưa được kích hoạt trên hệ thống (vui lòng cấu hình Google OAuth trong InsForge Dashboard hoặc dùng tài khoản Email/Mật khẩu).";
+  }
+  if (decoded.includes("BLOCKED_BY_CLIENT") || decoded.includes("blocked")) {
+    return "Trình duyệt hoặc tiện ích chặn quảng cáo (AdBlock) đã chặn đăng nhập Google. Vui lòng tắt AdBlock cho trang này và thử lại.";
+  }
+  return decoded;
+}
+
 export default function LoginPage() {
   const [error, setError]   = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [nextPath, setNextPath] = useState<string | null>(null);
 
   useEffect(() => {
-    const oauthError = new URLSearchParams(window.location.search).get("error");
+    const params = new URLSearchParams(window.location.search);
+    const oauthError = params.get("error");
+    const next = params.get("next");
+    if (next?.startsWith("/") && !next.startsWith("//")) {
+      setNextPath(next);
+    }
     if (!oauthError) return;
-    setError(OAUTH_ERROR_MESSAGES[oauthError] || decodeURIComponent(oauthError));
+    setError(formatAuthError(oauthError));
   }, []);
 
   async function handleSubmit(formData: FormData) {
     setLoading(true);
     setError(null);
+    if (nextPath) formData.set("next", nextPath);
     const result = await signIn(formData);
     if (result?.error) {
       setError(result.error);
@@ -102,12 +121,13 @@ export default function LoginPage() {
             </div>
           )}
 
-          <GoogleSignInButton label="Đăng nhập với Google" />
+          <GoogleSignInButton label="Đăng nhập với Google" next={nextPath} />
           <div className="auth-divider" aria-hidden>
             <span>hoặc</span>
           </div>
 
           <form action={handleSubmit} className="auth-form-body">
+            {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
             <div className="form-group">
               <label htmlFor="email" className="form-label">Email</label>
               <input

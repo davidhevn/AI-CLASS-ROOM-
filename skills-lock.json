@@ -1,10 +1,20 @@
 {
   "version": 1,
   "skills": {
+    "frontend-design": {
+      "source": "anthropics/skills",
+      "sourceType": "github",
+      "computedHash": "89496d5dd00f4810205f351759594fc2742bf8eea85a2f2b2d1de59f4bd91576"
+    },
     "safe-debug": {
       "source": "lllllllama/rigorpilot-skills",
       "sourceType": "github",
       "computedHash": "adb3454b5b6f1c294e68f98217d0b1f4bd6159f53678d94fc9913396ab9ebef4"
+    },
+    "spec-driven-development": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "computedHash": "d4dc15caa8d97749267da68676aeadff3fb5b8d9a4462664937137ac09610e4f"
     },
     "tdd": {
       "source": "mattpocock/skills",

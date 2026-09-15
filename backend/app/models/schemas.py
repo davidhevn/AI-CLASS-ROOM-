@@ -80,6 +80,27 @@ class UserProfile(BaseModel):
     created_at: datetime
 
 
+class AdminCreateUserRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    email: str = Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: str = Field(min_length=8, max_length=128)
+    full_name: str = Field(min_length=2, max_length=120)
+    role: UserRole = UserRole.TEACHER
+
+
+class AdminUpdateRoleRequest(BaseModel):
+    role: UserRole
+
+
+class AdminUpdateUserRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    full_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    role: UserRole
+
+
 # ========================
 # Lecture Schemas
 # ========================

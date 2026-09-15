@@ -20,3 +20,15 @@ Key patterns:
 - Reference users with `auth.users(id)`; use `auth.uid()` in RLS policies.
 - For storage uploads, persist both the returned `url` and `key`.
 <!-- INSFORGE:END -->
+
+## Spec-Driven Development (SDD) Workflow
+This project adheres to the Spec-Driven Development methodology using the `spec-kit` integration. All AI agents MUST follow these rules when developing features or fixing complex bugs:
+
+1. **Spec-First Principle**: Do not generate implementation code directly from a user prompt. Instead, generate an executable specification in the `specs/` directory first.
+2. **Templates**: Use the templates located in `.specify/templates/` to format your artifacts (`spec-template.md`, `plan-template.md`, `tasks-template.md`).
+3. **Constitution Compliance**: Read `memory/constitution.md` and ensure any architecture choices align with the core principles, including the Simplicity Gate and UI/UX Pro Max Mandate.
+4. **Phases**:
+   - `Specify`: Clarify requirements and define boundaries.
+   - `Plan`: Formulate a technical implementation plan.
+   - `Tasks`: Create an actionable checklist.
+   - `Implement`: Execute code generation incrementally using TDD.

@@ -67,11 +67,13 @@ type Tab = "overview" | "questions" | "quiz" | "video";
 interface LectureDetailClientProps {
   initialLecture: Lecture;
   userId: string;
+  userRole: string;
 }
 
 export default function LectureDetailClient({
   initialLecture,
   userId,
+  userRole,
 }: LectureDetailClientProps) {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -126,6 +128,17 @@ export default function LectureDetailClient({
   }, [initialLecture, userId]);
 
   useEffect(() => {
+    const manage = isOwner || userRole === "admin";
+    if (!manage && activeTab === "questions") {
+      setActiveTab("overview");
+      return;
+    }
+    if (!manage && activeTab === "video" && !lecture?.video_url) {
+      setActiveTab("overview");
+    }
+  }, [activeTab, isOwner, userRole, lecture?.video_url]);
+
+  useEffect(() => {
     async function refreshLecture() {
       const token = await ensureBrowserAccessToken();
       if (!token) return;
@@ -145,12 +158,17 @@ export default function LectureDetailClient({
 
   // Load questions when tab activates
   useEffect(() => {
-    if (activeTab !== "questions" && activeTab !== "quiz") return;
-    loadQuestions();
-    if (activeTab === "quiz") loadQuizzes();
+    if (activeTab === "questions") {
+      loadQuestions();
+    } else if (activeTab === "quiz") {
+      if (isOwner || userRole === "admin" || userRole === "teacher") {
+        loadQuestions();
+      }
+      loadQuizzes();
+    }
     // The loaders depend on the current tab transition and fetch fresh tokens internally.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab]);
+  }, [activeTab, isOwner, userRole]);
 
   async function loadQuizzes() {
     setQuizzesLoading(true);
@@ -379,7 +397,17 @@ export default function LectureDetailClient({
     try {
       const url = `${window.location.origin}/dashboard/lectures/${id}/quizzes/${quizId}/take`;
       await navigator.clipboard.writeText(url);
-      alert("Đã sao chép link làm bài cho sinh viên.");
+      if (!lecture?.is_published) {
+        alert(
+          "Đã sao chép link.\n\nLưu ý: bài giảng đang ở chế độ riêng tư. " +
+            "Hãy bấm \"Công bố bài giảng\" trước, rồi gửi link cho sinh viên " +
+            "(sinh viên phải đăng nhập bằng tài khoản sinh viên)."
+        );
+        return;
+      }
+      alert(
+        "Đã sao chép link làm bài.\n\nSinh viên mở link → đăng nhập tài khoản sinh viên → vào làm bài."
+      );
     } catch {
       alert("Không thể sao chép link. Vui lòng thử lại.");
     }
@@ -394,6 +422,8 @@ export default function LectureDetailClient({
   }
 
   if (!lecture) return null;
+
+  const canManage = isOwner || userRole === "admin";
 
   const statusLabel: Record<string, string> = {
     pending: "Chờ xử lý",
@@ -427,7 +457,12 @@ export default function LectureDetailClient({
       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>,
     },
   ];
-  const tabs = allTabs.filter((tab) => tab.key !== "questions" || isOwner);
+  // Students: no question bank, no video studio (only watch when a video already exists).
+  const tabs = allTabs.filter((tab) => {
+    if (tab.key === "questions") return canManage;
+    if (tab.key === "video") return canManage || Boolean(lecture.video_url);
+    return true;
+  });
 
   return (
     <div className="db-main">
@@ -446,9 +481,13 @@ export default function LectureDetailClient({
             </p>
           </div>
         </div>
-        <span className={`lec-status lec-status--${lecture.embedding_status}`}>
-          {statusLabel[lecture.embedding_status] || lecture.embedding_status}
-        </span>
+        {canManage ? (
+          <span className={`lec-status lec-status--${lecture.embedding_status}`}>
+            {statusLabel[lecture.embedding_status] || lecture.embedding_status}
+          </span>
+        ) : (
+          <span className="lec-status lec-status--done">Đang học</span>
+        )}
       </div>
 
       {/* Tab navigation */}
@@ -480,8 +519,8 @@ export default function LectureDetailClient({
                 </div>
               )}
 
-              {/* Upload zone — teacher owner only */}
-              {isOwner && (
+              {/* Upload zone — teacher/admin only */}
+              {canManage && (
                 <div className="lec-section">
                   <p className="db-section-title">Upload tài liệu</p>
                   <UploadZone
@@ -552,7 +591,7 @@ export default function LectureDetailClient({
 
             {/* Right — sidebar actions */}
             <div className="lec-detail-sidebar">
-              {isOwner && (
+              {canManage && (
                 <div className="lec-side-card">
                   <p className="lec-side-card-title">Truy cập pilot</p>
                   <p style={{ fontSize: "0.78rem", color: "var(--neutral-500)", marginBottom: 10 }}>
@@ -593,7 +632,7 @@ export default function LectureDetailClient({
               )}
 
               {/* Embedding / pipeline card */}
-              {isOwner && (
+              {canManage && (
                 <div className="lec-side-card">
                   <p className="lec-side-card-title">Xử lý tài liệu & Embeddings</p>
                   <div className="lec-embed-status">
@@ -649,8 +688,8 @@ export default function LectureDetailClient({
                 </div>
               )}
 
-              {/* Quick stats card */}
-              {questions.length > 0 && (
+              {/* Quick stats card — teacher/admin only */}
+              {canManage && questions.length > 0 && (
                 <div className="lec-side-card">
                   <p className="lec-side-card-title">Ngân hàng câu hỏi</p>
                   <div className="lec-quick-stats">
@@ -687,8 +726,8 @@ export default function LectureDetailClient({
                 </div>
               )}
 
-              {/* Delete — teacher owner only */}
-              {isOwner && (
+              {/* Delete — teacher/admin only */}
+              {canManage && (
                 <div className="lec-side-card lec-side-card--danger">
                   <p className="lec-side-card-title">Vùng nguy hiểm</p>
                   {!deleteConfirm ? (
@@ -727,7 +766,7 @@ export default function LectureDetailClient({
         )}
 
         {/* ========== TAB: QUESTIONS ========== */}
-        {activeTab === "questions" && (
+        {activeTab === "questions" && canManage && (
           <div className="lec-questions-tab">
             {/* Generate panel (teacher only) */}
             {isOwner && (
@@ -787,13 +826,15 @@ export default function LectureDetailClient({
                     <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
                     <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
                   </svg>
-                  Quản lý đề thi
+                  {canManage ? "Quản lý đề thi" : "Đề kiểm tra"}
                 </p>
                 <p style={{ color: "var(--neutral-500)", fontSize: "0.75rem" }}>
-                  Tạo đề thi từ ngân hàng câu hỏi AI đã sinh. Sinh viên có thể vào làm bài và được chấm điểm tự động.
+                  {canManage
+                    ? "Tạo đề thi từ ngân hàng câu hỏi AI đã sinh. Sinh viên có thể vào làm bài và được chấm điểm tự động."
+                    : "Chọn đề đã xuất bản để bắt đầu làm bài. Kết quả được chấm tự động."}
                 </p>
               </div>
-              {isOwner && questions.length > 0 && (
+              {canManage && questions.length > 0 && (
                 <Link
                   href={`/dashboard/lectures/${id}/quizzes/new`}
                   className="l-btn-primary !py-2 !px-4"
@@ -823,11 +864,13 @@ export default function LectureDetailClient({
                   Chưa có đề thi nào
                 </p>
                 <p style={{ color: "var(--neutral-500)", fontSize: "0.75rem", marginBottom: 16 }}>
-                  {questions.length === 0
-                    ? 'Hãy sinh câu hỏi ở tab "Câu hỏi" trước, sau đó quay lại đây để tạo đề thi.'
-                    : "Bấm nút bên dưới để tạo đề thi đầu tiên từ ngân hàng câu hỏi."}
+                  {canManage
+                    ? questions.length === 0
+                      ? 'Hãy sinh câu hỏi ở tab "Câu hỏi" trước, sau đó quay lại đây để tạo đề thi.'
+                      : "Bấm nút bên dưới để tạo đề thi đầu tiên từ ngân hàng câu hỏi."
+                    : "Giảng viên chưa xuất bản đề thi cho bài giảng này."}
                 </p>
-                {isOwner && questions.length > 0 && (
+                {canManage && questions.length > 0 && (
                   <Link href={`/dashboard/lectures/${id}/quizzes/new`} className="l-btn-primary">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
@@ -872,17 +915,19 @@ export default function LectureDetailClient({
                           </span>
                         </div>
                         <div style={{ display: "flex", gap: 8 }}>
-                          <Link
-                            href={`/dashboard/lectures/${id}/quizzes/${quiz.id}/take`}
-                            className="l-btn-primary !py-1.5 !px-4"
-                            style={{ fontSize: "0.75rem", borderRadius: "8px" }}
-                          >
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <polygon points="5 3 19 12 5 21 5 3"/>
-                            </svg>
-                            Bắt đầu làm bài
-                          </Link>
-                          {isOwner && (
+                          {userRole === "student" && (
+                            <Link
+                              href={`/dashboard/lectures/${id}/quizzes/${quiz.id}/take`}
+                              className="l-btn-primary !py-1.5 !px-4"
+                              style={{ fontSize: "0.75rem", borderRadius: "8px" }}
+                            >
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <polygon points="5 3 19 12 5 21 5 3"/>
+                              </svg>
+                              Bắt đầu làm bài
+                            </Link>
+                          )}
+                          {canManage && (
                             <button
                               type="button"
                               onClick={() => handleCopyQuizLink(quiz.id)}
@@ -896,7 +941,7 @@ export default function LectureDetailClient({
                               Copy link
                             </button>
                           )}
-                          {isOwner && (
+                          {canManage && (
                             <button
                               type="button"
                               onClick={() => loadAnalytics(quiz.id)}
@@ -920,8 +965,8 @@ export default function LectureDetailClient({
               </div>
             )}
 
-            {/* Analytics Dashboard */}
-            {analyticsQuizId && (
+            {/* Analytics Dashboard — teacher/admin only */}
+            {canManage && analyticsQuizId && (
               <div className="lec-section" style={{ marginTop: 24 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
                   <p className="db-section-title" style={{ marginBottom: 0 }}>
@@ -932,12 +977,45 @@ export default function LectureDetailClient({
                     </svg>
                     Phân tích kết quả
                   </p>
-                  <button className="qb-btn qb-btn--cancel" onClick={() => { setAnalyticsQuizId(null); setAnalytics(null); }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
-                    Đóng
-                  </button>
+                  <div style={{ display: "flex", gap: 12 }}>
+                    <button 
+                      className="l-btn-primary" 
+                      style={{ padding: "6px 12px", fontSize: "0.8rem", display: "flex", alignItems: "center", gap: 6 }}
+                      onClick={async () => {
+                        try {
+                          const token = await ensureBrowserAccessToken();
+                          const res = await fetch(apiUrl(`/api/quizzes/${analyticsQuizId}/export-moodle`), {
+                            headers: { Authorization: `Bearer ${token}` }
+                          });
+                          if (!res.ok) throw new Error("Không thể xuất điểm");
+                          const blob = await res.blob();
+                          const url = window.URL.createObjectURL(blob);
+                          const a = document.createElement("a");
+                          a.href = url;
+                          a.download = `quiz_${analyticsQuizId}_moodle.csv`;
+                          document.body.appendChild(a);
+                          a.click();
+                          window.URL.revokeObjectURL(url);
+                          a.remove();
+                        } catch (err) {
+                          alert(err instanceof Error ? err.message : "Đã xảy ra lỗi");
+                        }
+                      }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                      </svg>
+                      Xuất Moodle (CSV)
+                    </button>
+                    <button className="qb-btn qb-btn--cancel" onClick={() => { setAnalyticsQuizId(null); setAnalytics(null); }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                      </svg>
+                      Đóng
+                    </button>
+                  </div>
                 </div>
 
                 {analyticsLoading ? (
@@ -1059,9 +1137,13 @@ export default function LectureDetailClient({
         )}
 
         {/* ========== TAB: VIDEO ========== */}
-        {activeTab === "video" && (
+        {activeTab === "video" && (canManage || lecture.video_url) && (
           <div className="lec-video-tab">
-            <VideoStudio lectureId={id} initialVideoUrl={lecture.video_url} />
+            <VideoStudio
+              lectureId={id}
+              initialVideoUrl={lecture.video_url}
+              canManage={canManage}
+            />
           </div>
         )}
 
