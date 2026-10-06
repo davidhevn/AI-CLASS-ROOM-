@@ -42,7 +42,8 @@
     "lint": "biome check",
     "format": "biome format --write",
     "db:push": "bun --filter @notebooklm/web db:push",
-    "db:studio": "bun --filter @notebooklm/web db:studio"
+    "db:studio": "bun --filter @notebooklm/web db:studio",
+    "deploy:pages": "wrangler pages deploy landing --project-name notebooklm-web"
   },
   "devDependencies": {
     "@biomejs/biome": "2.2.0"
