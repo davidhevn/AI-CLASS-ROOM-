@@ -15,6 +15,7 @@ drizzle
 
 .vercel
 .claude
+.wrangler
 
 # electron-builder source-resource directory (icons, entitlements, installer
 # templates). The default `build` ignore above swallows it; un-ignore so
