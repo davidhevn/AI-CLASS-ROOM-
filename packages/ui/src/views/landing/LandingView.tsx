@@ -536,6 +536,7 @@ export function LandingView() {
   return (
     <div
       data-surface="landing"
+      data-theme={isDark ? "dark" : "light"}
       className="min-h-screen overflow-x-hidden landing-grain"
       style={{
         background: "var(--landing-bg)",
