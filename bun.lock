@@ -1,5 +1,6 @@
 {
   "lockfileVersion": 1,
+  "configVersion": 0,
   "workspaces": {
     "": {
       "name": "notebooklm-web",
@@ -9,7 +10,7 @@
     },
     "apps/desktop": {
       "name": "@notebooklm/desktop",
-      "version": "0.1.18",
+      "version": "0.3.0",
       "dependencies": {
         "@ai-sdk/react": "^3.0.170",
         "@electric-sql/pglite": "^0.2.17",

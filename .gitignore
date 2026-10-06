@@ -31,3 +31,6 @@ apps/desktop/resources/
 # esbuild output for the embedded Electron-main API server bundle.
 # Built by `bun run build:api-server`; rebuilt every CI run from source.
 apps/desktop/dist-electron/
+
+.vercel
+.env*
