@@ -70,8 +70,11 @@ async function getPipeline(modelId: string): Promise<PipelineFn> {
     } else {
       // 2. Otherwise use the desktop adapter's data dir (or whatever
       //    NOTEBOOKLM_MODEL_CACHE_DIR points at) and let HF Hub fill it
-      //    in on first use.
-      const desiredCacheDir = process.env.NOTEBOOKLM_MODEL_CACHE_DIR;
+      //    in on first use. On Vercel serverless, default to /tmp because
+      //    /var/task is read-only.
+      const desiredCacheDir =
+        process.env.NOTEBOOKLM_MODEL_CACHE_DIR ??
+        (process.env.VERCEL ? "/tmp/huggingface-cache" : undefined);
       if (desiredCacheDir && env.cacheDir !== desiredCacheDir) {
         env.cacheDir = desiredCacheDir;
       }

@@ -59,12 +59,21 @@ export const sourceRouter = router({
           status: "pending",
         })
         .returning();
-      ingestLink({
+      const p = ingestLink({
         userId: ctx.user.id,
         sourceId: row.id,
         notebookId: input.notebookId,
         url: input.url,
       }).catch((err) => console.error("ingestLink failed", err));
+      if (process.env.VERCEL) {
+        await p;
+        const [updated] = await ctx.adapter.db
+          .select()
+          .from(sources)
+          .where(eq(sources.id, row.id))
+          .limit(1);
+        return updated ?? row;
+      }
       return row;
     }),
 
@@ -89,12 +98,21 @@ export const sourceRouter = router({
           status: "pending",
         })
         .returning();
-      ingestLink({
+      const p = ingestLink({
         userId: ctx.user.id,
         sourceId: row.id,
         notebookId: input.notebookId,
         url: input.url,
       }).catch((err) => console.error("ingestLink failed", err));
+      if (process.env.VERCEL) {
+        await p;
+        const [updated] = await ctx.adapter.db
+          .select()
+          .from(sources)
+          .where(eq(sources.id, row.id))
+          .limit(1);
+        return updated ?? row;
+      }
       return row;
     }),
 
@@ -120,13 +138,22 @@ export const sourceRouter = router({
           status: "pending",
         })
         .returning();
-      ingestText({
+      const p = ingestText({
         userId: ctx.user.id,
         sourceId: row.id,
         notebookId: input.notebookId,
         text: input.text,
         sourceTitle: input.title,
       }).catch((err) => console.error("ingestText failed", err));
+      if (process.env.VERCEL) {
+        await p;
+        const [updated] = await ctx.adapter.db
+          .select()
+          .from(sources)
+          .where(eq(sources.id, row.id))
+          .limit(1);
+        return updated ?? row;
+      }
       return row;
     }),
 
@@ -141,7 +168,7 @@ export const sourceRouter = router({
         .limit(1);
       if (!row) return null;
       await assertOwns(ctx.adapter, row.notebookId, ctx.user.id);
-      if (row.status !== "error") return row;
+      if (row.status !== "error" && row.status !== "embedding") return row;
 
       // Reset status to pending
       await ctx.adapter.db
@@ -151,23 +178,41 @@ export const sourceRouter = router({
 
       // Re-trigger ingestion
       if (row.kind === "link" && row.uri) {
-        ingestLink({
+        const p = ingestLink({
           userId: ctx.user.id,
           sourceId: row.id,
           notebookId: row.notebookId,
           url: row.uri,
         }).catch((err) => console.error("retry ingestLink failed", err));
+        if (process.env.VERCEL) await p;
       } else if (row.kind === "file" && row.storageKey) {
-        // For files we'd need the buffer again — just re-parse from storage
-        // For now, mark as pending and let it try
-        ingestFile({
-          userId: ctx.user.id,
-          sourceId: row.id,
-          notebookId: row.notebookId,
-          buffer: Buffer.alloc(0),
-          mimeType: row.mimeType,
-          filename: row.title,
-        }).catch((err) => console.error("retry ingestFile failed", err));
+        const p = (async () => {
+          const { body } = await getStorage(
+            row.storageProvider as Parameters<typeof getStorage>[0],
+          ).read(row.storageKey!);
+          await ingestFile({
+            userId: ctx.user.id,
+            sourceId: row.id,
+            notebookId: row.notebookId,
+            buffer: body,
+            mimeType: row.mimeType,
+            filename: row.title,
+          });
+        })().catch(async (err) => {
+          console.error("retry ingestFile failed", err);
+          await ctx.adapter.db
+            .update(sources)
+            .set({
+              status: "error",
+              error:
+                err instanceof Error
+                  ? err.message
+                  : "Original file missing from storage — please re-upload.",
+              updatedAt: new Date(),
+            })
+            .where(eq(sources.id, row.id));
+        });
+        if (process.env.VERCEL) await p;
       }
 
       return { id: input.id };

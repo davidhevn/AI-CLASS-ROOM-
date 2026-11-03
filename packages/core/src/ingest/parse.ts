@@ -121,7 +121,102 @@ export async function parsePdf(buf: Buffer): Promise<Parsed> {
 }
 
 export async function parseText(buf: Buffer): Promise<Parsed> {
-  return { text: buf.toString("utf-8") };
+  // Strip NUL bytes so PostgreSQL text columns never reject with 0x00 UTF-8 error
+  const text = buf.toString("utf-8").replace(/\0/g, "");
+  return { text };
+}
+
+/**
+ * Lightweight zero-dependency Office Open XML (.pptx / .docx) text extractor.
+ * Office files are standard ZIP archives containing XML parts:
+ *   - .pptx: `ppt/slides/slide1.xml`, `ppt/slides/slide2.xml`, ... (`<a:t>...</a:t>`)
+ *   - .docx: `word/document.xml` (`<w:t>...</w:t>`)
+ */
+export async function parseOfficeZip(
+  buf: Buffer,
+  ext: string,
+): Promise<Parsed> {
+  const { inflateRawSync } = await import("node:zlib");
+  const entries: { name: string; xml: string }[] = [];
+
+  let offset = 0;
+  while (offset + 30 <= buf.length) {
+    const sig = buf.readUInt32LE(offset);
+    if (sig !== 0x04034b50) break; // Local file header signature
+    const compression = buf.readUInt16LE(offset + 8);
+    const compressedSize = buf.readUInt32LE(offset + 18);
+    const nameLen = buf.readUInt16LE(offset + 26);
+    const extraLen = buf.readUInt16LE(offset + 28);
+    const name = buf
+      .subarray(offset + 30, offset + 30 + nameLen)
+      .toString("utf-8");
+    const dataStart = offset + 30 + nameLen + extraLen;
+    const dataEnd = dataStart + compressedSize;
+    if (dataEnd > buf.length) break;
+
+    const isSlide = /^ppt\/slides\/slide\d+\.xml$/i.test(name);
+    const isDoc = /^word\/document\.xml$/i.test(name);
+    if ((isSlide || isDoc) && compressedSize > 0) {
+      try {
+        const raw = buf.subarray(dataStart, dataEnd);
+        const unzipped =
+          compression === 0
+            ? raw
+            : compression === 8
+              ? inflateRawSync(raw)
+              : null;
+        if (unzipped) {
+          entries.push({ name, xml: unzipped.toString("utf-8") });
+        }
+      } catch {
+        // skip corrupted entry
+      }
+    }
+    offset = dataEnd;
+  }
+
+  if (entries.length === 0) {
+    throw new Error(
+      `Could not extract text from .${ext} archive (no readable XML slides/document found). Try exporting to PDF first.`,
+    );
+  }
+
+  entries.sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true }),
+  );
+
+  const pages = entries.map((entry, idx) => {
+    const withBreaks = entry.xml
+      .replace(/<\/(?:a:p|w:p)>/gi, "\n")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/\0/g, "")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n\s*\n+/g, "\n")
+      .trim();
+    return { page: idx + 1, text: withBreaks };
+  });
+
+  const fullText = pages
+    .map((p) =>
+      ext === "pptx" ? `--- Slide ${p.page} ---\n${p.text}` : p.text,
+    )
+    .join("\n\n")
+    .trim();
+
+  if (!fullText) {
+    throw new Error(`No text content found in .${ext} file.`);
+  }
+
+  return {
+    text: fullText,
+    pages,
+    title: `${ext.toUpperCase()} (${pages.length} ${ext === "pptx" ? "slides" : "sections"})`,
+  };
 }
 
 /**
@@ -232,5 +327,15 @@ export async function parseByMime(
 ): Promise<Parsed> {
   const ext = (filename ?? "").toLowerCase().split(".").pop() ?? "";
   if (mime === "application/pdf" || ext === "pdf") return parsePdf(buf);
+  if (
+    ext === "pptx" ||
+    ext === "docx" ||
+    mime ===
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
+    mime ===
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  ) {
+    return parseOfficeZip(buf, ext || "docx");
+  }
   return parseText(buf);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import type { AppRouter } from "@notebooklm/server";
+import { Link } from "@notebooklm/ui/contexts";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import type { inferRouterOutputs } from "@trpc/server";
 import { useState } from "react";
@@ -13,12 +14,14 @@ type CredentialRow = RouterOutputs["provider"]["list"][number];
 export function ProvidersView() {
   const catalogQ = trpc.provider.catalog.useQuery();
   const listQ = trpc.provider.list.useQuery();
+  const aiConfigQ = trpc.aiConfig.get.useQuery();
   const [editing, setEditing] = useState<string | null>(null);
   const utils = trpc.useUtils();
 
   const catalog = catalogQ.data ?? [];
   const credentials = listQ.data ?? [];
   const credentialByProvider = new Map(credentials.map((c) => [c.provider, c]));
+  const isOnboarded = !!aiConfigQ.data?.isOnboarded;
 
   return (
     <SettingsSection
@@ -26,6 +29,34 @@ export function ProvidersView() {
       title="AI Providers"
       description="Bring your own keys. Saved keys are encrypted at rest with the deployer's ENCRYPTION_KEY and never leave the server in plaintext."
     >
+      {!aiConfigQ.isLoading && !isOnboarded ? (
+        <div className="mb-6 border border-warning/40 bg-warning/5 rounded-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+          <div className="space-y-1">
+            <p className="font-medium text-warning">
+              Finish AI setup to unlock your notebooks
+            </p>
+            <p className="text-xs text-fg-secondary">
+              {credentials.length > 0
+                ? "Great, you saved a provider key! Next, pick your active Chat & Embedding models on the Models tab."
+                : "Add a provider API key below (then select your active models in the Models tab), or use the guided Setup Wizard."}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/onboarding"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 border border-border-strong hover:border-fg rounded-button text-[10px] font-bold uppercase tracking-widest text-fg-secondary hover:text-fg transition-colors"
+            >
+              Setup Wizard
+            </Link>
+            <Link
+              href="/settings/models"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 border border-warning/60 bg-warning/15 hover:bg-warning hover:text-canvas rounded-button text-[10px] font-bold uppercase tracking-widest text-warning transition-colors"
+            >
+              Choose Models →
+            </Link>
+          </div>
+        </div>
+      ) : null}
       {catalogQ.isLoading || listQ.isLoading ? (
         <Loading />
       ) : (

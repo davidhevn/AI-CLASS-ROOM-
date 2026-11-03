@@ -398,7 +398,7 @@ export const studioRouter = router({
       // If the process dies mid-generation, `reapOrphanedJobs` in
       // apps/desktop/src/server/stub-adapter.ts marks the leftover
       // row as `error` on next launch — no stuck spinners.
-      void runGeneration({
+      const genPromise = runGeneration({
         adapter: ctx.adapter,
         userId: ctx.user.id,
         rowId: row.id,
@@ -409,6 +409,16 @@ export const studioRouter = router({
         questionCount: input.questionCount,
         userQuery: input.userQuery?.trim() ? input.userQuery.trim() : null,
       });
+
+      if (process.env.VERCEL) {
+        await genPromise;
+        const [updated] = await ctx.adapter.db
+          .select()
+          .from(studioOutputs)
+          .where(eq(studioOutputs.id, row.id))
+          .limit(1);
+        return updated ?? row;
+      }
 
       return row;
     }),

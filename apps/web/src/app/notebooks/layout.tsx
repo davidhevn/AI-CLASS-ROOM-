@@ -24,16 +24,24 @@ export default async function NotebooksLayout({
     .where(eq(userAiConfig.userId, session.user.id))
     .limit(1);
 
+  const prefs = (cfg?.preferences as { chat?: string[] } | null) ?? {};
+  const codingAgentRuntimes = new Set(["claude-agent-sdk", "codex-cli"]);
+  const hasCodingAgentChat =
+    Array.isArray(prefs.chat) &&
+    prefs.chat.length > 0 &&
+    codingAgentRuntimes.has(prefs.chat[0]!);
+  const chatConfigured =
+    (!!cfg?.chatProvider && !!cfg?.chatModel) || hasCodingAgentChat;
+
   const onboarded =
     cfg?.onboardedAt &&
-    cfg.chatProvider &&
-    cfg.chatModel &&
+    chatConfigured &&
     cfg.embeddingProvider &&
     cfg.embeddingModel &&
     cfg.embeddingDim;
 
   if (!onboarded) {
-    redirect("/settings/providers?onboarding=1");
+    redirect("/onboarding");
   }
 
   return <>{children}</>;

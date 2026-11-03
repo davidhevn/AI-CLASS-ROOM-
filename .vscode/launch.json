@@ -1,0 +1,28 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Next.js: Debug Web + Hono Backend (Port 3000)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "bun --filter @notebooklm/web dev",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Next.js: Attach Chrome (localhost:3000)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}/apps/web"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Full Stack: Debug Web + Backend",
+      "configurations": [
+        "Next.js: Debug Web + Hono Backend (Port 3000)",
+        "Next.js: Attach Chrome (localhost:3000)"
+      ]
+    }
+  ]
+}

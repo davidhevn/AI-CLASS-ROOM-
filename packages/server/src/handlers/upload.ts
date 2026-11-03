@@ -48,7 +48,7 @@ export async function uploadHandler(
     })
     .returning();
 
-  ingestFile({
+  const ingestPromise = ingestFile({
     userId: session.user.id,
     sourceId: row.id,
     notebookId,
@@ -56,6 +56,18 @@ export async function uploadHandler(
     mimeType: file.type,
     filename: file.name,
   }).catch((err) => console.error("ingestFile failed", err));
+
+  // On Vercel serverless, returning the response freezes the Lambda container
+  // immediately, killing background ingestion mid-flight. Await it in serverless.
+  if (process.env.VERCEL) {
+    await ingestPromise;
+    const [updated] = await adapter.db
+      .select()
+      .from(sources)
+      .where(eq(sources.id, row.id))
+      .limit(1);
+    return Response.json(updated ?? row);
+  }
 
   return Response.json(row);
 }
