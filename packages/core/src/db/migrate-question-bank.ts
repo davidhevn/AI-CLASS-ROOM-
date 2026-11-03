@@ -51,4 +51,24 @@ export async function createQuestionBankTables(db: Database) {
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS exams_notebook_idx ON exams (notebook_id)
   `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS exam_attempts (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      exam_id uuid NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
+      notebook_id uuid NOT NULL REFERENCES notebooks(id) ON DELETE CASCADE,
+      user_id text NOT NULL,
+      answers jsonb NOT NULL,
+      score integer NOT NULL DEFAULT 0,
+      max_score integer NOT NULL DEFAULT 100,
+      percent integer NOT NULL DEFAULT 0,
+      grading_details jsonb NOT NULL,
+      completed_at timestamp NOT NULL DEFAULT now()
+    )
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS exam_attempts_exam_idx ON exam_attempts (exam_id)
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS exam_attempts_notebook_idx ON exam_attempts (notebook_id)
+  `);
 }

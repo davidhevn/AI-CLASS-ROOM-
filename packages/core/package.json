@@ -11,6 +11,7 @@
     "./db/migrate-backfill-embeddings": "./src/db/migrate-backfill-embeddings.ts",
     "./db/migrate-question-bank": "./src/db/migrate-question-bank.ts",
     "./question-bank": "./src/question-bank.ts",
+    "./moodle-export": "./src/moodle-export.ts",
     "./ai": "./src/ai/index.ts",
     "./ai/factory": "./src/ai/factory.ts",
     "./ai/providers": "./src/ai/providers.ts",

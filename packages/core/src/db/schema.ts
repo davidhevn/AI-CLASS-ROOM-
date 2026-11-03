@@ -511,6 +511,33 @@ export const exams = pgTable(
   (t) => [index("exams_notebook_idx").on(t.notebookId)],
 );
 
+/**
+ * Lịch sử làm bài thi & Kết quả chấm tự động bằng LLM (AI Class Room — P2/F3).
+ */
+export const examAttempts = pgTable(
+  "exam_attempts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    examId: uuid("exam_id")
+      .notNull()
+      .references(() => exams.id, { onDelete: "cascade" }),
+    notebookId: uuid("notebook_id")
+      .notNull()
+      .references(() => notebooks.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    answers: jsonb("answers").notNull(),
+    score: integer("score").notNull().default(0),
+    maxScore: integer("max_score").notNull().default(100),
+    percent: integer("percent").notNull().default(0),
+    gradingDetails: jsonb("grading_details").notNull(),
+    completedAt: timestamp("completed_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("exam_attempts_exam_idx").on(t.examId),
+    index("exam_attempts_notebook_idx").on(t.notebookId),
+  ],
+);
+
 export const userAiConfigRelations = relations(userAiConfig, ({ one }) => ({
   user: one(user, {
     fields: [userAiConfig.userId],
@@ -539,3 +566,4 @@ export type UserProviderCredential =
 export type UserAiConfig = typeof userAiConfig.$inferSelect;
 export type QuestionItem = typeof questionItems.$inferSelect;
 export type Exam = typeof exams.$inferSelect;
+export type ExamAttempt = typeof examAttempts.$inferSelect;

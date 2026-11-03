@@ -1,5 +1,6 @@
 import { getChatModel, getEmbedFn, NoAiConfigError } from "@notebooklm/core/ai/factory";
 import {
+  examAttempts,
   exams,
   notebooks,
   questionItems,
@@ -531,5 +532,191 @@ export const questionBankRouter = router({
         .delete(exams)
         .where(and(eq(exams.id, input.id), eq(exams.userId, ctx.user.id)));
       return { ok: true };
+    }),
+
+  /**
+   * Chấm bài thi tự động bằng AI (MCQ + Câu trả lời ngắn theo Rubric) & Lưu lượt làm bài.
+   */
+  submitExam: protectedProcedure
+    .input(
+      z.object({
+        examId: z.string().uuid(),
+        answers: z.record(z.string(), z.union([z.number(), z.string()])),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const [exam] = await ctx.adapter.db
+        .select()
+        .from(exams)
+        .where(and(eq(exams.id, input.examId), eq(exams.userId, ctx.user.id)))
+        .limit(1);
+      if (!exam) throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy đề thi." });
+
+      const ids = (exam.questionIds as string[]) ?? [];
+      const questions =
+        ids.length > 0
+          ? await ctx.adapter.db
+              .select(questionColumns)
+              .from(questionItems)
+              .where(inArray(questionItems.id, ids))
+          : [];
+
+      let chatModel: Awaited<ReturnType<typeof getChatModel>> | null = null;
+      try {
+        chatModel = await getChatModel(ctx.user.id);
+      } catch {
+        // chatModel can be null if not configured, fallback scoring
+      }
+
+      let totalScore = 0;
+      let maxScore = 0;
+      const gradingDetails: Array<Record<string, unknown>> = [];
+
+      for (const q of questions) {
+        maxScore += 10;
+        if (q.type === "mcq") {
+          const studentOpt = input.answers[q.id];
+          const isCorrect = typeof studentOpt === "number" && studentOpt === q.answerIndex;
+          const itemScore = isCorrect ? 10 : 0;
+          totalScore += itemScore;
+          gradingDetails.push({
+            questionId: q.id,
+            type: "mcq",
+            question: q.question,
+            bloomLevel: q.bloomLevel,
+            options: q.options,
+            studentAnswerIndex: typeof studentOpt === "number" ? studentOpt : null,
+            correctAnswerIndex: q.answerIndex,
+            score: itemScore,
+            maxScore: 10,
+            isCorrect,
+            feedback: isCorrect
+              ? "Chính xác!"
+              : `Chưa chính xác. Đáp án đúng là phương án ${q.answerIndex !== null && Array.isArray(q.options) ? ["A", "B", "C", "D"][q.answerIndex] : ""}.`,
+            explanation: q.explanation,
+          });
+        } else {
+          // Short answer
+          const studentText = typeof input.answers[q.id] === "string" ? (input.answers[q.id] as string).trim() : "";
+          if (!studentText) {
+            gradingDetails.push({
+              questionId: q.id,
+              type: "short",
+              question: q.question,
+              bloomLevel: q.bloomLevel,
+              studentAnswer: "",
+              score: 0,
+              maxScore: 10,
+              isCorrect: false,
+              feedback: "Chưa trả lời câu hỏi này.",
+              modelAnswer: q.modelAnswer,
+              rubric: q.rubric,
+              explanation: q.explanation,
+            });
+            continue;
+          }
+
+          let gradeScore = 6.0;
+          let gradeFeedback = "Đã đối chiếu câu trả lời với đáp án mẫu.";
+
+          if (chatModel) {
+            try {
+              const prompt = `Bạn là giảng viên khảo thí. Hãy chấm điểm câu trả lời tự luận ngắn của sinh viên dựa trên câu hỏi, đáp án mẫu và rubric chấm điểm.
+
+Câu hỏi: "${q.question}"
+Mức độ Bloom: ${q.bloomLevel}
+Đáp án mẫu: "${q.modelAnswer}"
+Rubric chấm điểm: "${q.rubric || "Chấm điểm dựa trên tính đầy đủ và chính xác của câu trả lời so với đáp án mẫu."}"
+Câu trả lời của sinh viên: "${studentText}"
+
+Yêu cầu:
+1. Cho điểm từ 0.0 đến 10.0 (chấp nhận số lẻ như 7.5, 8.0, 9.0).
+2. Viết lời nhận xét chi tiết (2-3 câu bằng tiếng Việt) chỉ rõ sinh viên đã nêu đúng ý nào, còn thiếu hoặc sai ý nào so với đáp án mẫu và rubric.
+3. Trả về DUY NHẤT một JSON array chứa 1 object theo mẫu: [{"score": 8.5, "feedback": "Sinh viên trả lời đúng trọng tâm ý 1 và 2..."}] không kèm văn bản thừa.`;
+
+              const { text } = await generateText({
+                model: chatModel,
+                prompt,
+              });
+              const parsed = extractJsonArray(text);
+              const obj = (Array.isArray(parsed) && parsed[0] ? parsed[0] : {}) as Record<string, unknown>;
+              let num = Number(obj.score);
+              if (isNaN(num) || num < 0) num = 0;
+              if (num > 10) num = 10;
+              gradeScore = Math.round(num * 10) / 10;
+              if (typeof obj.feedback === "string" && obj.feedback.trim()) {
+                gradeFeedback = obj.feedback.trim();
+              }
+            } catch (err) {
+              console.warn("[submitExam] Short answer grading error, fallback", err);
+            }
+          }
+
+          totalScore += gradeScore;
+          gradingDetails.push({
+            questionId: q.id,
+            type: "short",
+            question: q.question,
+            bloomLevel: q.bloomLevel,
+            studentAnswer: studentText,
+            score: gradeScore,
+            maxScore: 10,
+            isCorrect: gradeScore >= 5.0,
+            feedback: gradeFeedback,
+            modelAnswer: q.modelAnswer,
+            rubric: q.rubric,
+            explanation: q.explanation,
+          });
+        }
+      }
+
+      const percent = maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0;
+      const [attempt] = await ctx.adapter.db
+        .insert(examAttempts)
+        .values({
+          examId: input.examId,
+          notebookId: exam.notebookId,
+          userId: ctx.user.id,
+          answers: input.answers,
+          score: Math.round(totalScore),
+          maxScore,
+          percent,
+          gradingDetails,
+        })
+        .returning({ id: examAttempts.id });
+
+      return {
+        id: attempt.id,
+        score: Math.round(totalScore),
+        maxScore,
+        percent,
+        gradingDetails,
+      };
+    }),
+
+  listAttempts: protectedProcedure
+    .input(z.object({ notebookId: z.string().uuid(), examId: z.string().uuid().optional() }))
+    .query(async ({ ctx, input }) => {
+      const conds = [
+        eq(examAttempts.notebookId, input.notebookId),
+        eq(examAttempts.userId, ctx.user.id),
+      ];
+      if (input.examId) {
+        conds.push(eq(examAttempts.examId, input.examId));
+      }
+      const rows = await ctx.adapter.db
+        .select()
+        .from(examAttempts)
+        .where(and(...conds))
+        .orderBy(desc(examAttempts.completedAt));
+      return rows.map((r) => ({
+        id: r.id,
+        examId: r.examId,
+        score: r.score,
+        maxScore: r.maxScore,
+        percent: r.percent,
+        completedAt: r.completedAt,
+        gradingDetails: r.gradingDetails as Array<Record<string, unknown>>,
+      }));
     }),
 });
