@@ -817,22 +817,28 @@ export function StudioOutputView({ output, onNodeClick }: Props) {
  );
  }
 
- if (output.status === "error") {
- const errorMsg =
- content && typeof content === "object" && "error" in content
- ? String((content as Record<string, unknown>).error)
- : "An error occurred during generation.";
- return (
- <div className="flex flex-col items-center justify-center py-16 gap-3 px-4">
- <span className="material-symbols-outlined text-4xl text-red-400">
- error
- </span>
- <p className="text-sm text-danger text-center">
- {errorMsg}
- </p>
- </div>
- );
- }
+	if (output.status === "error" || (content && typeof content === "object" && "error" in content)) {
+		const errorMsg =
+			content && typeof content === "object" && "error" in content
+				? String((content as Record<string, unknown>).error)
+				: "Đã xảy ra lỗi trong quá trình tạo tài liệu học tập.";
+		return (
+			<div className="flex flex-col items-center justify-center py-12 px-6 text-center max-w-md mx-auto">
+				<div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-500/10 text-red-500 flex items-center justify-center mb-3">
+					<span className="material-symbols-outlined text-2xl">error_outline</span>
+				</div>
+				<h4 className="font-semibold text-fg text-sm mb-1">
+					Không thể khởi tạo {output.title}
+				</h4>
+				<div className="text-xs text-red-600 dark:text-red-400 w-full my-3 bg-red-50 dark:bg-red-950/30 p-3 rounded-lg border border-red-200 dark:border-red-900/50 font-mono text-left break-words">
+					{errorMsg}
+				</div>
+				<p className="text-xs text-fg-muted">
+					Vui lòng kiểm tra lại cấu hình mô hình AI trong Cài đặt (Settings) hoặc thử lại với nguồn tài liệu khác.
+				</p>
+			</div>
+		);
+	}
 
  if (!content) {
  return (

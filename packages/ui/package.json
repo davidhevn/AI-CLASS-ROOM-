@@ -38,6 +38,7 @@
     "./trpc/client": "./src/trpc/client.ts",
     "./views/auth/SignInView": "./src/views/auth/SignInView.tsx",
     "./views/auth/SignUpView": "./src/views/auth/SignUpView.tsx",
+    "./views/auth/ForgotPasswordView": "./src/views/auth/ForgotPasswordView.tsx",
     "./views/notebook/NotebookView": "./src/views/notebook/NotebookView.tsx",
     "./views/notebooks/NotebooksView": "./src/views/notebooks/NotebooksView.tsx",
     "./views/notebooks/NotebooksAppChrome": "./src/views/notebooks/NotebooksAppChrome.tsx",
