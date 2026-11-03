@@ -423,16 +423,31 @@ export async function runNotebookResearch(opts: {
     return await existing;
   }
 
-  const runPromise = runPipeline({
-    ...opts,
-    fingerprint,
-    meta,
-    cacheKey,
-    emit,
-    startedAt: t0,
-  }).finally(() => inFlight.delete(cacheKey));
-  inFlight.set(cacheKey, runPromise);
-  return await runPromise;
+  try {
+    const runPromise = runPipeline({
+      ...opts,
+      fingerprint,
+      meta,
+      cacheKey,
+      emit,
+      startedAt: t0,
+    }).finally(() => inFlight.delete(cacheKey));
+    inFlight.set(cacheKey, runPromise);
+    return await runPromise;
+  } catch (err) {
+    // biome-ignore lint/suspicious/noConsole: report pipeline fallback
+    console.warn(
+      "[runNotebookResearch] pipeline failed, falling back to direct source assembly:",
+      err,
+    );
+    return {
+      artifact: null,
+      fromCache: false,
+      fallback: "no-sources",
+      totalLlmCalls: 0,
+      durationMs: Date.now() - t0,
+    };
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -491,25 +506,53 @@ async function runPipeline(opts: {
 
   const reconPlan = await withRetry(
     async () => {
-      const r = await generateObject({
-        model: opts.chatModel,
-        schema: z.object({
-          topic: z.string(),
-          scope: z.string(),
-          structuralOverview: z.string(),
-          subquestions: z.array(z.string()),
-        }),
-        prompt: notebookReconPlanPrompt({
-          corpusText,
-          notebookTitle: opts.notebookTitle,
-          notebookDescription: opts.notebookDescription,
-          userQuery: opts.userQuery,
-        }),
-      });
-      return r.object;
+      try {
+        const r = await generateObject({
+          model: opts.chatModel,
+          schema: z.object({
+            topic: z.string(),
+            scope: z.string(),
+            structuralOverview: z.string(),
+            subquestions: z.array(z.string()),
+          }),
+          prompt: notebookReconPlanPrompt({
+            corpusText,
+            notebookTitle: opts.notebookTitle,
+            notebookDescription: opts.notebookDescription,
+            userQuery: opts.userQuery,
+          }),
+        });
+        return r.object;
+      } catch (err) {
+        // Fallback for providers where strict json_schema is unsupported (e.g. FPT, custom proxies)
+        const textRes = await generateText({
+          model: opts.chatModel,
+          prompt:
+            notebookReconPlanPrompt({
+              corpusText,
+              notebookTitle: opts.notebookTitle,
+              notebookDescription: opts.notebookDescription,
+              userQuery: opts.userQuery,
+            }) +
+            `\n\nCRITICAL: Return ONLY valid JSON in format: {"topic": string, "scope": string, "structuralOverview": string, "subquestions": string[]}. No extra text or markdown codeblocks.`,
+        });
+        const cleaned = textRes.text
+          .replace(/^```(?:json)?\s*\n?/i, "")
+          .replace(/\n?```\s*$/i, "")
+          .trim();
+        const parsed = JSON.parse(cleaned);
+        return {
+          topic: String(parsed.topic || opts.notebookTitle),
+          scope: String(parsed.scope || opts.notebookTitle),
+          structuralOverview: String(parsed.structuralOverview || ""),
+          subquestions: Array.isArray(parsed.subquestions)
+            ? parsed.subquestions.map(String)
+            : [opts.notebookTitle],
+        };
+      }
     },
     {
-      maxAttempts: 3,
+      maxAttempts: 2,
       shouldRetry: (e) => !isFatalLlmError(e),
     },
   );
@@ -657,22 +700,44 @@ async function runPipeline(opts: {
 
   const reflect = await withRetry(
     async () => {
-      const r = await generateObject({
-        model: opts.chatModel,
-        schema: z.object({
-          gaps: z.array(z.string()),
-        }),
-        prompt: notebookReflectPrompt({
-          topic: reconPlan.topic,
-          scope: reconPlan.scope,
-          userQuery: opts.userQuery,
-          assembledFindings,
-        }),
-      });
-      return r.object;
+      try {
+        const r = await generateObject({
+          model: opts.chatModel,
+          schema: z.object({
+            gaps: z.array(z.string()),
+          }),
+          prompt: notebookReflectPrompt({
+            topic: reconPlan.topic,
+            scope: reconPlan.scope,
+            userQuery: opts.userQuery,
+            assembledFindings,
+          }),
+        });
+        return r.object;
+      } catch {
+        const textRes = await generateText({
+          model: opts.chatModel,
+          prompt:
+            notebookReflectPrompt({
+              topic: reconPlan.topic,
+              scope: reconPlan.scope,
+              userQuery: opts.userQuery,
+              assembledFindings,
+            }) +
+            `\n\nCRITICAL: Return ONLY valid JSON in format: {"gaps": string[]}. No extra text or markdown codeblocks.`,
+        });
+        const cleaned = textRes.text
+          .replace(/^```(?:json)?\s*\n?/i, "")
+          .replace(/\n?```\s*$/i, "")
+          .trim();
+        const parsed = JSON.parse(cleaned);
+        return {
+          gaps: Array.isArray(parsed.gaps) ? parsed.gaps.map(String) : [],
+        };
+      }
     },
     {
-      maxAttempts: 3,
+      maxAttempts: 2,
       shouldRetry: (e) => !isFatalLlmError(e),
     },
   );
