@@ -202,32 +202,14 @@ async function runGeneration(args: {
       void updateProgress(ev);
     };
 
-    // Phase A: structured notebook research over `source_chunks`.
-    // Cache hit (same notebook fingerprint + chat model + userQuery)
-    // skips the pipeline; otherwise we run the full plan/retrieve/
-    // synthesise/reflect/augment loop and persist the artifact.
-    const research = await runNotebookResearch({
-      userId,
-      notebookId,
-      notebookTitle: args.topic,
-      notebookDescription: args.description,
-      userQuery: args.userQuery,
-      chatModel,
-      onEvent: onResearchEvent,
-    });
-
-    // biome-ignore lint/suspicious/noConsole: visible signal in dev logs
-    console.info(
-      `[studio.generate] ${kind} (${rowId}) research fromCache=${research.fromCache} fallback=${research.fallback ?? "none"} llmCalls=${research.totalLlmCalls} durationMs=${research.durationMs}`,
-    );
-
-    // Phase B: render the artifact for the kind's prompt. Falls back
-    // to the legacy direct source-assembly path when research bailed
-    // (notebook has no embedded chunks, or embeddings are mid-flight).
     let combinedContent: string;
-    if (research.artifact) {
-      combinedContent = renderArtifactForKind(research.artifact, kind);
-    } else {
+    if (process.env.VERCEL) {
+      // In serverless environments with strict execution duration limits (Vercel Lambda),
+      // assemble the source text directly to guarantee lightning-fast generation without timeouts.
+      void updateProgress({
+        stage: "generate",
+        message: `Assembling sources and generating ${kind}...`,
+      });
       const fallback = await assembleStudioSourceContent({
         userId,
         notebookId,
@@ -235,18 +217,49 @@ async function runGeneration(args: {
         topic: args.topic,
         chatModel,
       });
-      // biome-ignore lint/suspicious/noConsole: visible signal in dev logs
-      console.info(
-        `[studio.generate] ${kind} (${rowId}) fallback assembly strategy=${fallback.strategy} totalChars=${fallback.totalChars} skipped=${fallback.skippedSourceCount}`,
-      );
       if (!fallback.content.trim()) {
         throw new Error(
           fallback.skippedSourceCount > 0
-            ? `No readable source content available. ${fallback.skippedSourceCount} source${fallback.skippedSourceCount === 1 ? " was" : "s were"} skipped because text extraction produced unreadable content (likely image-only PDFs or encrypted streams). Try re-ingesting with OCR, or add a different source.`
+            ? `No readable source content available. ${fallback.skippedSourceCount} source(s) were unreadable.`
             : "No source content available. Add sources to the notebook first.",
         );
       }
       combinedContent = fallback.content;
+    } else {
+      // Desktop / long-running environments: Phase A structured notebook research over source_chunks.
+      const research = await runNotebookResearch({
+        userId,
+        notebookId,
+        notebookTitle: args.topic,
+        notebookDescription: args.description,
+        userQuery: args.userQuery,
+        chatModel,
+        onEvent: onResearchEvent,
+      });
+
+      console.info(
+        `[studio.generate] ${kind} (${rowId}) research fromCache=${research.fromCache} fallback=${research.fallback ?? "none"} llmCalls=${research.totalLlmCalls} durationMs=${research.durationMs}`,
+      );
+
+      if (research.artifact) {
+        combinedContent = renderArtifactForKind(research.artifact, kind);
+      } else {
+        const fallback = await assembleStudioSourceContent({
+          userId,
+          notebookId,
+          kind,
+          topic: args.topic,
+          chatModel,
+        });
+        if (!fallback.content.trim()) {
+          throw new Error(
+            fallback.skippedSourceCount > 0
+              ? `No readable source content available. ${fallback.skippedSourceCount} source${fallback.skippedSourceCount === 1 ? " was" : "s were"} skipped because text extraction produced unreadable content (likely image-only PDFs or encrypted streams). Try re-ingesting with OCR, or add a different source.`
+              : "No source content available. Add sources to the notebook first.",
+          );
+        }
+        combinedContent = fallback.content;
+      }
     }
 
     void updateProgress({
