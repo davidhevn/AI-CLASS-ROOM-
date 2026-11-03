@@ -9,6 +9,7 @@ import type { PlatformAdapter } from "../../adapter";
  *   ?step=hnsw      — legacy single-dim HNSW index (Phase < 1)
  *   ?step=vector    — create HNSW indexes for the new dim tables
  *   ?step=backfill  — copy legacy embeddings into chunk_embeddings_768
+ *   ?step=question-bank — create question_items + exams tables (AI Class Room P1)
  *   ?step=all       — vector + backfill (typical Phase 1+2 cutover)
  */
 export async function adminMigrateHandler(
@@ -41,11 +42,19 @@ export async function adminMigrateHandler(
     ran.push(`backfill (${stats.copied} copied, ${stats.skipped} skipped)`);
   }
 
+  if (step === "question-bank" || step === "all") {
+    const { createQuestionBankTables } = await import(
+      "@notebooklm/core/db/migrate-question-bank"
+    );
+    await createQuestionBankTables(adapter.db);
+    ran.push("question-bank (question_items, exams)");
+  }
+
   if (ran.length === 0) {
     return Response.json(
       {
         ok: false,
-        error: `Unknown step "${step}". Use one of: hnsw, vector, backfill, all`,
+        error: `Unknown step "${step}". Use one of: hnsw, vector, backfill, question-bank, all`,
       },
       { status: 400 },
     );

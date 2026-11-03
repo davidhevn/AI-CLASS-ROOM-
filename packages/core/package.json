@@ -9,6 +9,8 @@
     "./db/migrate-hnsw": "./src/db/migrate-hnsw.ts",
     "./db/migrate-vector-indexes": "./src/db/migrate-vector-indexes.ts",
     "./db/migrate-backfill-embeddings": "./src/db/migrate-backfill-embeddings.ts",
+    "./db/migrate-question-bank": "./src/db/migrate-question-bank.ts",
+    "./question-bank": "./src/question-bank.ts",
     "./ai": "./src/ai/index.ts",
     "./ai/factory": "./src/ai/factory.ts",
     "./ai/providers": "./src/ai/providers.ts",

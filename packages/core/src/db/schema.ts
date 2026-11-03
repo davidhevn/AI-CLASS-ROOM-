@@ -456,6 +456,61 @@ export const chunkEmbeddings3072 = pgTable(
   (t) => [index("chunk_embeddings_3072_model_idx").on(t.model)],
 );
 
+/**
+ * Ngân hàng câu hỏi (AI Class Room — P1). Mỗi dòng là một câu hỏi do AI
+ * sinh từ chunk nguồn, kèm mức Bloom và trạng thái duyệt của giáo viên.
+ * `embedding` lưu dạng jsonb number[] vì số chiều phụ thuộc model
+ * embedding của từng người dùng; chống trùng tính cosine phía server.
+ * Bảng được tạo bằng `migrate-question-bank.ts` (SQL idempotent).
+ */
+export const questionItems = pgTable(
+  "question_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    notebookId: uuid("notebook_id")
+      .notNull()
+      .references(() => notebooks.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    type: text("type").notNull(), // mcq | short
+    question: text("question").notNull(),
+    options: jsonb("options"),
+    answerIndex: integer("answer_index"),
+    modelAnswer: text("model_answer"),
+    rubric: text("rubric"),
+    bloomLevel: text("bloom_level").notNull(),
+    difficulty: text("difficulty").notNull().default("medium"),
+    explanation: text("explanation"),
+    sourceChunkId: uuid("source_chunk_id"),
+    sourceExcerpt: text("source_excerpt"),
+    embedding: jsonb("embedding"),
+    reviewStatus: text("review_status").notNull().default("pending"), // pending | approved | edited | rejected
+    reviewedBloom: text("reviewed_bloom"),
+    reviewNote: text("review_note"),
+    usedCount: integer("used_count").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [index("question_items_notebook_idx").on(t.notebookId)],
+);
+
+/** Đề kiểm tra được ghép từ các câu đã duyệt theo ma trận Bloom. */
+export const exams = pgTable(
+  "exams",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    notebookId: uuid("notebook_id")
+      .notNull()
+      .references(() => notebooks.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    title: text("title").notNull(),
+    durationMinutes: integer("duration_minutes").notNull().default(15),
+    matrix: jsonb("matrix").notNull(),
+    questionIds: jsonb("question_ids").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("exams_notebook_idx").on(t.notebookId)],
+);
+
 export const userAiConfigRelations = relations(userAiConfig, ({ one }) => ({
   user: one(user, {
     fields: [userAiConfig.userId],
@@ -482,3 +537,5 @@ export type StudioOutput = typeof studioOutputs.$inferSelect;
 export type UserProviderCredential =
   typeof userProviderCredentials.$inferSelect;
 export type UserAiConfig = typeof userAiConfig.$inferSelect;
+export type QuestionItem = typeof questionItems.$inferSelect;
+export type Exam = typeof exams.$inferSelect;

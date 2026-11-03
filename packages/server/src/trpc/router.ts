@@ -3,6 +3,7 @@ import { aiConfigRouter } from "./routers/aiConfig";
 import { messageRouter } from "./routers/message";
 import { notebookRouter } from "./routers/notebook";
 import { providerRouter } from "./routers/provider";
+import { questionBankRouter } from "./routers/questionBank";
 import { runtimesRouter } from "./routers/runtimes";
 import { searchRouter } from "./routers/search";
 import { searchConfigRouter } from "./routers/searchConfig";
@@ -21,6 +22,7 @@ export const appRouter = router({
   aiConfig: aiConfigRouter,
   runtimes: runtimesRouter,
   ttsConfig: ttsConfigRouter,
+  questionBank: questionBankRouter,
 });
 
 export type AppRouter = typeof appRouter;

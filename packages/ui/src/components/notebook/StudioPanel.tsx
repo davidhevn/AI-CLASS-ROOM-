@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { trpc } from "../../trpc/client";
 import { AudioOverviewModal } from "./AudioOverviewModal";
+import { QuestionBankModal } from "./QuestionBankModal";
 import { QuizConfigModal } from "./QuizConfigModal";
 import { StudioOutputView } from "./StudioOutputView";
 
@@ -79,6 +80,14 @@ const STUDIO_TOOLS: {
  color:
  "text-orange-600 dark:text-orange-400 bg-orange-100 dark:bg-orange-500/15",
  },
+ {
+ kind: "question-bank",
+ label: "Question Bank",
+ icon: "school",
+ description: "Bloom & Exam Bank",
+ color:
+ "text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-500/15",
+ },
 ];
 
 const KIND_ICONS: Record<string, string> = {
@@ -152,6 +161,7 @@ export function StudioPanel({
  // configuration form as usual.
  const [audioReattachId, setAudioReattachId] = useState<string | null>(null);
  const [quizModalOpen, setQuizModalOpen] = useState(false);
+ const [questionBankOpen, setQuestionBankOpen] = useState(false);
 
  // Poll every 2s while EITHER (a) the user just kicked off a non-
  // streaming studio output via the `generate` mutation (`generatingKind`
@@ -328,6 +338,33 @@ export function StudioPanel({
  </div>
  </div>
 
+ {/* ── Question Bank & Exam Matrix Hero Banner ─────────── */}
+ <div className="px-4 pb-4">
+ <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 p-4 shadow-md text-white">
+ <div className="flex items-center justify-between gap-3">
+ <div className="flex items-center gap-3 min-w-0">
+ <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
+ <span className="material-symbols-outlined text-white text-xl">school</span>
+ </div>
+ <div className="min-w-0">
+ <div className="flex items-center gap-1.5">
+ <h3 className="font-bold text-xs sm:text-sm tracking-tight text-white truncate">Question Bank & Exams</h3>
+ <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-white/20 text-white shrink-0">Bloom 85%+</span>
+ </div>
+ <p className="text-white/75 text-[11px] truncate">Ngân hàng câu hỏi Bloom & sinh đề 15'</p>
+ </div>
+ </div>
+ <button
+ type="button"
+ onClick={() => setQuestionBankOpen(true)}
+ className="px-3 py-1.5 rounded-xl bg-white text-emerald-800 text-xs font-bold hover:bg-white/90 transition-all shadow-sm shrink-0"
+ >
+ Mở kho
+ </button>
+ </div>
+ </div>
+ </div>
+
  {/* ── Tools Grid ─────────────────────────────────────────── */}
  <div className="px-4 pb-5">
  <div className="flex items-center gap-2 mb-3">
@@ -356,11 +393,15 @@ export function StudioPanel({
  key={tool.kind}
  type="button"
  disabled={isGenerating}
- onClick={() =>
- tool.kind === "quiz"
- ? setQuizModalOpen(true)
- : handleGenerate(tool.kind)
+ onClick={() => {
+ if (tool.kind === "quiz") {
+ setQuizModalOpen(true);
+ } else if (tool.kind === "question-bank") {
+ setQuestionBankOpen(true);
+ } else {
+ handleGenerate(tool.kind);
  }
+ }}
  className="group flex items-center gap-2.5 p-2.5 rounded-xl bg-elevated hover:bg-accent-soft dark:hover:bg-border-strong/80 border border-transparent hover:border-border-subtle dark:hover:border-border-subtle transition-all text-left disabled:opacity-50"
  >
  <div
@@ -596,6 +637,14 @@ export function StudioPanel({
  open={quizModalOpen}
  onClose={() => {
  setQuizModalOpen(false);
+ }}
+ notebookId={notebookId}
+ />
+
+ <QuestionBankModal
+ open={questionBankOpen}
+ onClose={() => {
+ setQuestionBankOpen(false);
  }}
  notebookId={notebookId}
  />

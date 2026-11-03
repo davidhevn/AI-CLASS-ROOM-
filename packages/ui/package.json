@@ -19,6 +19,7 @@
     "./components/notebook/AudioOverviewModal": "./src/components/notebook/AudioOverviewModal.tsx",
     "./components/notebook/DeepResearchModal": "./src/components/notebook/DeepResearchModal.tsx",
     "./components/notebook/UploadModal": "./src/components/notebook/UploadModal.tsx",
+    "./components/notebook/QuestionBankModal": "./src/components/notebook/QuestionBankModal.tsx",
     "./components/notebook/QuizConfigModal": "./src/components/notebook/QuizConfigModal.tsx",
     "./components/notebook/MindMapRenderer": "./src/components/notebook/MindMapRenderer.tsx",
     "./components/notebook/ResizeHandle": "./src/components/notebook/ResizeHandle.tsx",

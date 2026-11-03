@@ -2,6 +2,7 @@ export { AudioOverviewModal } from "./AudioOverviewModal";
 export { ChatPanel } from "./ChatPanel";
 export { DeepResearchModal } from "./DeepResearchModal";
 export { MindMapRenderer } from "./MindMapRenderer";
+export { QuestionBankModal } from "./QuestionBankModal";
 export { QuizConfigModal } from "./QuizConfigModal";
 export { ResizeHandle } from "./ResizeHandle";
 export { SourcesPanel } from "./SourcesPanel";
