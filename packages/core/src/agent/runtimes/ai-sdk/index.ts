@@ -223,7 +223,7 @@ async function* runExpand(task: RerankTask): AsyncIterable<AgentEvent> {
     const { object } = await generateObject({
       model,
       schema: z.object({
-        queries: z.array(z.string()).min(1).max(4),
+        queries: z.array(z.string()),
       }),
       prompt: expandQueryPrompt(task.query),
     });
@@ -252,7 +252,7 @@ async function* runScore(task: RerankTask): AsyncIterable<AgentEvent> {
         ranked: z.array(
           z.object({
             index: z.number(),
-            relevance: z.number().min(0).max(10),
+            relevance: z.number(),
           }),
         ),
       }),
@@ -345,7 +345,7 @@ async function* runResearch(
   const { object: plan } = await generateObject({
     model: chatModel,
     schema: z.object({
-      subqueries: z.array(z.string().min(3)).min(2).max(8),
+      subqueries: z.array(z.string()),
     }),
     prompt: researchPlanPrompt({ query, numSub, existingContext }),
   });
@@ -413,7 +413,7 @@ async function* runResearch(
           ranked: z.array(
             z.object({
               url: z.string(),
-              relevanceScore: z.number().min(1).max(10),
+              relevanceScore: z.number(),
               reason: z.string(),
             }),
           ),
@@ -641,7 +641,7 @@ async function* runResearch(
               searchQuery: z.string(),
             }),
           ),
-          overallQuality: z.number().min(1).max(10),
+          overallQuality: z.number(),
           assessment: z.string(),
         }),
         prompt: researchReflectionPrompt({ query, report }),

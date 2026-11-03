@@ -494,13 +494,10 @@ async function runPipeline(opts: {
       const r = await generateObject({
         model: opts.chatModel,
         schema: z.object({
-          topic: z.string().min(2),
-          scope: z.string().min(2),
-          structuralOverview: z.string().min(2),
-          subquestions: z
-            .array(z.string().min(8))
-            .min(MIN_SUBQUESTIONS)
-            .max(MAX_SUBQUESTIONS),
+          topic: z.string(),
+          scope: z.string(),
+          structuralOverview: z.string(),
+          subquestions: z.array(z.string()),
         }),
         prompt: notebookReconPlanPrompt({
           corpusText,
@@ -663,7 +660,7 @@ async function runPipeline(opts: {
       const r = await generateObject({
         model: opts.chatModel,
         schema: z.object({
-          gaps: z.array(z.string().min(8)).max(MAX_GAPS),
+          gaps: z.array(z.string()),
         }),
         prompt: notebookReflectPrompt({
           topic: reconPlan.topic,
