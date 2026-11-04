@@ -38,7 +38,7 @@ export function AuthShell({
                   book_2
                 </span>
               </span>
-              <span className="font-semibold tracking-tight">NotebookLM</span>
+              <span className="font-semibold tracking-tight">AI Class Room</span>
             </Link>
             <Link
               href={altHref}
@@ -104,7 +104,7 @@ export function AuthShell({
         </div>
 
         <div className="relative flex items-center justify-between text-xs text-zinc-500">
-          <span>© NotebookLM</span>
+          <span>© AI Class Room</span>
           <a
             href="https://github.com/hallelx2/notebooklm-web"
             target="_blank"

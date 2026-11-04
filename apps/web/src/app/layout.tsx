@@ -22,8 +22,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NotebookLM",
-  description: "Your AI-powered research notebook.",
+  title: "AI Class Room",
+  description: "Nền tảng lớp học và nghiên cứu thông minh ứng dụng AI.",
 };
 
 export default function RootLayout({

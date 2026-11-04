@@ -21,7 +21,7 @@ export function WelcomeStep({ onContinue }: { onContinue: () => void }) {
           tone="secondary"
           className="text-base leading-relaxed max-w-xl"
         >
-          NotebookLM Desktop runs against your own files, your own keys, and
+          AI Class Room runs against your own files, your own keys, and
           your own machine. Nothing leaves the device unless you point it
           somewhere else.
         </Text>

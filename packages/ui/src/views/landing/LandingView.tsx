@@ -606,7 +606,7 @@ export function LandingView() {
                 letterSpacing: "-0.02em",
               }}
             >
-              NotebookLM
+              AI Class Room
             </span>
           </Link>
           <div className="flex items-center gap-1">

@@ -25,7 +25,7 @@ export function SettingsChrome() {
               </span>
             </span>
             <span className="font-medium tracking-tight text-sm">
-              NotebookLM
+              AI Class Room
             </span>
           </Link>
           <span className="hidden sm:inline-block h-4 w-px bg-border-subtle" />

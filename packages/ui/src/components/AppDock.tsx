@@ -49,7 +49,7 @@ export function AppDock({
         <DockItem
           href="/notebooks"
           label="Home"
-          tooltip="NotebookLM — back to library"
+          tooltip="AI Class Room — Trở về thư viện"
           variant="brand"
         >
           <span className="w-7 h-7 rounded-card bg-accent flex items-center justify-center shrink-0">

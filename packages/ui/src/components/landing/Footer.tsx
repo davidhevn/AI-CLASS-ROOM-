@@ -106,7 +106,7 @@ export function Footer() {
                   color: "var(--landing-ink)",
                 }}
               >
-                NotebookLM
+                AI Class Room
               </span>
             </Link>
             <p
@@ -215,7 +215,7 @@ export function Footer() {
 
         {/* Giant wordmark */}
         <div className="py-11 overflow-hidden">
-          <p className="foot-big">NotebookLM</p>
+          <p className="foot-big">AI Class Room</p>
         </div>
 
         {/* Bottom row */}
@@ -228,7 +228,7 @@ export function Footer() {
             letterSpacing: "0.06em",
           }}
         >
-          <span>&copy; {new Date().getFullYear()} NotebookLM &middot; MIT</span>
+          <span>&copy; {new Date().getFullYear()} AI Class Room &middot; MIT</span>
           <span>Next.js &middot; Neon &middot; pgvector &middot; Gemini</span>
         </div>
       </div>

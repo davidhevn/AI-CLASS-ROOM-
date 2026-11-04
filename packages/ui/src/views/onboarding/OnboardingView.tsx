@@ -106,7 +106,7 @@ function Header({
             book_2
           </span>
         </span>
-        <span className="font-medium tracking-tight text-sm">NotebookLM</span>
+        <span className="font-medium tracking-tight text-sm">AI Class Room</span>
         <span className="hidden sm:inline-block h-4 w-px bg-border-subtle mx-1" />
         <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-widest text-fg-muted">
           Setup

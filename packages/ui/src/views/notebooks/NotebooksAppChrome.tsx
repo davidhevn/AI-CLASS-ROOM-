@@ -27,7 +27,7 @@ export function NotebooksAppChrome() {
             </span>
           </span>
           <span className="font-medium tracking-tight text-sm">
-            NotebookLM
+            AI Class Room
           </span>
         </Link>
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">

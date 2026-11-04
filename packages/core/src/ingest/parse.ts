@@ -257,7 +257,7 @@ export async function parseLink(url: string): Promise<Parsed> {
     const res = await fetch(url, {
       headers: {
         "User-Agent":
-          "Mozilla/5.0 (compatible; NotebookLM/1.0; +https://notebooklm-web.vercel.app)",
+          "Mozilla/5.0 (compatible; AI-Class-Room/1.0; +https://notebooklm-web.vercel.app)",
         Accept:
           "text/html,application/xhtml+xml,application/xml;q=0.9,application/pdf;q=0.9,*/*;q=0.8",
       },

@@ -657,7 +657,7 @@ export function ChatPanel({
  </div>
  <div className="text-center mt-1.5">
  <p className="text-[10px] text-fg-muted dark:text-fg-secondary">
- NotebookLM can be inaccurate; please double-check its responses.
+ AI Class Room có thể đưa ra câu trả lời chưa chính xác; vui lòng kiểm tra lại thông tin quan trọng.
  </p>
  </div>
  </form>
