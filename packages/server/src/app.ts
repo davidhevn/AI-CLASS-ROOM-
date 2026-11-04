@@ -41,9 +41,17 @@ export function createApp(adapter: PlatformAdapter) {
   // Better Auth: every request to /api/auth/* is delegated to the auth
   // instance's web-fetch handler. Cookies, OAuth callbacks, sign-in,
   // sign-up — all handled by Better Auth.
-  app.on(["GET", "POST"], "/api/auth/*", (c) =>
-    c.var.adapter.auth.handler(c.req.raw),
-  );
+  app.on(["GET", "POST"], "/api/auth/*", async (c) => {
+    try {
+      return await c.var.adapter.auth.handler(c.req.raw);
+    } catch (err) {
+      console.error("[BetterAuth Error]:", err);
+      return c.json(
+        { error: err instanceof Error ? err.message : String(err) },
+        500,
+      );
+    }
+  });
 
   // tRPC: mounted via @hono/trpc-server. createContext receives the raw
   // Request and the adapter, fetches the session, returns ctx.

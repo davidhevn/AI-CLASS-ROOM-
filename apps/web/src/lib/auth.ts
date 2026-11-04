@@ -8,7 +8,21 @@ import { db } from "@/db";
 // happens before first use.
 bindCoreRuntime({ db });
 
-const trustedOrigins = ["http://localhost:3000"];
+const prodUrl =
+  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "https://notebooklm-web-gilt.vercel.app");
+
+const baseURL =
+  process.env.NODE_ENV === "production"
+    ? prodUrl
+    : (process.env.BETTER_AUTH_URL || "http://localhost:3000");
+
+const trustedOrigins = [
+  "http://localhost:3000",
+  "https://notebooklm-web-gilt.vercel.app",
+];
 if (process.env.BETTER_AUTH_URL) trustedOrigins.push(process.env.BETTER_AUTH_URL);
 if (process.env.NEXT_PUBLIC_BETTER_AUTH_URL)
   trustedOrigins.push(process.env.NEXT_PUBLIC_BETTER_AUTH_URL);
@@ -22,7 +36,7 @@ const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
 export const auth = createAuth({
   db,
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL,
   trustedOrigins,
   google:
     googleClientId && googleClientSecret
