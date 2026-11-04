@@ -371,7 +371,7 @@ export function NotebookView({ id }: { id: string }) {
  <div className="border-t border-gray-100 dark:border-border-strong pt-2 mt-2">
  <div className="flex items-center justify-between">
  <span className="text-xs text-fg-muted">Created</span>
- <span className="text-xs text-fg-muted">
+ <span className="text-xs text-fg-muted" suppressHydrationWarning>
  {new Date(n.createdAt).toLocaleDateString()}
  </span>
  </div>

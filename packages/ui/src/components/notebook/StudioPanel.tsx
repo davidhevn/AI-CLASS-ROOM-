@@ -590,7 +590,7 @@ export function StudioPanel({
  {output.title}
  </p>
  <div className="flex items-center gap-1.5">
- <span className="text-[10px] text-fg-muted">
+ <span className="text-[10px] text-fg-muted" suppressHydrationWarning>
  {formatRelativeDate(output.createdAt)}
  </span>
  {output.status === "error" && (
