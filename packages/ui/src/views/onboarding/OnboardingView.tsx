@@ -14,6 +14,7 @@ import { DoneStep } from "./DoneStep";
 import { EmbeddingStep } from "./EmbeddingStep";
 import { WebSearchStep } from "./WebSearchStep";
 import { WelcomeStep } from "./WelcomeStep";
+import { BrandLogo } from "../../components/BrandLogo";
 
 type StepId =
   | "welcome"
@@ -101,12 +102,7 @@ function Header({
   return (
     <header className="border-b border-border-subtle px-4 sm:px-8 py-4 flex items-center justify-between">
       <div className="flex items-center gap-2.5">
-        <span className="w-7 h-7 rounded-card bg-accent flex items-center justify-center">
-          <span className="material-symbols-outlined text-fg-on-accent text-sm icon-filled">
-            book_2
-          </span>
-        </span>
-        <span className="font-medium tracking-tight text-sm">AI Class Room</span>
+        <BrandLogo variant="horizontal" size="sm" />
         <span className="hidden sm:inline-block h-4 w-px bg-border-subtle mx-1" />
         <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-widest text-fg-muted">
           Setup

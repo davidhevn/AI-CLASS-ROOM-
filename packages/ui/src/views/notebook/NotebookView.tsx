@@ -306,7 +306,7 @@ export function NotebookView({ id }: { id: string }) {
  </Link>
  <div className="flex items-center gap-2">
  <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-white font-bold">
- <span className="material-symbols-outlined text-xl">book_2</span>
+ <img src="/brand/logos/symbol.svg" alt="AI Class Room" className="w-5 h-5 object-contain" />
  </div>
  {n.title === "Untitled notebook" ? (
  <span className="inline-block w-40 h-5 bg-border-subtle rounded animate-pulse" />
@@ -335,7 +335,7 @@ export function NotebookView({ id }: { id: string }) {
  {analyticsOpen && (
  <div className="absolute right-0 top-full mt-2 w-72 bg-elevated rounded-xl shadow-xl border border-border-subtle p-4 z-50">
  <h3 className="text-sm font-semibold text-fg-secondary mb-3">
- Notebook Analytics
+ Thống kê lớp học
  </h3>
  <div className="space-y-2.5">
  <div className="flex items-center justify-between">

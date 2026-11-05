@@ -2,6 +2,7 @@
 
 import { ThemeToggle } from "@notebooklm/ui/components/ThemeToggle";
 import { Link, useAuth, useRouter } from "@notebooklm/ui/contexts";
+import { BrandLogo } from "../../components/BrandLogo";
 
 /**
  * Top-bar chrome shared by every page under `/settings/*`. Mirrors the
@@ -18,15 +19,8 @@ export function SettingsChrome() {
     <header className="relative z-20 border-b border-border-subtle">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-10 h-14 flex items-center justify-between gap-2">
         <div className="flex items-center gap-4 min-w-0">
-          <Link href="/" className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-card bg-accent flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-fg-on-accent text-sm icon-filled">
-                book_2
-              </span>
-            </span>
-            <span className="font-medium tracking-tight text-sm">
-              AI Class Room
-            </span>
+          <Link href="/" className="flex items-center gap-2.5 min-w-0" aria-label="AI Class Room">
+            <BrandLogo variant="horizontal" size="sm" />
           </Link>
           <span className="hidden sm:inline-block h-4 w-px bg-border-subtle" />
           <Link

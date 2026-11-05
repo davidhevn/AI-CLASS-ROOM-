@@ -39,9 +39,9 @@ export function NotebooksHeader({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-8 pb-6 sm:pb-8 border-b border-border-subtle">
         <div>
           <div className="flex items-center gap-3 mb-3 sm:mb-4">
-            <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
+            <span className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
             <Text variant="caption" tone="muted">
-              Library · {count} notebook{count === 1 ? "" : "s"}
+              Lớp học · {count} lớp học & bài giảng
             </Text>
           </div>
           <Heading
@@ -49,9 +49,9 @@ export function NotebooksHeader({
             weight="medium"
             className="text-4xl sm:text-5xl md:text-6xl tracking-tighter"
           >
-            Your
+            Lớp học &
             <br />
-            Notebooks
+            Khóa học của bạn
           </Heading>
         </div>
         <Text
@@ -59,8 +59,8 @@ export function NotebooksHeader({
           tone="secondary"
           className="max-w-md lg:text-left"
         >
-          Research workspaces with their own sources, memory, and tools.{" "}
-          <span className="text-fg">Spin up a new one in seconds.</span>
+          Không gian học tập AI với tài liệu, video bài giảng lip-sync và ngân hàng câu hỏi Bloom riêng biệt.{" "}
+          <span className="text-fg">Tạo mới chỉ trong vài giây.</span>
         </Text>
       </div>
 

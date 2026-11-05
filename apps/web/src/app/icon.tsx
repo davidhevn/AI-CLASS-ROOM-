@@ -4,9 +4,7 @@ export const size = { width: 32, height: 32 };
 export const contentType = "image/png";
 
 /**
- * Favicon — matches the in-app brand mark (saigon `--ds-accent` green
- * plate with a black book glyph, same composition as the dock and
- * sidebar logo). Kept simple at 32×32 so it stays legible in the tab.
+ * AI Class Room Favicon — Official symbol with graduate cap & AI nexus.
  */
 export default function Icon() {
   return new ImageResponse(
@@ -17,22 +15,48 @@ export default function Icon() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: 7,
-        background: "linear-gradient(135deg, #b3e8bc 0%, #a0e0ab 100%)",
+        borderRadius: 8,
+        background: "linear-gradient(135deg, #07172f 0%, #0a254c 100%)",
+        border: "1px solid rgba(34, 211, 238, 0.3)",
       }}
     >
       <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        viewBox="0 0 512 512"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        {/* Stack-of-books glyph (book_2 spirit). Black on green for max
-            legibility at favicon size. */}
-        <rect x="4" y="4" width="13" height="3" rx="1" fill="#0a0a0a" />
-        <rect x="4" y="8" width="6" height="12" rx="1.2" fill="#0a0a0a" />
-        <rect x="11" y="9.5" width="6" height="10.5" rx="1.2" fill="#0a0a0a" />
+        <defs>
+          <linearGradient id="g-fav" x1="0" y1="1" x2="1" y2="0">
+            <stop stopColor="#1464F6" />
+            <stop offset="0.55" stopColor="#00B8F7" />
+            <stop offset="1" stopColor="#16E3E4" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M253 44Q260 41 268 44L441 119Q453 125 441 133L358 172Q326 133 260 133Q193 133 160 173L74 134Q60 127 76 119Z"
+          fill="url(#g-fav)"
+        />
+        <path
+          d="M161 176Q253 112 357 176L358 194Q315 161 257 161Q205 161 160 196Z"
+          fill="#048ACF"
+        />
+        <path
+          d="M226 177Q250 164 276 178Q289 185 297 200L410 397Q422 422 401 438Q379 453 363 430L270 270Q258 247 246 270L151 430Q135 453 111 439Q89 424 104 398L215 199Q221 187 226 177Z"
+          fill="url(#g-fav)"
+        />
+        <path
+          d="M238 307Q238 295 250 301L319 342Q331 350 319 358L250 399Q238 405 238 392Z"
+          fill="url(#g-fav)"
+        />
+        <path
+          d="M94 137V212"
+          stroke="#00BFF3"
+          strokeWidth="9"
+          strokeLinecap="round"
+        />
+        <circle cx="94" cy="220" r="12" fill="#00BFF3" />
       </svg>
     </div>,
     { ...size },

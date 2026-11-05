@@ -38,32 +38,31 @@
 
   color-scheme: dark;
 
-  /* Landing-only locals — kept for LandingView/ConstellationBackground/Footer
-     animations (foot-big gradient, marquee accents, dot grid) */
-  --landing-bg: #06060a;
-  --landing-bg2: #0c0c12;
-  --landing-ink: #dddbd8;
-  --landing-mid: #7a7672;
-  --landing-dim: #3d3a37;
-  --landing-pop: #7b8fef;
-  --landing-pop-d: #6b7ee0;
-  --landing-pop-vivid: #8b9cf8;
-  --landing-pop-glow: rgba(123, 143, 239, 0.08);
-  --landing-pop-glow2: rgba(123, 143, 239, 0.15);
-  --landing-card: rgba(255, 255, 255, 0.02);
-  --landing-line: rgba(255, 255, 255, 0.06);
-  --landing-line-h: rgba(255, 255, 255, 0.12);
-  --landing-surface: rgba(255, 255, 255, 0.03);
-  --landing-dot-color: rgba(255, 255, 255, 0.02);
-  --landing-tag-bg: rgba(123, 143, 239, 0.1);
-  --landing-tag-fg: #8b9cf8;
-  --landing-purple: #c084fc;
-  --landing-teal: #2dd4bf;
-  --landing-rose: #fb7185;
-  --landing-amber: #fbbf24;
-  --landing-blue: #60a5fa;
-  --landing-nav-bg: rgba(6, 6, 10, 0.65);
-  --landing-nav-bg-s: rgba(6, 6, 10, 0.8);
+  /* Landing-only locals — AI Class Room Brand Kit (Navy #071326, Blue #2563EB, Cyan #22D3EE, Primary #0EA5FF) */
+  --landing-bg: #071326;
+  --landing-bg2: #0b1c36;
+  --landing-ink: #f8fafc;
+  --landing-mid: #94a3b8;
+  --landing-dim: #334155;
+  --landing-pop: #0ea5ff;
+  --landing-pop-d: #0284c7;
+  --landing-pop-vivid: #22d3ee;
+  --landing-pop-glow: rgba(14, 165, 255, 0.14);
+  --landing-pop-glow2: rgba(34, 211, 238, 0.22);
+  --landing-card: rgba(11, 28, 54, 0.6);
+  --landing-line: rgba(255, 255, 255, 0.08);
+  --landing-line-h: rgba(34, 211, 238, 0.3);
+  --landing-surface: rgba(17, 38, 70, 0.5);
+  --landing-dot-color: rgba(34, 211, 238, 0.04);
+  --landing-tag-bg: rgba(14, 165, 255, 0.12);
+  --landing-tag-fg: #38bdf8;
+  --landing-purple: #818cf8;
+  --landing-teal: #22d3ee;
+  --landing-rose: #f43f5e;
+  --landing-amber: #f59e0b;
+  --landing-blue: #2563eb;
+  --landing-nav-bg: rgba(7, 19, 38, 0.75);
+  --landing-nav-bg-s: rgba(7, 19, 38, 0.92);
 }
 
 .light [data-surface="landing"],

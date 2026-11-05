@@ -52,10 +52,12 @@ export function AppDock({
           tooltip="AI Class Room — Trở về thư viện"
           variant="brand"
         >
-          <span className="w-7 h-7 rounded-card bg-accent flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-fg-on-accent text-[16px] icon-filled">
-              book_2
-            </span>
+          <span className="w-8 h-8 rounded-xl bg-slate-900/90 border border-cyan-500/30 flex items-center justify-center shrink-0 p-1.5 shadow-sm">
+            <img
+              src="/brand/logos/symbol.svg"
+              alt="AI Class Room"
+              className="w-full h-full object-contain pointer-events-none"
+            />
           </span>
         </DockItem>
 

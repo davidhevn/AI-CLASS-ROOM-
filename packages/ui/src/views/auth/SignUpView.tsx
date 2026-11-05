@@ -36,14 +36,14 @@ export function SignUpView() {
 
   return (
     <AuthShell
-      title="Create your account"
-      subtitle="Start your first notebook in under a minute."
+      title="Tạo tài khoản"
+      subtitle="Bắt đầu học tập và nghiên cứu thông minh với AI Class Room."
       altHref="/auth/sign-in"
-      altLabel="Sign in"
+      altLabel="Đăng nhập"
       quote={{
-        text: "I spent years building notebooks the hard way. This one actually reads with me.",
-        author: "Halleluyah O.",
-        role: "Founder, Hachiago",
+        text: "AI Class Room đã thay đổi hoàn toàn cách tôi chuẩn bị bài giảng và tương tác tài liệu học thuật cùng người học.",
+        author: "TS. Nguyễn Minh Hoàng",
+        role: "Giảng viên & Nhà nghiên cứu EdTech",
       }}
     >
       <form onSubmit={onSubmit} className="space-y-5">
@@ -52,12 +52,12 @@ export function SignUpView() {
             htmlFor="name"
             className="block text-sm font-medium text-fg mb-1.5"
           >
-            Name
+            Họ và tên
           </label>
           <Input
             id="name"
             required
-            placeholder="Ada Lovelace"
+            placeholder="Nguyễn Văn A"
             value={name}
             onChange={(e) => setName(e.target.value)}
             size="lg"
@@ -87,14 +87,14 @@ export function SignUpView() {
             htmlFor="password"
             className="block text-sm font-medium text-fg mb-1.5"
           >
-            Password
+            Mật khẩu
           </label>
           <Input
             id="password"
             type="password"
             required
             minLength={8}
-            placeholder="At least 8 characters"
+            placeholder="Tối thiểu 8 ký tự"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             size="lg"
@@ -114,19 +114,19 @@ export function SignUpView() {
           disabled={loading}
           className="w-full"
         >
-          {loading ? "Creating..." : "Create account"}
+          {loading ? "Đang tạo tài khoản..." : "Đăng ký tài khoản"}
         </Button>
 
         <Text variant="body" tone="muted" className="text-xs text-center">
-          By continuing you agree to our{" "}
+          Bằng việc tiếp tục, bạn đồng ý với{" "}
           <Link href="/terms" className="underline underline-offset-2">
-            terms
+            Điều khoản sử dụng
           </Link>{" "}
-          and{" "}
+          và{" "}
           <Link href="/privacy" className="underline underline-offset-2">
-            privacy policy
-          </Link>
-          .
+            Chính sách bảo mật
+          </Link>{" "}
+          của AI Class Room.
         </Text>
       </form>
 
@@ -135,12 +135,12 @@ export function SignUpView() {
         tone="secondary"
         className="mt-10 text-center text-sm"
       >
-        Already have an account?{" "}
+        Đã có tài khoản?{" "}
         <Link
           href="/auth/sign-in"
           className="font-semibold text-fg-accent hover:opacity-80 transition-opacity"
         >
-          Sign in
+          Đăng nhập ngay
         </Link>
       </Text>
     </AuthShell>

@@ -6,43 +6,44 @@ import { useTheme } from "@notebooklm/ui/components/ThemeProvider";
 import { ThemeToggle } from "@notebooklm/ui/components/ThemeToggle";
 import { ConstellationBackground } from "@notebooklm/ui/components/landing/ConstellationBackground";
 import { Footer } from "@notebooklm/ui/components/landing/Footer";
+import { BrandLogo } from "../../components/BrandLogo";
 
 /* ------------------------------------------------------------------ */
 /* Data                                                                 */
 /* ------------------------------------------------------------------ */
 
 const ROTATING_WORDS = [
-  "cited answers.",
-  "audio podcasts.",
-  "mind maps.",
-  "study guides.",
-  "flashcards.",
+  "video bài giảng lip-sync.",
+  "ngân hàng câu hỏi Bloom.",
+  "chấm điểm tự động.",
+  "hỏi–đáp trích mốc video.",
+  "xuất chuẩn LMS Moodle.",
 ];
 
 const MARQUEE_ROW_1 = [
-  "SEMANTIC CHUNKING",
-  "CONTEXTUAL EMBEDDINGS",
-  "QUERY EXPANSION",
-  "LLM RERANKING",
-  "HNSW INDEX",
-  "DEEP RESEARCH",
-  "AUDIO OVERVIEW",
+  "VIDEO LECTURE STUDIO",
+  "AI TEACHER LIP-SYNC",
+  "BLOOM TAXONOMY",
+  "AUTOMATED GRADING",
+  "CONTEXTUAL Q&A",
+  "TIMESTAMP CITATIONS",
+  "MOODLE XML EXPORT",
+  "WATERMARK SECURITY",
+  "STUDY GUIDES",
   "MIND MAPS",
-  "FLASHCARDS",
-  "QUIZZES",
 ];
 
 const MARQUEE_ROW_2 = [
-  "PGVECTOR",
+  "ICTU RESEARCH",
+  "PGVECTOR HNSW",
   "GEMINI 2.5 FLASH",
-  "DEEPGRAM TTS",
   "NEON SERVERLESS",
-  "BETTER AUTH",
-  "DRIZZLE ORM",
+  "WEBVTT & SRT",
+  "AI RUBRIC EVALUATION",
   "NEXT.JS 16",
-  "VERCEL",
-  "TRPC",
-  "TAILWIND CSS",
+  "VERCEL PRODUCTION",
+  "TRPC BACKEND",
+  "TAILWIND CSS V4",
 ];
 
 const STATS = [
@@ -222,6 +223,7 @@ const PIPELINE_STEPS = [
 export function LandingView() {
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Hero rotating words
   const [wordIndex, setWordIndex] = useState(0);
@@ -581,102 +583,122 @@ export function LandingView() {
       >
         <div
           className="mx-auto flex items-center justify-between"
-          style={{ maxWidth: 1400, padding: "0 40px", height: 56 }}
+          style={{ maxWidth: 1400, padding: "0 24px sm:0 40px", height: 60 }}
         >
           <Link
             href="/"
-            className="flex items-center gap-2.5 hover:scale-[1.03] transition-transform"
+            className="flex items-center gap-2 hover:opacity-90 transition-opacity"
+            aria-label="AI Class Room"
           >
-            <div
-              className="w-[26px] h-[26px] rounded-[6px] flex items-center justify-center"
-              style={{ background: "var(--landing-pop)" }}
-            >
-              <span
-                className="material-symbols-outlined icon-filled"
-                style={{ fontSize: 14, color: "white" }}
-              >
-                book_2
-              </span>
-            </div>
-            <span
-              style={{
-                fontFamily: "'Bricolage Grotesque', sans-serif",
-                fontWeight: 700,
-                fontSize: 15,
-                letterSpacing: "-0.02em",
-              }}
-            >
-              AI Class Room
-            </span>
+            <BrandLogo variant="horizontal" theme="dark" size={32} />
           </Link>
-          <div className="flex items-center gap-1">
+          
+          {/* Desktop navigation */}
+          <div className="hidden md:flex items-center gap-1">
             <Link
-              href="#"
-              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors hidden md:inline-block"
-              style={{ color: "var(--landing-mid)" }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.color = "var(--landing-ink)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.color = "var(--landing-mid)")
-              }
+              href="/"
+              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors text-slate-300 hover:text-white"
             >
-              Features
+              Trang chủ
             </Link>
             <Link
-              href="#"
-              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors hidden md:inline-block"
-              style={{ color: "var(--landing-mid)" }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.color = "var(--landing-ink)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.color = "var(--landing-mid)")
-              }
+              href="#features"
+              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors text-slate-300 hover:text-white"
             >
-              Docs
+              Tính năng
             </Link>
-            <a
-              href="https://github.com/hallelx2/notebooklm-web"
-              target="_blank"
-              rel="noreferrer"
-              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors hidden md:inline-block"
-              style={{ color: "var(--landing-mid)" }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.color = "var(--landing-ink)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.color = "var(--landing-mid)")
-              }
+            <Link
+              href="#solutions"
+              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors text-slate-300 hover:text-white"
             >
-              GitHub
-            </a>
+              Giải pháp
+            </Link>
+            <Link
+              href="#about"
+              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors text-slate-300 hover:text-white"
+            >
+              Giới thiệu
+            </Link>
             <Link
               href="/auth/sign-in"
-              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors hidden md:inline-block"
-              style={{ color: "var(--landing-mid)" }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.color = "var(--landing-ink)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.color = "var(--landing-mid)")
-              }
+              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors text-slate-300 hover:text-white font-medium"
             >
-              Sign in
+              Đăng nhập
             </Link>
             <ThemeToggle className="!w-8 !h-8 !rounded-[6px]" />
             <Link
               href="/auth/sign-up"
-              className="text-[12px] font-semibold px-[18px] py-[7px] rounded-[6px] transition-all hover:-translate-y-px"
-              style={{
-                background: "var(--landing-pop)",
-                color: "white",
-              }}
+              className="text-[13px] font-semibold px-4 py-2 rounded-xl transition-all shadow-md bg-gradient-to-r from-blue-600 via-cyan-500 to-teal-400 hover:from-blue-500 hover:to-teal-300 text-white cursor-pointer hover:shadow-cyan-500/25 ml-1"
             >
-              Get started
+              Bắt đầu ngay
             </Link>
           </div>
+
+          {/* Mobile hamburger & Theme toggle */}
+          <div className="flex items-center gap-2 md:hidden">
+            <ThemeToggle className="!w-8 !h-8 !rounded-[6px]" />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="p-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition-colors"
+              aria-label="Menu"
+            >
+              <span className="material-symbols-outlined text-[24px]">
+                {mobileMenuOpen ? "close" : "menu"}
+              </span>
+            </button>
+          </div>
         </div>
+
+        {/* Mobile menu dropdown */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-b border-border-subtle bg-[#07172f]/98 backdrop-blur-xl px-6 py-5 space-y-3 shadow-2xl animate-fadeIn">
+            <Link
+              href="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-sm font-medium text-slate-200 hover:text-cyan-400 py-1.5"
+            >
+              Trang chủ
+            </Link>
+            <Link
+              href="#features"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-sm font-medium text-slate-200 hover:text-cyan-400 py-1.5"
+            >
+              Tính năng
+            </Link>
+            <Link
+              href="#solutions"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-sm font-medium text-slate-200 hover:text-cyan-400 py-1.5"
+            >
+              Giải pháp
+            </Link>
+            <Link
+              href="#about"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-sm font-medium text-slate-200 hover:text-cyan-400 py-1.5"
+            >
+              Giới thiệu
+            </Link>
+            <div className="pt-2 border-t border-white/10 flex flex-col gap-2.5">
+              <Link
+                href="/auth/sign-in"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full text-center py-2 text-sm font-semibold text-slate-200 hover:text-white rounded-lg bg-white/5 hover:bg-white/10"
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                href="/auth/sign-up"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full text-center py-2.5 text-sm font-semibold rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-md"
+              >
+                Bắt đầu ngay
+              </Link>
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* ==================== HERO ==================== */}
@@ -706,7 +728,7 @@ export function LandingView() {
                 animation: "landingPulse 2s infinite",
               }}
             />
-            PUBLIC PREVIEW v0.2
+            LỚP HỌC THÔNG MINH · CÔNG NGHỆ AI ĐỘT PHÁ
           </div>
 
           {/* H1 */}
@@ -720,9 +742,9 @@ export function LandingView() {
               animation: "fadeIn 0.7s ease 0.1s both",
             }}
           >
-            Upload. Ask.
+            AI Class Room —
             <br />
-            Get{" "}
+            Lớp học thông minh với{" "}
             <span
               ref={rotateRef}
               className="hero-rotate"
@@ -753,8 +775,7 @@ export function LandingView() {
               animation: "fadeIn 0.7s ease 0.2s both",
             }}
           >
-            Drop in any source. Every answer traces back to the exact passage.
-            Then transform your research into anything you need.
+            Biến tài liệu thành bài giảng video, tự động tạo câu hỏi, hỗ trợ đánh giá kết quả và cá nhân hóa trải nghiệm học tập trên một nền tảng duy nhất.
           </p>
 
           {/* CTAs */}
@@ -780,7 +801,7 @@ export function LandingView() {
                 >
                   arrow_forward
                 </span>
-                Start free
+                Trải nghiệm ngay
               </button>
             </Link>
             <a
@@ -802,7 +823,7 @@ export function LandingView() {
                 e.currentTarget.style.background = "transparent";
               }}
             >
-              View on GitHub
+              Khám phá tính năng
             </a>
           </div>
 
@@ -1249,7 +1270,7 @@ export function LandingView() {
       </div>
 
       {/* ==================== FEATURE: RAG ==================== */}
-      <section
+      <section id="features"
         className="relative z-10 mx-auto"
         style={{ maxWidth: 1100, padding: "140px 40px" }}
       >
@@ -1366,7 +1387,7 @@ export function LandingView() {
       </section>
 
       {/* ==================== FEATURE: DEEP RESEARCH ==================== */}
-      <section
+      <section id="solutions"
         className="relative z-10 mx-auto"
         style={{ maxWidth: 1100, padding: "0 40px 140px" }}
       >
@@ -1745,7 +1766,7 @@ export function LandingView() {
       </section>
 
       {/* ==================== STEPS ==================== */}
-      <section
+      <section id="about"
         className="relative z-10 mx-auto"
         style={{ maxWidth: 1100, padding: "0 40px 140px" }}
       >

@@ -137,20 +137,20 @@ export function NotebooksView() {
               </span>
               <Text variant="body" tone="secondary" className="text-sm mb-6">
                 {query
-                  ? "No notebooks match that search."
-                  : "No notebooks yet. Spin one up to start researching."}
+                  ? "Không tìm thấy lớp học nào phù hợp."
+                  : "Chưa có lớp học nào. Hãy tạo ngay một lớp học để bắt đầu học tập và nghiên cứu."}
               </Text>
               <Button
                 variant="soft"
                 size="md"
-                onClick={() => create.mutate({ title: "Untitled notebook" })}
+                onClick={() => create.mutate({ title: "Lớp học mới" })}
                 disabled={create.isPending}
                 className="uppercase tracking-widest text-[10px] font-bold"
               >
                 <span className="material-symbols-outlined text-[14px]">
                   add
                 </span>
-                New notebook
+                Tạo lớp học mới
               </Button>
             </div>
           ) : view === "grid" ? (

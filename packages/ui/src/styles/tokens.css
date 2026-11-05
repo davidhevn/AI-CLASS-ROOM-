@@ -8,46 +8,46 @@
 
 :root {
   /* ---- Surfaces ---- */
-  --ds-bg-canvas: #000000;
-  --ds-bg-surface: #0a0a0a;
-  --ds-bg-elevated: #181818;
-  --ds-bg-overlay: rgba(0, 0, 0, 0.72);
-  --ds-bg-accent-soft: rgba(255, 255, 255, 0.04);
+  --ds-bg-canvas: #071326;
+  --ds-bg-surface: #0b1c36;
+  --ds-bg-elevated: #112646;
+  --ds-bg-overlay: rgba(7, 19, 38, 0.85);
+  --ds-bg-accent-soft: rgba(14, 165, 255, 0.08);
 
   /* ---- Foreground ---- */
-  --ds-fg-primary: #ffffff;
-  --ds-fg-secondary: #c8c8c8;
-  --ds-fg-muted: #6d6d6d;
-  --ds-fg-inverted: #000000;
-  --ds-fg-accent: #a0e0ab;
-  --ds-fg-on-accent: #000000;
+  --ds-fg-primary: #f8fafc;
+  --ds-fg-secondary: #cbd5e1;
+  --ds-fg-muted: #64748b;
+  --ds-fg-inverted: #071326;
+  --ds-fg-accent: #38bdf8;
+  --ds-fg-on-accent: #ffffff;
 
   /* ---- Borders ---- */
   --ds-border-subtle: rgba(255, 255, 255, 0.08);
-  --ds-border-strong: rgba(255, 255, 255, 0.18);
-  --ds-border-accent: rgba(160, 224, 171, 0.45);
+  --ds-border-strong: rgba(255, 255, 255, 0.16);
+  --ds-border-accent: rgba(14, 165, 255, 0.45);
 
   /* ---- Accent ---- */
-  --ds-accent: #a0e0ab;
-  --ds-accent-hover: #b3e8bc;
-  --ds-accent-active: #8ad296;
-  --ds-accent-secondary: #ffac2e;
+  --ds-accent: #0ea5ff;
+  --ds-accent-hover: #38bdf8;
+  --ds-accent-active: #0284c7;
+  --ds-accent-secondary: #22d3ee;
   --ds-accent-gradient: linear-gradient(
-    90deg,
-    #a0e0ab 0%,
-    #ffac2e 50%,
-    #a52d25 100%
+    135deg,
+    #1464f6 0%,
+    #00b8f7 55%,
+    #16e3e4 100%
   );
 
   /* ---- Status ---- */
-  --ds-success: #4ade80;
-  --ds-success-fg: #052e10;
-  --ds-warning: #fbbf24;
-  --ds-warning-fg: #2b1700;
-  --ds-danger: #f87171;
-  --ds-danger-fg: #2b0000;
-  --ds-info: #60a5fa;
-  --ds-info-fg: #00112b;
+  --ds-success: #10b981;
+  --ds-success-fg: #022c22;
+  --ds-warning: #f59e0b;
+  --ds-warning-fg: #451a03;
+  --ds-danger: #f43f5e;
+  --ds-danger-fg: #4c0519;
+  --ds-info: #0ea5ff;
+  --ds-info-fg: #082f49;
 
   /* ---- Radii ---- */
   --ds-radius-button: 75.024px;

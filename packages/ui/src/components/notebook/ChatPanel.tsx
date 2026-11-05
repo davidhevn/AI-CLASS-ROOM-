@@ -26,9 +26,9 @@ type CitationLookup = Record<number, CitationEntry>;
 type CitationsMap = Map<string, CitationLookup>;
 
 const STARTER_QUESTIONS = [
- "Summarize the key points",
- "What are the main themes?",
- "Create a study plan",
+ "Tóm tắt các nội dung cốt lõi của tài liệu",
+ "Những khái niệm và thuật ngữ quan trọng nhất là gì?",
+ "Lập kế hoạch ôn tập và câu hỏi kiểm tra trọng tâm",
 ];
 
 /**
@@ -543,7 +543,7 @@ export function ChatPanel({
  return (
  <div
  key={m.id}
- className="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ml-auto bg-blue-600 text-white"
+ className="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ml-auto bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-sm font-medium"
  >
  {text}
  </div>

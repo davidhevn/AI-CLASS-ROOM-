@@ -27,7 +27,7 @@ export function SignInView() {
     const res = await auth.signIn({ email, password });
     setLoading(false);
     if (res.error) {
-      setErr(res.error ?? "Invalid email or password.");
+      setErr(res.error ?? "Email hoặc mật khẩu không chính xác.");
       return;
     }
     setSubmitted(true);
@@ -35,10 +35,10 @@ export function SignInView() {
 
   return (
     <AuthShell
-      title="Welcome back"
-      subtitle="Sign in to your notebooks."
+      title="Đăng nhập"
+      subtitle="Chào mừng bạn quay trở lại với AI Class Room."
       altHref="/auth/sign-up"
-      altLabel="Create account"
+      altLabel="Tạo tài khoản mới"
     >
       <form onSubmit={onSubmit} className="space-y-5">
         <div>
@@ -65,13 +65,13 @@ export function SignInView() {
               htmlFor="password"
               className="block text-sm font-medium text-fg"
             >
-              Password
+              Mật khẩu
             </label>
             <Link
               href="/auth/forgot-password"
               className="text-sm font-medium text-fg-accent hover:opacity-80 transition-opacity"
             >
-              Forgot password?
+              Quên mật khẩu?
             </Link>
           </div>
           <Input
@@ -98,7 +98,7 @@ export function SignInView() {
           disabled={loading}
           className="w-full"
         >
-          {loading ? "Signing in..." : "Sign in"}
+          {loading ? "Đang đăng nhập..." : "Đăng nhập"}
         </Button>
       </form>
 
@@ -107,12 +107,12 @@ export function SignInView() {
         tone="secondary"
         className="mt-10 text-center text-sm"
       >
-        Don't have an account?{" "}
+        Chưa có tài khoản?{" "}
         <Link
           href="/auth/sign-up"
           className="font-semibold text-fg-accent hover:opacity-80 transition-opacity"
         >
-          Sign up for free
+          Đăng ký miễn phí
         </Link>
       </Text>
     </AuthShell>

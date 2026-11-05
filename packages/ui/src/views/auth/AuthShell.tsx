@@ -1,5 +1,6 @@
 import { Heading, Text } from "@notebooklm/ui";
 import { Link } from "@notebooklm/ui/contexts";
+import { BrandLogo } from "../../components/BrandLogo";
 
 type Props = {
   children: React.ReactNode;
@@ -32,13 +33,8 @@ export function AuthShell({
       <div className="flex-1 flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-16 xl:px-24">
         <div className="w-full max-w-md mx-auto">
           <div className="flex items-center justify-between mb-14">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <span className="w-8 h-8 rounded-card bg-accent flex items-center justify-center">
-                <span className="material-symbols-outlined text-fg-on-accent text-lg icon-filled">
-                  book_2
-                </span>
-              </span>
-              <span className="font-semibold tracking-tight">AI Class Room</span>
+            <Link href="/" className="flex items-center gap-2.5 group" aria-label="AI Class Room">
+              <BrandLogo variant="horizontal" size="sm" />
             </Link>
             <Link
               href={altHref}

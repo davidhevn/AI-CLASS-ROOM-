@@ -1,58 +1,59 @@
-/* monopo saigon — atmospheric dark, organic depth, pill buttons.
+/* AI Class Room Brand Kit — Navy, Blue, Cyan, Slate.
  *
- * Native tone is dark. Light is best-effort tonal inversion. */
+ * Primary: #0EA5FF, Cyan: #22D3EE, Blue: #2563EB, Navy: #071326, Slate: #64748B, Light: #F1F5F9.
+ * Native tone is dark. Light is clean modern slate/white. */
 
 [data-ds="saigon"] {
   /* Surfaces */
-  --ds-bg-canvas: #000000;
-  --ds-bg-surface: #0a0a0a;
-  --ds-bg-elevated: #181818;
-  --ds-bg-overlay: rgba(0, 0, 0, 0.72);
-  --ds-bg-accent-soft: rgba(255, 255, 255, 0.04);
+  --ds-bg-canvas: #071326;
+  --ds-bg-surface: #0b1c36;
+  --ds-bg-elevated: #112646;
+  --ds-bg-overlay: rgba(7, 19, 38, 0.85);
+  --ds-bg-accent-soft: rgba(14, 165, 255, 0.08);
 
   /* Foreground */
-  --ds-fg-primary: #ffffff;
-  --ds-fg-secondary: #c8c8c8;
-  --ds-fg-muted: #6d6d6d;
-  --ds-fg-inverted: #000000;
-  --ds-fg-accent: #a0e0ab;
-  --ds-fg-on-accent: #000000;
+  --ds-fg-primary: #f8fafc;
+  --ds-fg-secondary: #cbd5e1;
+  --ds-fg-muted: #64748b;
+  --ds-fg-inverted: #071326;
+  --ds-fg-accent: #38bdf8;
+  --ds-fg-on-accent: #ffffff;
 
   /* Borders */
   --ds-border-subtle: rgba(255, 255, 255, 0.08);
-  --ds-border-strong: rgba(255, 255, 255, 0.18);
-  --ds-border-accent: rgba(160, 224, 171, 0.45);
+  --ds-border-strong: rgba(255, 255, 255, 0.16);
+  --ds-border-accent: rgba(14, 165, 255, 0.45);
 
   /* Accent */
-  --ds-accent: #a0e0ab;
-  --ds-accent-hover: #b3e8bc;
-  --ds-accent-active: #8ad296;
-  --ds-accent-secondary: #ffac2e;
+  --ds-accent: #0ea5ff;
+  --ds-accent-hover: #38bdf8;
+  --ds-accent-active: #0284c7;
+  --ds-accent-secondary: #22d3ee;
   --ds-accent-gradient: linear-gradient(
-    90deg,
-    #a0e0ab 0%,
-    #ffac2e 50%,
-    #a52d25 100%
+    135deg,
+    #1464f6 0%,
+    #00b8f7 55%,
+    #16e3e4 100%
   );
 
   /* Status */
-  --ds-success: #4ade80;
-  --ds-success-fg: #052e10;
-  --ds-warning: #fbbf24;
-  --ds-warning-fg: #2b1700;
-  --ds-danger: #f87171;
-  --ds-danger-fg: #2b0000;
-  --ds-info: #60a5fa;
-  --ds-info-fg: #00112b;
+  --ds-success: #10b981;
+  --ds-success-fg: #022c22;
+  --ds-warning: #f59e0b;
+  --ds-warning-fg: #451a03;
+  --ds-danger: #f43f5e;
+  --ds-danger-fg: #4c0519;
+  --ds-info: #0ea5ff;
+  --ds-info-fg: #082f49;
 
-  /* Radii — saigon's signature pill button */
-  --ds-radius-button: 75.024px;
-  --ds-radius-card: 10px;
-  --ds-radius-input: 8px;
+  /* Radii — pill buttons, elegant rounded cards */
+  --ds-radius-button: 9999px;
+  --ds-radius-card: 14px;
+  --ds-radius-input: 10px;
   --ds-radius-pill: 9999px;
-  --ds-radius-modal: 16px;
+  --ds-radius-modal: 20px;
 
-  /* Type — saigon scale (Roobert spec mapped to Inter substitute) */
+  /* Type — Inter scale */
   --ds-text-display: 78px;
   --ds-leading-display: 1.1;
   --ds-tracking-display: -0.02em;
@@ -71,12 +72,12 @@
   --ds-text-caption: 11px;
   --ds-leading-caption: 1.45;
 
-  --ds-weight-display: 400;
-  --ds-weight-heading: 400;
+  --ds-weight-display: 700;
+  --ds-weight-heading: 600;
   --ds-weight-body: 400;
   --ds-weight-emphasis: 600;
 
-  /* Spacing — saigon's spacious 4px-base rhythm */
+  /* Spacing */
   --ds-space-2xs: 4px;
   --ds-space-xs: 8px;
   --ds-space-sm: 12px;
@@ -92,42 +93,44 @@
   --ds-layout-max-width: 1078px;
 }
 
-[data-ds="saigon"].light {
-  /* Saigon-light — best-effort. Keep muted, atmospheric feel. */
-  --ds-bg-canvas: #faf8f4;
+[data-ds="saigon"].light,
+.light [data-ds="saigon"],
+html.light [data-ds="saigon"] {
+  /* AI Class Room Light mode */
+  --ds-bg-canvas: #f8fafc;
   --ds-bg-surface: #ffffff;
-  --ds-bg-elevated: #f1ede5;
-  --ds-bg-overlay: rgba(255, 255, 255, 0.84);
-  --ds-bg-accent-soft: rgba(0, 0, 0, 0.04);
+  --ds-bg-elevated: #f1f5f9;
+  --ds-bg-overlay: rgba(255, 255, 255, 0.88);
+  --ds-bg-accent-soft: rgba(14, 165, 255, 0.08);
 
-  --ds-fg-primary: #181818;
-  --ds-fg-secondary: #4a4a4a;
-  --ds-fg-muted: #8c8a85;
+  --ds-fg-primary: #0b1220;
+  --ds-fg-secondary: #334155;
+  --ds-fg-muted: #64748b;
   --ds-fg-inverted: #ffffff;
-  --ds-fg-accent: #2d8a3e;
+  --ds-fg-accent: #0284c7;
   --ds-fg-on-accent: #ffffff;
 
-  --ds-border-subtle: rgba(0, 0, 0, 0.08);
-  --ds-border-strong: rgba(0, 0, 0, 0.22);
-  --ds-border-accent: rgba(45, 138, 62, 0.45);
+  --ds-border-subtle: rgba(15, 23, 42, 0.08);
+  --ds-border-strong: rgba(15, 23, 42, 0.18);
+  --ds-border-accent: rgba(2, 132, 199, 0.45);
 
-  --ds-accent: #2d8a3e;
-  --ds-accent-hover: #3aa550;
-  --ds-accent-active: #246e30;
-  --ds-accent-secondary: #c97a1a;
+  --ds-accent: #0284c7;
+  --ds-accent-hover: #0ea5ff;
+  --ds-accent-active: #0369a1;
+  --ds-accent-secondary: #0891b2;
   --ds-accent-gradient: linear-gradient(
-    90deg,
-    #2d8a3e 0%,
-    #c97a1a 50%,
-    #8b1f17 100%
+    135deg,
+    #1464f6 0%,
+    #00b8f7 55%,
+    #16e3e4 100%
   );
 
-  --ds-success: #16a34a;
+  --ds-success: #059669;
   --ds-success-fg: #ffffff;
-  --ds-warning: #c97a1a;
+  --ds-warning: #d97706;
   --ds-warning-fg: #ffffff;
-  --ds-danger: #dc2626;
+  --ds-danger: #e11d48;
   --ds-danger-fg: #ffffff;
-  --ds-info: #2563eb;
+  --ds-info: #0284c7;
   --ds-info-fg: #ffffff;
 }

@@ -180,9 +180,9 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
           {/* Header Slide */}
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
-              <span className="text-[11px] font-mono tracking-widest uppercase text-white/50">
-                AI CLASS ROOM · LECTURE STUDIO
+              <img src="/brand/logos/symbol.svg" alt="AI Class Room" className="w-5 h-5 object-contain pointer-events-none" />
+              <span className="text-[11px] font-mono tracking-widest uppercase text-cyan-300/80 font-bold">
+                AI CLASS ROOM · VIDEO STUDIO
               </span>
             </div>
             <div className="text-xs font-mono text-white/60 bg-white/5 px-2.5 py-1 rounded-md border border-white/10">

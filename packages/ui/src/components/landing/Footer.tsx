@@ -1,235 +1,186 @@
-import { Link } from "@notebooklm/ui/contexts";
+"use client";
 
-const COLUMNS: {
-  heading: string;
-  links: { label: string; href: string; external?: boolean }[];
-}[] = [
-  {
-    heading: "Product",
-    links: [
-      { label: "Sign up", href: "/auth/sign-up" },
-      { label: "Sign in", href: "/auth/sign-in" },
-      { label: "Notebooks", href: "/notebooks" },
-      { label: "Deep Research", href: "/auth/sign-up" },
-    ],
-  },
-  {
-    heading: "Open Source",
-    links: [
-      {
-        label: "Repository",
-        href: "https://github.com/hallelx2/notebooklm-web",
-        external: true,
-      },
-      {
-        label: "Issues",
-        href: "https://github.com/hallelx2/notebooklm-web/issues",
-        external: true,
-      },
-      {
-        label: "Releases",
-        href: "https://github.com/hallelx2/notebooklm-web/releases",
-        external: true,
-      },
-      {
-        label: "Changelog",
-        href: "https://github.com/hallelx2/notebooklm-web/commits/main",
-        external: true,
-      },
-    ],
-  },
-  {
-    heading: "Stack",
-    links: [
-      { label: "Neon Postgres", href: "https://neon.tech", external: true },
-      { label: "Exa Search", href: "https://exa.ai", external: true },
-      { label: "Deepgram", href: "https://deepgram.com", external: true },
-      { label: "Vercel AI SDK", href: "https://ai-sdk.dev", external: true },
-    ],
-  },
-  {
-    heading: "Built by",
-    links: [
-      {
-        label: "@hallelx2",
-        href: "https://github.com/hallelx2",
-        external: true,
-      },
-      {
-        label: "LinkedIn",
-        href: "https://linkedin.com/in/oludele-halleluyah-7270a0233/",
-        external: true,
-      },
-      { label: "Privacy", href: "/privacy" },
-      { label: "Terms", href: "/terms" },
-    ],
-  },
-];
+import { Link } from "@notebooklm/ui/contexts";
+import { BrandLogo } from "../BrandLogo";
+import { useState } from "react";
 
 export function Footer() {
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterMessage, setNewsletterMessage] = useState("");
+
+  const handleNewsletterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newsletterEmail) return;
+    setNewsletterMessage(
+      "Cảm ơn bạn đã quan tâm! Kênh nhận bản tin đang được kết nối trong phiên bản chính thức."
+    );
+    setNewsletterEmail("");
+  };
+
+  const currentYear = new Date().getFullYear();
+
   return (
     <footer
-      className="relative z-10"
-      style={{ borderTop: "1px solid var(--landing-line)" }}
+      className="relative z-10 text-slate-200 border-t border-[#1c4169] bg-gradient-to-br from-[#07172f] via-[#051124] to-[#020a1a]"
+      aria-label="Thông tin cuối trang"
+      style={{
+        fontFamily: "'Inter', system-ui, sans-serif",
+      }}
     >
-      <div
-        className="mx-auto px-10"
-        style={{ maxWidth: 1400, padding: "56px 40px 36px" }}
-      >
-        {/* Top row: brand + status */}
-        <div
-          className="flex justify-between items-start flex-wrap gap-8"
-          style={{
-            paddingBottom: 36,
-            borderBottom: "1px solid var(--landing-line)",
-          }}
-        >
-          <div>
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div
-                className="w-[26px] h-[26px] rounded-[6px] flex items-center justify-center transition-shadow"
-                style={{ background: "var(--landing-pop)" }}
-              >
-                <span
-                  className="material-symbols-outlined icon-filled"
-                  style={{ fontSize: 14, color: "white" }}
-                >
-                  book_2
-                </span>
-              </div>
-              <span
-                className="font-bold tracking-tight"
-                style={{
-                  fontFamily: "'Bricolage Grotesque', sans-serif",
-                  fontSize: 16,
-                  letterSpacing: "-0.02em",
-                  color: "var(--landing-ink)",
-                }}
-              >
-                AI Class Room
-              </span>
+      <div className="max-w-[1320px] mx-auto px-6 sm:px-8 lg:px-10 py-16 lg:py-20">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-14 border-b border-[#1c4169]/80">
+          {/* Brand Info (Cols 1-4) */}
+          <div className="lg:col-span-4 space-y-4">
+            <Link href="/" className="inline-block hover:opacity-90 transition-opacity">
+              <BrandLogo variant="horizontal" theme="dark" size={42} />
             </Link>
-            <p
-              className="mt-2.5"
-              style={{
-                fontSize: 12,
-                color: "var(--landing-dim)",
-                maxWidth: 260,
-                lineHeight: 1.6,
-              }}
-            >
-              Open-source research workspace. Reads with you. Answers with
-              citations. Transforms sources into audio, reports, and mind maps.
+            <p className="text-sm leading-relaxed text-slate-400 max-w-sm">
+              Nền tảng học tập ứng dụng AI toàn diện: tự động tạo bài giảng video lip-sync, sinh ngân hàng câu hỏi theo Bloom, chấm điểm tự động và hỗ trợ học tập theo ngữ cảnh.
             </p>
+            <div className="flex items-center gap-3 pt-2" aria-label="Mạng xã hội">
+              <a
+                href="https://github.com/davidhevn/notebooklm-web"
+                target="_blank"
+                rel="noreferrer"
+                className="w-9 h-9 rounded-xl bg-white/5 hover:bg-cyan-500/20 text-slate-400 hover:text-cyan-400 border border-white/10 hover:border-cyan-500/40 flex items-center justify-center transition-all"
+                title="GitHub"
+                aria-label="GitHub"
+              >
+                <span className="material-symbols-outlined text-[18px]">code</span>
+              </a>
+              <a
+                href="#"
+                className="w-9 h-9 rounded-xl bg-white/5 hover:bg-cyan-500/20 text-slate-400 hover:text-cyan-400 border border-white/10 hover:border-cyan-500/40 flex items-center justify-center transition-all"
+                title="YouTube"
+                aria-label="YouTube"
+              >
+                <span className="material-symbols-outlined text-[18px]">play_circle</span>
+              </a>
+              <a
+                href="#"
+                className="w-9 h-9 rounded-xl bg-white/5 hover:bg-cyan-500/20 text-slate-400 hover:text-cyan-400 border border-white/10 hover:border-cyan-500/40 flex items-center justify-center transition-all"
+                title="Cộng đồng"
+                aria-label="Cộng đồng"
+              >
+                <span className="material-symbols-outlined text-[18px]">forum</span>
+              </a>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span
-              className="w-[5px] h-[5px] rounded-full"
-              style={{
-                background: "var(--landing-pop)",
-                animation: "landingPulse 2s infinite",
-              }}
-            />
-            <span
-              style={{
-                fontFamily: "'Azeret Mono', monospace",
-                fontSize: 10,
-                color: "var(--landing-dim)",
-                letterSpacing: "0.06em",
-              }}
-            >
-              ALL SYSTEMS NORMAL
+
+          {/* Sản phẩm (Col 5-6) */}
+          <div className="lg:col-span-2 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
+              Sản phẩm
+            </h3>
+            <ul className="space-y-2 text-sm text-slate-400">
+              <li>
+                <Link href="#features" className="hover:text-cyan-300 transition-colors">
+                  Tính năng cốt lõi
+                </Link>
+              </li>
+              <li>
+                <Link href="/notebooks" className="hover:text-cyan-300 transition-colors">
+                  Video Studio
+                </Link>
+              </li>
+              <li>
+                <Link href="/notebooks" className="hover:text-cyan-300 transition-colors">
+                  Ngân hàng câu hỏi
+                </Link>
+              </li>
+              <li>
+                <Link href="/auth/sign-in" className="hover:text-cyan-300 transition-colors">
+                  Lớp học của tôi
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Giải pháp & Hỗ trợ (Col 7-8) */}
+          <div className="lg:col-span-2 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
+              Giải pháp
+            </h3>
+            <ul className="space-y-2 text-sm text-slate-400">
+              <li>
+                <span className="hover:text-cyan-300 transition-colors cursor-pointer">
+                  Giảng viên & Đào tạo
+                </span>
+              </li>
+              <li>
+                <span className="hover:text-cyan-300 transition-colors cursor-pointer">
+                  Sinh viên & Học viên
+                </span>
+              </li>
+              <li>
+                <span className="hover:text-cyan-300 transition-colors cursor-pointer">
+                  Tích hợp LMS (Moodle)
+                </span>
+              </li>
+              <li>
+                <Link href="#faq" className="hover:text-cyan-300 transition-colors">
+                  Hỏi đáp thường gặp
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Bản tin & Đăng ký (Col 9-12) */}
+          <div className="lg:col-span-4 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
+              Nhận bản tin cập nhật
+            </h3>
+            <p className="text-sm text-slate-400">
+              Cập nhật các mô hình AI mới nhất, tính năng sinh bài giảng và bài tập thông minh.
+            </p>
+            <form onSubmit={handleNewsletterSubmit} className="space-y-2 pt-1">
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
+                  placeholder="Nhập email của bạn..."
+                  required
+                  className="flex-1 bg-[#102849]/90 border border-[#2d517a] focus:border-cyan-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 shadow-inner"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-cyan-500 to-teal-400 hover:from-blue-500 hover:to-teal-300 text-white font-semibold text-sm shadow-md transition-all shrink-0 cursor-pointer"
+                >
+                  Đăng ký
+                </button>
+              </div>
+              {newsletterMessage && (
+                <p className="text-xs text-cyan-300 animate-fadeIn pt-1">
+                  {newsletterMessage}
+                </p>
+              )}
+            </form>
+          </div>
+        </div>
+
+        {/* Bottom Bar */}
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <div className="flex items-center gap-2">
+            <span>© {currentYear} AI Class Room. All rights reserved.</span>
+            <span>•</span>
+            <span className="text-cyan-400/80 font-mono">Bản quyền đề tài ICTU</span>
+          </div>
+          <div className="flex items-center gap-6">
+            <a href="#" className="hover:text-cyan-300 transition-colors">
+              Điều khoản
+            </a>
+            <a href="#" className="hover:text-cyan-300 transition-colors">
+              Chính sách bảo mật
+            </a>
+            <a href="#" className="hover:text-cyan-300 transition-colors">
+              Tiêu chuẩn Bloom
+            </a>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-950/40 border border-cyan-800/40 text-[11px] text-cyan-300 font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+              Tiếng Việt
             </span>
           </div>
-        </div>
-
-        {/* Link columns */}
-        <div
-          className="grid gap-8 py-9"
-          style={{
-            gridTemplateColumns: "repeat(4, 1fr)",
-            borderBottom: "1px solid var(--landing-line)",
-          }}
-        >
-          {COLUMNS.map((col) => (
-            <div key={col.heading}>
-              <h4
-                style={{
-                  fontFamily: "'Azeret Mono', monospace",
-                  fontSize: 9,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.18em",
-                  color: "var(--landing-dim)",
-                  fontWeight: 500,
-                  marginBottom: 12,
-                }}
-              >
-                {col.heading}
-              </h4>
-              <div className="flex flex-col">
-                {col.links.map((link) =>
-                  link.external ? (
-                    <a
-                      key={link.label}
-                      href={link.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="transition-colors py-1"
-                      style={{
-                        fontSize: 12,
-                        color: "var(--landing-mid)",
-                      }}
-                      onMouseEnter={(e) =>
-                        (e.currentTarget.style.color = "var(--landing-pop)")
-                      }
-                      onMouseLeave={(e) =>
-                        (e.currentTarget.style.color = "var(--landing-mid)")
-                      }
-                    >
-                      {link.label} &#8599;
-                    </a>
-                  ) : (
-                    <Link
-                      key={link.label}
-                      href={link.href}
-                      className="transition-colors py-1"
-                      style={{
-                        fontSize: 12,
-                        color: "var(--landing-mid)",
-                      }}
-                      onMouseEnter={(e) =>
-                        (e.currentTarget.style.color = "var(--landing-pop)")
-                      }
-                      onMouseLeave={(e) =>
-                        (e.currentTarget.style.color = "var(--landing-mid)")
-                      }
-                    >
-                      {link.label}
-                    </Link>
-                  ),
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Giant wordmark */}
-        <div className="py-11 overflow-hidden">
-          <p className="foot-big">AI Class Room</p>
-        </div>
-
-        {/* Bottom row */}
-        <div
-          className="flex justify-between items-center"
-          style={{
-            fontFamily: "'Azeret Mono', monospace",
-            fontSize: 10,
-            color: "var(--landing-dim)",
-            letterSpacing: "0.06em",
-          }}
-        >
-          <span>&copy; {new Date().getFullYear()} AI Class Room &middot; MIT</span>
-          <span>Next.js &middot; Neon &middot; pgvector &middot; Gemini</span>
         </div>
       </div>
     </footer>

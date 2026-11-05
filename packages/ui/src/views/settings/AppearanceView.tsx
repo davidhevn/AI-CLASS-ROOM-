@@ -38,11 +38,11 @@ const DESIGN_SYSTEMS: Array<{
 }> = [
   {
     id: "saigon",
-    label: "Saigon",
-    tagline: "Atmospheric depth",
+    label: "AI Class Room (Chính thức)",
+    tagline: "Navy & Cyan Hiện Đại",
     description:
-      "Dark, organic, immersive. Pill buttons, spacious rhythm, gradient atmosphere — designed by monopo saigon.",
-    swatches: { canvas: "#000000", surface: "#181818", accent: "#a0e0ab" },
+      "Bộ nhận diện thương hiệu chính thức của AI Class Room: sắc xanh Navy sâu lắng kết hợp điểm nhấn Cyan/Blue năng động.",
+    swatches: { canvas: "#071326", surface: "#112646", accent: "#0ea5ff" },
   },
   {
     id: "render",
