@@ -5,6 +5,7 @@ import {
   notebooks,
   questionItems,
   sourceChunks,
+  studioOutputs,
 } from "@notebooklm/core/db/schema";
 import {
   BLOOM_LEVELS,
@@ -124,7 +125,31 @@ async function pickChunks(
     .where(eq(sourceChunks.notebookId, notebookId))
     .limit(1000);
   const usable = chunks.filter((c) => c.content && c.content.trim().length > 80);
-  if (usable.length === 0) return [];
+  if (usable.length === 0) {
+    const outputs = await adapter.db
+      .select({ content: studioOutputs.content, kind: studioOutputs.kind })
+      .from(studioOutputs)
+      .where(eq(studioOutputs.notebookId, notebookId));
+    const fallback: { id: string; content: string }[] = [];
+    for (const out of outputs) {
+      if (out.kind === "video-lecture" && out.content && typeof out.content === "object") {
+        const payload = out.content as { segments?: Array<{ title?: string; speechText?: string; slideBullets?: string[] }> };
+        if (Array.isArray(payload.segments)) {
+          for (let i = 0; i < payload.segments.length; i++) {
+            const seg = payload.segments[i];
+            const text = `Phần ${i + 1}: ${seg.title ?? ""}\nNội dung: ${(seg.slideBullets ?? []).join("; ")}\nLời giảng: ${seg.speechText ?? ""}`.trim();
+            if (text.length > 40) {
+              fallback.push({ id: `video-lecture-${i + 1}`, content: text });
+            }
+          }
+        }
+      }
+    }
+    if (fallback.length > 0) {
+      return fallback.slice(0, n);
+    }
+    return [];
+  }
   const usage = await adapter.db
     .select({
       chunkId: questionItems.sourceChunkId,

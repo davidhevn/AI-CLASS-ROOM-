@@ -6,6 +6,7 @@ import { AudioOverviewModal } from "./AudioOverviewModal";
 import { QuestionBankModal } from "./QuestionBankModal";
 import { QuizConfigModal } from "./QuizConfigModal";
 import { StudioOutputView } from "./StudioOutputView";
+import { VideoLectureModal } from "./VideoLectureModal";
 
 type StudioOutput = {
  id: string;
@@ -88,8 +89,14 @@ const STUDIO_TOOLS: {
  color:
  "text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-500/15",
  },
+  {
+    kind: "video-lecture",
+    label: "Video Studio",
+    icon: "smart_display",
+    description: "AI Lecture & Avatar",
+    color: "text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-500/15",
+  },
 ];
-
 const KIND_ICONS: Record<string, string> = {
  "audio-overview": "graphic_eq",
  "study-guide": "menu_book",
@@ -99,6 +106,8 @@ const KIND_ICONS: Record<string, string> = {
  "mind-map": "account_tree",
  flashcards: "style",
  quiz: "quiz",
+  "video-lecture": "smart_display",
+  "question-bank": "school",
 };
 
 const KIND_LABELS: Record<string, string> = {
@@ -110,6 +119,8 @@ const KIND_LABELS: Record<string, string> = {
  "mind-map": "Mind Map",
  flashcards: "Flashcards",
  quiz: "Quiz",
+  "video-lecture": "Video Studio",
+  "question-bank": "Question Bank",
 };
 
 const KIND_BADGE_COLORS: Record<string, string> = {
@@ -126,6 +137,10 @@ const KIND_BADGE_COLORS: Record<string, string> = {
  flashcards:
  "bg-pink-100 dark:bg-pink-500/15 text-pink-600 dark:text-pink-400",
  quiz: "bg-orange-100 dark:bg-orange-500/15 text-orange-600 dark:text-orange-400",
+  "video-lecture":
+    "bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400",
+  "question-bank":
+    "bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
 };
 
 function formatRelativeDate(d: Date | string) {
@@ -162,6 +177,7 @@ export function StudioPanel({
  const [audioReattachId, setAudioReattachId] = useState<string | null>(null);
  const [quizModalOpen, setQuizModalOpen] = useState(false);
  const [questionBankOpen, setQuestionBankOpen] = useState(false);
+  const [videoModalOpen, setVideoModalOpen] = useState(false);
 
  // Poll every 2s while EITHER (a) the user just kicked off a non-
  // streaming studio output via the `generate` mutation (`generatingKind`
@@ -338,7 +354,34 @@ export function StudioPanel({
  </div>
  </div>
 
- {/* ── Question Bank & Exam Matrix Hero Banner ─────────── */}
+         {/* ── Video Lecture Studio Hero Banner ─────────── */}
+        <div className="px-4 pb-4">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-700 p-4 shadow-md text-white">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-white text-xl">smart_display</span>
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="font-bold text-xs sm:text-sm tracking-tight text-white truncate">Video Lecture Studio</h3>
+                    <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-white/20 text-white shrink-0">Lip-sync AI</span>
+                  </div>
+                  <p className="text-white/80 text-[11px] truncate">Tạo bài giảng có giảng viên AI & phụ đề</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVideoModalOpen(true)}
+                className="px-3 py-1.5 rounded-xl bg-white text-rose-700 text-xs font-bold hover:bg-white/90 transition-all shadow-sm shrink-0"
+              >
+                Tạo video
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Question Bank & Exam Matrix Hero Banner ─────────── */}
  <div className="px-4 pb-4">
  <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 p-4 shadow-md text-white">
  <div className="flex items-center justify-between gap-3">
@@ -394,7 +437,9 @@ export function StudioPanel({
  type="button"
  disabled={isGenerating}
  onClick={() => {
- if (tool.kind === "quiz") {
+ if (tool.kind === "video-lecture") {
+                  setVideoModalOpen(true);
+                } else if (tool.kind === "quiz") {
  setQuizModalOpen(true);
  } else if (tool.kind === "question-bank") {
  setQuestionBankOpen(true);

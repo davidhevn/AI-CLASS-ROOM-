@@ -14,6 +14,7 @@ import { reembedHandler } from "./handlers/reembed";
 import { audioOverviewHandler } from "./handlers/studio/audio-overview";
 import { studioCancelHandler } from "./handlers/studio/cancel";
 import { quizSummaryHandler } from "./handlers/studio/quiz-summary";
+import { videoLectureHandler } from "./handlers/studio/video-lecture";
 import { uploadHandler } from "./handlers/upload";
 import { appRouter, createContext } from "./trpc";
 
@@ -80,6 +81,9 @@ export function createApp(adapter: PlatformAdapter) {
   app.post("/api/reembed", (c) => reembedHandler(c.req.raw, c.var.adapter));
   app.post("/api/studio/audio-overview", (c) =>
     audioOverviewHandler(c.req.raw, c.var.adapter),
+  );
+  app.post("/api/studio/video-lecture", (c) =>
+    videoLectureHandler(c.req.raw, c.var.adapter),
   );
   app.post("/api/studio/cancel", (c) =>
     studioCancelHandler(c.req.raw, c.var.adapter),

@@ -37,12 +37,17 @@ const STARTER_QUESTIONS = [
  */
 function preprocessMarkdown(text: string): string {
  // First, expand grouped citations like [^1, ^6] or [1, 2, 5] into individual badges
- const expanded = text.replace(
+ let expanded = text.replace(
  /\[(\^?\d{1,2}(?:\s*,\s*\^?\d{1,2})*)\]/g,
  (_, inner: string) => {
  const nums = inner.split(",").map((s) => s.trim().replace(/^\^/, ""));
  return nums.map((n) => `\`[${n}]\``).join(" ");
  },
+ );
+ // Also detect video timestamp markers like [01:25], [12:30], [01:15:30]
+ expanded = expanded.replace(
+ /\[(\d{1,2}:\d{2}(?::\d{2})?)\]/g,
+ (_, time) => `\`[time:${time}]\``
  );
  return expanded;
 }
@@ -171,6 +176,30 @@ function AssistantMessage({
  components={{
  code: ({ children: codeChildren, className }) => {
  const raw = String(codeChildren);
+ const timeMatch = raw.match(/^\[time:(\d{1,2}:\d{2}(?::\d{2})?)\]$/);
+ if (timeMatch && !className) {
+ const timeStr = timeMatch[1];
+ const parts = timeStr.split(":").map(Number);
+ const totalSeconds = parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts[0] * 60 + parts[1];
+ return (
+ <button
+ type="button"
+ onClick={(e) => {
+ e.stopPropagation();
+ window.dispatchEvent(
+ new CustomEvent("classroom:seek-video", {
+ detail: { seconds: totalSeconds, timestamp: timeStr },
+ })
+ );
+ }}
+ className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[11px] font-mono font-bold mx-1 align-middle hover:bg-rose-200 dark:hover:bg-rose-900/50 hover:scale-105 transition-all shadow-sm"
+ title={`Nhảy tới mốc thời gian ${timeStr} trong video bài giảng`}
+ >
+ <span className="material-symbols-outlined text-[13px] text-rose-600 dark:text-rose-400">play_circle</span>
+ {timeStr}
+ </button>
+ );
+ }
  const cite = raw.match(/^\[(\d{1,2})\]$/);
  if (cite && !className) {
  const n = parseInt(cite[1]);

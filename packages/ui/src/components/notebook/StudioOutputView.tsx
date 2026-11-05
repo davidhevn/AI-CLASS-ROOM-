@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { MindMapRenderer } from "./MindMapRenderer";
+import { VideoLecturePlayer } from "./VideoLecturePlayer";
 
 type StudioOutput = {
  id: string;
@@ -912,7 +913,19 @@ export function StudioOutputView({ output, onNodeClick }: Props) {
  );
  }
 
- // Audio overview with audio file
+  // Video lecture with avatar lip-sync & slide presentation
+  if (kind === "video-lecture") {
+    return (
+      <div className="p-4 sm:p-6">
+        <VideoLecturePlayer
+          content={content as Record<string, unknown> | null}
+          assetUrl={output.assetUrl}
+        />
+      </div>
+    );
+  }
+
+  // Audio overview with audio file
  if (kind === "audio-overview" && output.assetUrl) {
  return (
  <div className="p-4">
