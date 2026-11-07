@@ -26,6 +26,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { PlatformAdapter } from "../../adapter";
+import { hasReadySource, SOURCE_NOT_READY_MESSAGE } from "../../source-readiness";
 
 const Body = z.object({
   notebookId: z.string().uuid(),
@@ -142,6 +143,12 @@ export async function audioOverviewHandler(
     )
     .limit(1);
   if (!nb) return new Response("Notebook not found", { status: 404 });
+  if (!(await hasReadySource(adapter, body.notebookId))) {
+    return new Response(JSON.stringify({ error: SOURCE_NOT_READY_MESSAGE }), {
+      status: 422,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
 
   // Resolve the TTS provider up front so the user gets a clean 4xx
   // before we burn LLM tokens on the script.
@@ -191,7 +198,6 @@ export async function audioOverviewHandler(
   const t0 = Date.now();
   const log = (msg: string, extra?: Record<string, unknown>) => {
     const ms = Date.now() - t0;
-    // biome-ignore lint/suspicious/noConsole: dev-time progress signal
     console.log(
       `[audio-overview ${row.id.slice(0, 8)} +${ms}ms] ${msg}`,
       extra ?? "",

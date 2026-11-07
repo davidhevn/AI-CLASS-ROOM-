@@ -298,6 +298,18 @@ export function NotebookView({ id }: { id: string }) {
 
   const n = q.data;
   const sources = sourcesQ.data ?? [];
+  const readySourceCount = sources.filter(
+    (source) => source.status === "ready",
+  ).length;
+  const pendingSourceCount = sources.filter((source) =>
+    ["pending", "parsing", "embedding"].includes(source.status),
+  ).length;
+  const sourceReadiness = {
+    totalSourceCount: sources.length,
+    readySourceCount,
+    pendingSourceCount,
+    isLoading: sourcesQ.isPending,
+  };
 
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-canvas dark:bg-canvas">
@@ -374,19 +386,13 @@ export function NotebookView({ id }: { id: string }) {
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-fg-muted">Sẵn sàng</span>
                     <span className="text-xs font-medium text-success">
-                      {sources.filter((s) => s.status === "ready").length}
+                      {readySourceCount}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-fg-muted">Đang xử lý</span>
                     <span className="text-xs font-medium text-warning">
-                      {
-                        sources.filter((s) =>
-                          ["pending", "parsing", "embedding"].includes(
-                            s.status,
-                          ),
-                        ).length
-                      }
+                      {pendingSourceCount}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -591,6 +597,8 @@ export function NotebookView({ id }: { id: string }) {
             <StudioPanel
               notebookId={id}
               onMindmapNodeClick={handleMindmapNodeClick}
+              sourceReadiness={sourceReadiness}
+              onOpenUpload={() => setUploadOpen(true)}
             />
           </aside>
         </div>
@@ -636,6 +644,8 @@ export function NotebookView({ id }: { id: string }) {
                 <StudioPanel
                   notebookId={id}
                   onMindmapNodeClick={handleMindmapNodeClick}
+                  sourceReadiness={sourceReadiness}
+                  onOpenUpload={() => setUploadOpen(true)}
                 />
               </div>
             )}

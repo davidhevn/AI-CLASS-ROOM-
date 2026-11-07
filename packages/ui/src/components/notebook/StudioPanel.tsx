@@ -21,6 +21,13 @@ type StudioOutput = {
   createdAt: Date | string;
 };
 
+type SourceReadiness = {
+  totalSourceCount: number;
+  readySourceCount: number;
+  pendingSourceCount: number;
+  isLoading: boolean;
+};
+
 const STUDIO_TOOLS: {
   kind: string;
   label: string;
@@ -154,9 +161,13 @@ function formatRelativeDate(d: Date | string) {
 export function StudioPanel({
   notebookId,
   onMindmapNodeClick,
+  sourceReadiness,
+  onOpenUpload,
 }: {
   notebookId: string;
   onMindmapNodeClick?: (nodeText: string) => void;
+  sourceReadiness: SourceReadiness;
+  onOpenUpload: () => void;
 }) {
   const utils = trpc.useUtils();
   const [generatingKind, setGeneratingKind] = useState<string | null>(null);
@@ -181,6 +192,13 @@ export function StudioPanel({
     },
   );
   const outputs = (listQ.data ?? []) as StudioOutput[];
+  const isCreationBlocked =
+    sourceReadiness.isLoading || sourceReadiness.readySourceCount === 0;
+  const sourceReadinessMessage = sourceReadiness.isLoading
+    ? "Đang kiểm tra học liệu của lớp học…"
+    : sourceReadiness.totalSourceCount === 0
+      ? "Thêm tài liệu để Studio có thể tạo học liệu dựa trên nội dung lớp học."
+      : `Đang lập chỉ mục ${sourceReadiness.pendingSourceCount || sourceReadiness.totalSourceCount} tài liệu. Studio sẽ sẵn sàng khi có ít nhất một tài liệu hoàn tất.`;
 
   const generate = trpc.studio.generate.useMutation({
     onSuccess: () => {
@@ -200,6 +218,7 @@ export function StudioPanel({
   });
 
   function handleGenerate(kind: string) {
+    if (isCreationBlocked) return;
     setGeneratingKind(kind);
     generate.mutate({ notebookId, kind });
   }
@@ -290,6 +309,42 @@ export function StudioPanel({
       </div>
 
       <div className="flex-1 overflow-y-auto pb-6">
+        {isCreationBlocked && (
+          <div
+            id="studio-source-readiness"
+            aria-live="polite"
+            className="mx-4 mt-4 flex items-start gap-3 rounded-xl border border-accent/20 bg-accent-soft p-3"
+          >
+            <span className="material-symbols-outlined mt-0.5 text-[18px] text-fg-accent">
+              {sourceReadiness.isLoading ? "progress_activity" : "upload_file"}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-fg-secondary">
+                {sourceReadiness.isLoading
+                  ? "Đang kiểm tra học liệu"
+                  : sourceReadiness.totalSourceCount === 0
+                    ? "Bắt đầu bằng một tài liệu"
+                    : "Học liệu đang được xử lý"}
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-muted">
+                {sourceReadinessMessage}
+              </p>
+              {!sourceReadiness.isLoading && (
+                <button
+                  type="button"
+                  onClick={onOpenUpload}
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-fg-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded"
+                >
+                  <span className="material-symbols-outlined text-[15px]">
+                    add
+                  </span>
+                  Thêm tài liệu
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* ── Video bài giảng Hero Card ─────────────────── */}
         <div className="p-4 pb-3">
           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-700 p-4 shadow-md text-white">
@@ -316,8 +371,12 @@ export function StudioPanel({
               </div>
               <button
                 type="button"
+                disabled={isCreationBlocked}
+                aria-describedby={
+                  isCreationBlocked ? "studio-source-readiness" : undefined
+                }
                 onClick={() => setVideoModalOpen(true)}
-                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white text-rose-700 text-xs font-bold hover:bg-white/90 transition-colors shadow-sm"
+                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white text-rose-700 text-xs font-bold hover:bg-white/90 transition-colors shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <span className="material-symbols-outlined text-[16px]">
                   videocam
@@ -355,8 +414,12 @@ export function StudioPanel({
               </div>
               <button
                 type="button"
+                disabled={isCreationBlocked}
+                aria-describedby={
+                  isCreationBlocked ? "studio-source-readiness" : undefined
+                }
                 onClick={() => setQuestionBankOpen(true)}
-                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white text-emerald-800 text-xs font-bold hover:bg-white/90 transition-colors shadow-sm"
+                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white text-emerald-800 text-xs font-bold hover:bg-white/90 transition-colors shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <span className="material-symbols-outlined text-[16px]">
                   quiz
@@ -388,8 +451,12 @@ export function StudioPanel({
               </div>
               <button
                 type="button"
+                disabled={isCreationBlocked}
+                aria-describedby={
+                  isCreationBlocked ? "studio-source-readiness" : undefined
+                }
                 onClick={() => setAudioModalOpen(true)}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white text-xs font-semibold transition-colors border border-white/15"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white text-xs font-semibold transition-colors border border-white/15 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <span className="material-symbols-outlined text-[16px]">
                   auto_awesome
@@ -426,8 +493,12 @@ export function StudioPanel({
                 <button
                   key={tool.kind}
                   type="button"
-                  disabled={isGenerating}
+                  disabled={isGenerating || isCreationBlocked}
+                  aria-describedby={
+                    isCreationBlocked ? "studio-source-readiness" : undefined
+                  }
                   onClick={() => {
+                    if (isCreationBlocked) return;
                     if (tool.kind === "video-lecture") {
                       setVideoModalOpen(true);
                     } else if (tool.kind === "quiz") {
@@ -438,7 +509,7 @@ export function StudioPanel({
                       handleGenerate(tool.kind);
                     }
                   }}
-                  className="group flex items-start gap-2.5 p-2.5 rounded-xl bg-elevated hover:bg-accent-soft dark:hover:bg-border-strong/80 border border-border-subtle/50 hover:border-border-subtle transition-colors text-left disabled:opacity-50"
+                  className="group flex items-start gap-2.5 p-2.5 rounded-xl bg-elevated hover:bg-accent-soft dark:hover:bg-border-strong/80 border border-border-subtle/50 hover:border-border-subtle transition-colors text-left disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <div
                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 transition-transform group-hover:scale-105 ${iconBg}`}

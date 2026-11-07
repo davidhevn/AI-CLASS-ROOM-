@@ -5,6 +5,7 @@ import { Link } from "@notebooklm/ui/contexts";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import type { inferRouterOutputs } from "@trpc/server";
 import { useEffect, useRef, useState } from "react";
+import { settingsCopy, translateSettingsError } from "../../i18n/settings";
 import { SettingsSection } from "./SettingsSection";
 
 type RouterOutputs = inferRouterOutputs<AppRouter>;
@@ -77,9 +78,9 @@ export function ModelsView() {
         embeddingDim: embedDim ?? null,
       });
       utils.aiConfig.get.invalidate();
-      setSaveMessage("Saved.");
+      setSaveMessage(settingsCopy.common.saved);
     } catch (err) {
-      setSaveMessage(err instanceof Error ? err.message : String(err));
+      setSaveMessage(translateSettingsError(err));
     }
   }
 
@@ -96,32 +97,32 @@ export function ModelsView() {
 
   return (
     <SettingsSection
-      tagline={`Settings · Models${ready ? " · Onboarded" : ""}`}
-      title="Active Models"
-      description="Choose the chat model and embedding model the app uses for everything — chat, deep research, retrieval, and ingestion."
+      tagline={`${settingsCopy.pages.models.tagline}${ready ? " · Đã thiết lập" : ""}`}
+      title={settingsCopy.pages.models.title}
+      description={settingsCopy.pages.models.description}
     >
       {cfgQ.isLoading || catalogQ.isLoading || listQ.isLoading ? (
         <div className="py-20 text-center text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-          Loading…
+          {settingsCopy.common.loading}
         </div>
       ) : (
         <div className="space-y-6">
           {noCredentials ? (
             <div className="border border-warning/40 bg-warning/5 px-5 py-4 text-sm text-warning">
-              You haven't added any provider credentials yet.{" "}
+              Bạn chưa thêm thông tin xác thực cho nhà cung cấp AI nào.{" "}
               <Link
                 href="/settings/providers"
                 className="underline font-medium hover:opacity-80 transition-opacity"
               >
-                Add one →
+                Thêm nhà cung cấp →
               </Link>
             </div>
           ) : null}
 
           <RoleBlock
-            tag="Chat"
-            title="Chat model"
-            description="Used for chat answers, query expansion, reranking, autotitling, and every studio output."
+            tag="Trò chuyện"
+            title="Mô hình trò chuyện"
+            description="Dùng cho trả lời hội thoại, mở rộng truy vấn, xếp hạng lại, đặt tiêu đề tự động và mọi học liệu Studio."
           >
             <ProviderModelPicker
               providerOptions={chatOptions}
@@ -142,8 +143,8 @@ export function ModelsView() {
 
           <RoleBlock
             tag="Embedding"
-            title="Embedding model"
-            description="Used to vectorise source content for retrieval. Switching models triggers a one-time re-embed of your existing sources."
+            title="Mô hình embedding"
+            description="Dùng để vector hoá học liệu phục vụ truy xuất. Khi đổi mô hình, bạn cần embedding lại các nguồn hiện có một lần."
           >
             <ProviderModelPicker
               providerOptions={embedOptions}
@@ -165,7 +166,7 @@ export function ModelsView() {
                 <span className="material-symbols-outlined text-[12px]">
                   memory
                 </span>
-                Vector dim · {embedDim}
+                Số chiều vector · {embedDim}
               </p>
             ) : null}
             {currentEmbedDimChanged && cfgQ.data?.embeddingModel ? (
@@ -183,7 +184,7 @@ export function ModelsView() {
               <span className="material-symbols-outlined text-[14px]">
                 save
               </span>
-              {updateMut.isPending ? "Saving" : "Save selections"}
+              {updateMut.isPending ? settingsCopy.common.saving : "Lưu lựa chọn"}
             </button>
             {saveMessage ? (
               <span
@@ -255,14 +256,14 @@ function ProviderModelPicker({
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <label className="block">
         <span className="block text-[10px] font-bold uppercase tracking-widest text-fg-muted mb-2">
-          Provider
+          Nhà cung cấp
         </span>
         <select
           value={providerValue}
           onChange={(e) => onProviderChange(e.target.value)}
           className="w-full h-11 bg-surface border border-border-subtle rounded-input px-4 text-sm text-fg focus:outline-none focus:border-fg-accent transition-colors"
         >
-          <option value="">— Pick a provider —</option>
+          <option value="">— Chọn nhà cung cấp —</option>
           {providerOptions.map((p) => (
             <option key={p.id} value={p.id}>
               {p.label}
@@ -273,7 +274,7 @@ function ProviderModelPicker({
       {/* biome-ignore lint/a11y/noLabelWithoutControl: input is a conditional child, biome can't statically see through it */}
       <label className="block">
         <span className="block text-[10px] font-bold uppercase tracking-widest text-fg-muted mb-2">
-          Model
+          Mô hình
         </span>
         {allowCustom ? (
           <input
@@ -291,11 +292,11 @@ function ProviderModelPicker({
             disabled={!providerValue}
             className="w-full h-11 bg-surface border border-border-subtle rounded-input px-4 text-sm text-fg focus:outline-none focus:border-fg-accent transition-colors disabled:opacity-50"
           >
-            <option value="">— Pick a model —</option>
+            <option value="">— Chọn mô hình —</option>
             {modelOptions.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}
-                {m.deprecated ? " (deprecated)" : ""}
+                {m.deprecated ? " (đã lỗi thời)" : ""}
               </option>
             ))}
           </select>
@@ -321,9 +322,9 @@ function ReembedNotice() {
         sync
       </span>
       <span>
-        You're switching embedding models. After saving, kick off a re-embed
-        below so retrieval finds your existing sources. Old embeddings stay in
-        storage for instant rollback.
+        Bạn đang đổi mô hình embedding. Sau khi lưu, hãy chạy embedding lại bên
+        dưới để truy xuất được các nguồn hiện có. Vector cũ vẫn được giữ để có
+        thể quay lại ngay.
       </span>
     </div>
   );
@@ -354,7 +355,7 @@ function ReembedSection() {
     if (running) return;
     if (
       !confirm(
-        "This will re-embed every source in every notebook with the current embedding model. It can take several minutes. Continue?",
+        "Thao tác này sẽ embedding lại mọi nguồn trong mọi lớp học bằng mô hình hiện tại và có thể mất vài phút. Bạn có muốn tiếp tục không?",
       )
     )
       return;
@@ -408,17 +409,17 @@ function ReembedSection() {
     <section className="border border-border-subtle bg-accent-soft rounded-card p-5 mt-2">
       <div className="flex items-start gap-3 mb-1">
         <span className="text-[10px] font-bold uppercase tracking-widest text-fg-accent">
-          Maintenance
+          Bảo trì
         </span>
       </div>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
         <div>
           <h3 className="text-lg font-medium text-fg tracking-tight">
-            Re-embed all sources
+            Embedding lại toàn bộ nguồn
           </h3>
           <p className="mt-1 text-sm text-fg-muted font-light leading-relaxed">
-            Reprocess every existing source under your current embedding model.
-            Old vectors stay in storage so you can switch back instantly.
+            Xử lý lại mọi nguồn hiện có bằng mô hình embedding hiện tại. Vector
+            cũ vẫn được giữ để bạn có thể quay lại ngay.
           </p>
         </div>
         <button
@@ -430,7 +431,7 @@ function ReembedSection() {
           <span className="material-symbols-outlined text-[14px]">
             {running ? "sync" : "play_arrow"}
           </span>
-          {running ? "Running" : "Start"}
+          {running ? "Đang chạy" : "Bắt đầu"}
         </button>
       </div>
 
@@ -444,8 +445,8 @@ function ReembedSection() {
 
       {summary ? (
         <div className="mt-3 text-[10px] font-bold uppercase tracking-widest text-fg-secondary">
-          Done · {summary.succeeded}/{summary.total} succeeded
-          {summary.failed > 0 ? ` · ${summary.failed} failed` : ""}
+          Hoàn tất · {summary.succeeded}/{summary.total} thành công
+          {summary.failed > 0 ? ` · ${summary.failed} thất bại` : ""}
         </div>
       ) : null}
     </section>
@@ -459,7 +460,7 @@ function ReembedLine({ event }: { event: ReembedEvent }) {
     case "source-done":
       return (
         <div className="text-success">
-          ✓ {event.sourceId.slice(0, 8)} · {event.chunkCount} chunks
+          ✓ {event.sourceId.slice(0, 8)} · {event.chunkCount} đoạn
         </div>
       );
     case "source-error":
@@ -470,7 +471,7 @@ function ReembedLine({ event }: { event: ReembedEvent }) {
       );
     case "fatal":
       return (
-        <div className="text-danger font-bold">Fatal: {event.error}</div>
+        <div className="text-danger font-bold">Lỗi nghiêm trọng: {event.error}</div>
       );
     case "summary":
       return null;

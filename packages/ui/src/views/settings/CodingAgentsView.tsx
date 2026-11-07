@@ -3,6 +3,7 @@
 import { Button, Pill, Spinner, Text, cn } from "@notebooklm/ui";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import { useState } from "react";
+import { settingsCopy, translateSettingsError } from "../../i18n/settings";
 import { SettingsSection } from "./SettingsSection";
 
 type CodingAgent = {
@@ -21,31 +22,31 @@ const AGENTS: CodingAgent[] = [
   {
     id: "claude-agent-sdk",
     label: "Claude Code",
-    tagline: "Anthropic's coding agent — uses your existing CLI auth",
+    tagline: "Tác nhân lập trình của Anthropic — dùng xác thực CLI hiện có",
     detectKey: "claude",
     installUrl: "https://claude.ai/code",
     notes:
-      "Full chat, research, and studio support via the Claude Agent SDK. Requires a logged-in `claude` CLI on this machine.",
+      "Hỗ trợ đầy đủ trò chuyện, nghiên cứu và Studio qua Claude Agent SDK. Cần đăng nhập CLI `claude` trên máy này.",
   },
   {
     id: "codex-cli",
     label: "OpenAI Codex",
-    tagline: "Codex CLI via @openai/codex-sdk — sandboxed chat",
+    tagline: "Codex CLI qua @openai/codex-sdk — trò chuyện trong sandbox",
     detectKey: "codex",
     installUrl: "https://github.com/openai/codex",
     installCommand: "npm i -g @openai/codex",
     notes:
-      "Streams through the official Codex SDK (sandboxed, non-interactive). Studio + research fall back to the AI SDK.",
+      "Truyền phản hồi qua Codex SDK chính thức, trong sandbox và không tương tác. Studio và nghiên cứu dùng AI SDK dự phòng.",
   },
   {
     id: "copilot-cli",
     label: "GitHub Copilot CLI",
-    tagline: "`gh copilot` — coming in a later release",
+    tagline: "`gh copilot` — sẽ có ở bản phát hành sau",
     detectKey: "ghCopilot",
     installUrl: "https://docs.github.com/en/copilot/github-copilot-in-the-cli",
     installCommand: "gh extension install github/gh-copilot",
     notes:
-      "Deferred. `gh copilot` exposes shell-suggestion only today; we'll wire chat once `gh copilot chat` stabilizes.",
+      "Chưa hỗ trợ. Hiện `gh copilot` chỉ gợi ý lệnh shell; trò chuyện sẽ được tích hợp khi `gh copilot chat` ổn định.",
     stub: true,
   },
 ];
@@ -92,7 +93,7 @@ export function CodingAgentsView() {
       });
       await utils.aiConfig.get.invalidate();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+    setError(translateSettingsError(err));
     } finally {
       setBusyId(null);
     }
@@ -109,25 +110,28 @@ export function CodingAgentsView() {
       });
       await utils.aiConfig.get.invalidate();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+    setError(translateSettingsError(err));
     } finally {
       setBusyId(null);
     }
   }
 
   const loading = cfgQ.isPending || detectQ.isPending;
+  const activeAgent = activeAgentId
+    ? AGENTS.find((agent) => agent.id === activeAgentId) ?? null
+    : null;
 
   return (
     <SettingsSection
       tagline={
         activeAgentId
-          ? `Settings · Coding agents · Active: ${
+          ? `${settingsCopy.pages.agents.tagline} · Đang dùng: ${
               AGENTS.find((a) => a.id === activeAgentId)?.label
             }`
-          : "Settings · Coding agents"
+          : settingsCopy.pages.agents.tagline
       }
-      title="Coding Agents"
-      description="Route chat through a CLI you already use — Claude Code, OpenAI Codex, or `gh copilot`. No API key on our side; the agent handles its own auth."
+      title={settingsCopy.pages.agents.title}
+      description={settingsCopy.pages.agents.description}
     >
       {loading ? (
         <div className="py-20 text-center">
@@ -135,9 +139,9 @@ export function CodingAgentsView() {
         </div>
       ) : (
         <div className="space-y-6">
-          {activeAgentId ? (
+          {activeAgent ? (
             <ActiveBanner
-              agent={AGENTS.find((a) => a.id === activeAgentId)!}
+              agent={activeAgent}
               onClear={clearAgent}
               busy={busyId === "__clear__"}
             />
@@ -178,7 +182,7 @@ export function CodingAgentsView() {
               <span className="material-symbols-outlined text-[14px]">
                 {detectQ.isFetching ? "sync" : "refresh"}
               </span>
-              {detectQ.isFetching ? "Detecting" : "Re-detect"}
+              {detectQ.isFetching ? "Đang dò tìm" : "Dò tìm lại"}
             </Button>
             {error ? (
               <Text variant="caption" tone="danger">
@@ -211,15 +215,15 @@ function ActiveBanner({
         </span>
         <div>
           <p className="text-sm font-medium text-fg">
-            Routing chat through {agent.label}
+            Đang dùng {agent.label} cho trò chuyện
           </p>
           <Text
             variant="body"
             tone="secondary"
             className="text-xs leading-relaxed mt-1"
           >
-            Chat messages go through the local {agent.label} runtime. Studio
-            outputs and deep research continue to use your saved AI provider.
+            Tin nhắn trò chuyện đi qua runtime cục bộ của {agent.label}. Học
+            liệu Studio và nghiên cứu sâu vẫn sử dụng nhà cung cấp AI đã lưu.
           </Text>
         </div>
       </div>
@@ -230,7 +234,7 @@ function ActiveBanner({
         disabled={busy}
         className="uppercase tracking-widest text-[10px] font-bold shrink-0"
       >
-        {busy ? "Clearing" : "Use API providers"}
+        {busy ? "Đang tắt" : "Dùng nhà cung cấp API"}
       </Button>
     </div>
   );
@@ -279,19 +283,19 @@ function AgentCard({
               <span className="material-symbols-outlined text-[10px]">
                 check
               </span>
-              Active
+              Đang dùng
             </Pill>
           ) : detected ? (
             <Pill tone="success">
               <span className="material-symbols-outlined text-[10px]">
                 check_circle
               </span>
-              Detected
+              Đã phát hiện
             </Pill>
           ) : (
-            <Pill tone="neutral">Not installed</Pill>
+            <Pill tone="neutral">Chưa cài đặt</Pill>
           )}
-          {agent.stub ? <Pill tone="warning">Stub</Pill> : null}
+          {agent.stub ? <Pill tone="warning">Chưa hỗ trợ</Pill> : null}
         </div>
       </div>
 
@@ -315,7 +319,7 @@ function AgentCard({
               rel="noreferrer"
               className="text-[10px] underline hover:text-fg"
             >
-              Install instructions →
+              Hướng dẫn cài đặt →
             </a>
             {agent.installCommand ? (
               <code className="text-[10px] font-mono bg-elevated px-1.5 py-0.5 rounded border border-border-subtle">
@@ -329,7 +333,7 @@ function AgentCard({
       <div className="mt-auto pt-2">
         {active ? (
           <Text variant="caption" tone="accent">
-            Currently routing chat
+            Đang dùng cho trò chuyện
           </Text>
         ) : (
           <Button
@@ -340,12 +344,12 @@ function AgentCard({
             className="uppercase tracking-widest text-[10px] font-bold"
           >
             {busy
-              ? "Activating"
+              ? "Đang kích hoạt"
               : !detected
-                ? "Install first"
+                ? "Cài đặt trước"
                 : agent.stub
-                  ? "Coming soon"
-                  : "Use this"}
+                  ? "Sắp ra mắt"
+                  : "Dùng tác nhân này"}
           </Button>
         )}
       </div>

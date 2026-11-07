@@ -6,26 +6,27 @@ import {
   useTheme,
 } from "@notebooklm/ui/components/ThemeProvider";
 import { useEffect, useState } from "react";
+import { settingsCopy } from "../../i18n/settings";
 import { SettingsSection } from "./SettingsSection";
 
 const THEMES = [
   {
     id: "light" as const,
-    label: "Light",
+    label: "Sáng",
     icon: "light_mode",
-    description: "Clean and bright. Best for daytime work.",
+    description: "Sáng rõ, phù hợp cho công việc ban ngày.",
   },
   {
     id: "dark" as const,
-    label: "Dark",
+    label: "Tối",
     icon: "dark_mode",
-    description: "Easier on the eyes. Best for late-night research.",
+    description: "Dịu mắt hơn, phù hợp khi học và nghiên cứu buổi tối.",
   },
   {
     id: "system" as const,
-    label: "System",
+    label: "Theo hệ thống",
     icon: "computer",
-    description: "Follows your OS preference automatically.",
+    description: "Tự động theo giao diện của thiết bị.",
   },
 ];
 
@@ -39,7 +40,7 @@ const DESIGN_SYSTEMS: Array<{
   {
     id: "saigon",
     label: "AI Class Room (Chính thức)",
-    tagline: "Navy & Cyan Hiện Đại",
+    tagline: "Navy & Cyan hiện đại",
     description:
       "Bộ nhận diện thương hiệu chính thức của AI Class Room: sắc xanh Navy sâu lắng kết hợp điểm nhấn Cyan/Blue năng động.",
     swatches: { canvas: "#071326", surface: "#112646", accent: "#0ea5ff" },
@@ -47,9 +48,9 @@ const DESIGN_SYSTEMS: Array<{
   {
     id: "render",
     label: "Render",
-    tagline: "Crisp clarity",
+    tagline: "Rõ nét, gọn gàng",
     description:
-      "Light, sharp, vibrant. Tight typography, 0px corners, purple → sunset accents — inspired by Render.",
+      "Sáng, sắc nét và giàu năng lượng. Chữ gọn, góc vuông, điểm nhấn tím → hoàng hôn — lấy cảm hứng từ Render.",
     swatches: { canvas: "#ffffff", surface: "#f6f0ff", accent: "#8a05ff" },
   },
 ];
@@ -61,15 +62,15 @@ export function AppearanceView() {
 
   return (
     <SettingsSection
-      tagline="Settings · Appearance"
-      title="Appearance"
-      description="Choose your design system and tone. Both preferences are stored on this device only."
+    tagline={settingsCopy.pages.appearance.tagline}
+    title={settingsCopy.pages.appearance.title}
+    description={settingsCopy.pages.appearance.description}
     >
       {/* Design system picker */}
       <div className="mb-12">
         <div className="flex items-center gap-3 mb-4">
           <Text variant="caption" tone="muted">
-            Design system
+            Hệ thiết kế
           </Text>
           <span className="h-px flex-1 bg-border-subtle" />
         </div>
@@ -105,7 +106,7 @@ export function AppearanceView() {
                   </div>
                   {active ? (
                     <Text variant="caption" tone="success">
-                      Active
+                      Đang dùng
                     </Text>
                   ) : null}
                 </div>
@@ -132,7 +133,7 @@ export function AppearanceView() {
       <div>
         <div className="flex items-center gap-3 mb-4">
           <Text variant="caption" tone="muted">
-            Tone
+            Chế độ hiển thị
           </Text>
           <span className="h-px flex-1 bg-border-subtle" />
         </div>
@@ -162,7 +163,7 @@ export function AppearanceView() {
                   </span>
                   {active ? (
                     <Text variant="caption" tone="success">
-                      Active
+                      Đang dùng
                     </Text>
                   ) : null}
                 </div>

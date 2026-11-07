@@ -3,6 +3,7 @@
 import { ThemeToggle } from "@notebooklm/ui/components/ThemeToggle";
 import { Link, useAuth, useRouter } from "@notebooklm/ui/contexts";
 import { BrandLogo } from "../../components/BrandLogo";
+import { settingsCopy } from "../../i18n/settings";
 
 /**
  * Top-bar chrome shared by every page under `/settings/*`. Mirrors the
@@ -30,7 +31,7 @@ export function SettingsChrome() {
             <span className="material-symbols-outlined text-[14px]">
               arrow_back
             </span>
-            Library
+            {settingsCopy.chrome.library}
           </Link>
         </div>
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -43,7 +44,7 @@ export function SettingsChrome() {
             onClick={() => auth.signOut().then(() => router.push("/"))}
             className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-fg-muted hover:text-fg transition-colors whitespace-nowrap"
           >
-            Sign out
+            {settingsCopy.chrome.signOut}
           </button>
         </div>
       </div>

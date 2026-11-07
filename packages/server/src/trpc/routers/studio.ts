@@ -6,10 +6,12 @@ import {
   runNotebookResearch,
 } from "@notebooklm/core/notebook-research";
 import { assembleStudioSourceContent } from "@notebooklm/core/notebook-text";
+import { TRPCError } from "@trpc/server";
 import { generateText } from "ai";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { PlatformAdapter } from "../../adapter";
+import { hasReadySource, SOURCE_NOT_READY_MESSAGE } from "../../source-readiness";
 import { protectedProcedure, router } from "../context";
 import { NullableIdResultSchema, StudioOutputSchema } from "../schemas";
 
@@ -306,7 +308,6 @@ async function runGeneration(args: {
       .where(eq(studioOutputs.id, rowId));
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : "Unknown error";
-    // biome-ignore lint/suspicious/noConsole: surfaces the actual stack to desktop.log
     console.error(
       `[studio.generate] ${kind} (${rowId}) failed:`,
       err instanceof Error ? err.stack || err.message : err,
@@ -323,7 +324,6 @@ async function runGeneration(args: {
     } catch (writeErr) {
       // Last-ditch — if even the error write fails, the launch-time
       // `reapOrphanedJobs` sweep will clean up the row eventually.
-      // biome-ignore lint/suspicious/noConsole: critical-path diagnostic
       console.error(
         `[studio.generate] failed to persist error status for ${rowId}:`,
         writeErr,
@@ -387,6 +387,12 @@ export const studioRouter = router({
         input.notebookId,
         ctx.user.id,
       );
+      if (!(await hasReadySource(ctx.adapter, input.notebookId))) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: SOURCE_NOT_READY_MESSAGE,
+        });
+      }
 
       const title = KIND_TITLES[input.kind] ?? input.kind;
 

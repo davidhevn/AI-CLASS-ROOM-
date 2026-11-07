@@ -23,6 +23,7 @@ import { generateText } from "ai";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { PlatformAdapter } from "../../adapter";
+import { hasReadySource, SOURCE_NOT_READY_MESSAGE } from "../../source-readiness";
 import { protectedProcedure, router } from "../context";
 
 const BloomEnum = z.enum(BLOOM_LEVELS);
@@ -272,6 +273,12 @@ export const questionBankRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const nb = await assertNotebook(ctx.adapter, input.notebookId, ctx.user.id);
+      if (!(await hasReadySource(ctx.adapter, input.notebookId))) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: SOURCE_NOT_READY_MESSAGE,
+        });
+      }
       const requested = BLOOM_LEVELS.reduce((s, b) => s + (input.plan[b] ?? 0), 0);
       if (requested < 1 || requested > MAX_BATCH_SIZE) {
         throw new TRPCError({
@@ -666,7 +673,7 @@ Yêu cầu:
               const parsed = extractJsonArray(text);
               const obj = (Array.isArray(parsed) && parsed[0] ? parsed[0] : {}) as Record<string, unknown>;
               let num = Number(obj.score);
-              if (isNaN(num) || num < 0) num = 0;
+              if (Number.isNaN(num) || num < 0) num = 0;
               if (num > 10) num = 10;
               gradeScore = Math.round(num * 10) / 10;
               if (typeof obj.feedback === "string" && obj.feedback.trim()) {

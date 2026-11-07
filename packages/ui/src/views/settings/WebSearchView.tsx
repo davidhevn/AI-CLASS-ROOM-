@@ -22,6 +22,7 @@ import { useEffect, useState } from "react";
 import type { AppRouter } from "@notebooklm/server";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import { SettingsSection } from "./SettingsSection";
+import { settingsCopy, translateSettingsError } from "../../i18n/settings";
 
 /**
  * Settings → Web Search.
@@ -96,9 +97,9 @@ export function WebSearchView() {
 
   return (
     <SettingsSection
-      tagline="Settings · Web Search"
-      title="Web Search"
-      description="Pick which providers run when deep-research needs the web. Drag to reorder. Each provider's API key (or instance URL) is encrypted at rest with this install's key — same pattern as the AI providers tab."
+      tagline={settingsCopy.pages.search.tagline}
+      title={settingsCopy.pages.search.title}
+      description={settingsCopy.pages.search.description}
     >
       {listQ.isLoading ? (
         <Loading />
@@ -166,7 +167,7 @@ function SortableProviderRow({
           type="button"
           {...attributes}
           {...listeners}
-          aria-label={`Drag ${row.descriptor.label} to reorder`}
+          aria-label={`Kéo ${row.descriptor.label} để đổi thứ tự`}
           className="cursor-grab active:cursor-grabbing text-fg-muted hover:text-fg-secondary"
         >
           <span className="material-symbols-outlined text-[18px]">
@@ -193,7 +194,7 @@ function SortableProviderRow({
           onClick={() => setOpen(!open)}
           className="text-[10px] font-bold uppercase tracking-widest text-fg-secondary hover:text-fg px-3 py-1.5 border border-border-subtle hover:border-border-strong rounded-button transition-colors"
         >
-          {open ? "Close" : row.configured ? "Edit" : "Configure"}
+          {open ? settingsCopy.common.close : row.configured ? "Chỉnh sửa" : "Cấu hình"}
         </button>
       </div>
 
@@ -209,7 +210,7 @@ function ConfiguredBadge({ row }: { row: ProviderRow }) {
         <span className="material-symbols-outlined text-[11px]">
           check_circle
         </span>
-        Saved
+        Đã lưu
       </span>
     );
   }
@@ -217,14 +218,14 @@ function ConfiguredBadge({ row }: { row: ProviderRow }) {
     return (
       <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-info">
         <span className="material-symbols-outlined text-[11px]">terminal</span>
-        Env
+        Biến môi trường
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-fg-muted">
       <span className="material-symbols-outlined text-[11px]">close</span>
-      Not configured
+      Chưa cấu hình
     </span>
   );
 }
@@ -304,17 +305,15 @@ function ProviderEditor({
         >
           {testResult.ok ? (
             <>
-              <div className="font-medium mb-1">
-                ✓ {testResult.latencyMs}ms — sample result:
-              </div>
+              <div className="font-medium mb-1">✓ {testResult.latencyMs}ms — kết quả mẫu:</div>
               <div className="font-mono text-[11px] truncate">
                 {testResult.sample.title}
               </div>
             </>
           ) : (
             <>
-              <div className="font-medium mb-1">✗ Test failed</div>
-              <div className="font-mono text-[11px]">{testResult.error}</div>
+              <div className="font-medium mb-1">✗ Kiểm tra thất bại</div>
+              <div className="font-mono text-[11px]">{translateSettingsError(testResult.error)}</div>
             </>
           )}
         </div>
@@ -333,7 +332,7 @@ function ProviderEditor({
           disabled={testMut.isPending}
           className="text-[10px] font-bold uppercase tracking-widest px-3 py-2 border border-border-subtle hover:border-border-strong text-fg-secondary hover:text-fg rounded-button transition-colors disabled:opacity-50"
         >
-          {testMut.isPending ? "Testing…" : "Test connection"}
+          {testMut.isPending ? "Đang kiểm tra…" : "Kiểm tra kết nối"}
         </button>
         <button
           type="button"
@@ -347,7 +346,7 @@ function ProviderEditor({
           disabled={upsertMut.isPending}
           className="text-[10px] font-bold uppercase tracking-widest px-3 py-2 bg-fg text-fg-inverted hover:bg-fg-secondary rounded-button transition-colors disabled:opacity-50"
         >
-          {upsertMut.isPending ? "Saving…" : "Save"}
+          {upsertMut.isPending ? "Đang lưu…" : settingsCopy.common.save}
         </button>
         {row.configured ? (
           <button
@@ -360,13 +359,13 @@ function ProviderEditor({
             disabled={deleteMut.isPending}
             className="text-[10px] font-bold uppercase tracking-widest px-3 py-2 text-danger hover:underline ml-auto disabled:opacity-50"
           >
-            Remove
+            Xoá
           </button>
         ) : null}
       </div>
 
       <p className="text-[11px] text-fg-muted">
-        Need help?{" "}
+        Cần trợ giúp?{" "}
         <a
           href={row.descriptor.homepage}
           target="_blank"
@@ -419,12 +418,12 @@ function ZeroProvidersBanner() {
         </span>
         <div className="text-sm">
           <div className="font-medium mb-1">
-            No web search providers active
+            Chưa có nhà cung cấp tìm kiếm web nào đang hoạt động
           </div>
           <p className="text-xs leading-relaxed">
-            Deep-research needs at least one provider to fetch sources from the
-            web. Toggle one on below and add a key (or self-host SearxNG and
-            point at it).
+            Nghiên cứu sâu cần ít nhất một nhà cung cấp để lấy nguồn từ web. Hãy
+            bật một nhà cung cấp bên dưới và thêm khóa API, hoặc tự lưu trữ
+            SearxNG rồi nhập URL máy chủ.
           </p>
         </div>
       </div>
@@ -435,7 +434,7 @@ function ZeroProvidersBanner() {
 function Loading() {
   return (
     <div className="py-20 text-center text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-      Loading…
+      {settingsCopy.common.loading}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { generateVideoLecture } from "@notebooklm/core/video-lecture";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { PlatformAdapter } from "../../adapter";
+import { hasReadySource, SOURCE_NOT_READY_MESSAGE } from "../../source-readiness";
 
 const BodySchema = z.object({
   notebookId: z.string().uuid(),
@@ -60,6 +61,12 @@ export async function videoLectureHandler(
   if (!nb) {
     return new Response(JSON.stringify({ error: "Notebook not found" }), {
       status: 404,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  if (!(await hasReadySource(adapter, body.notebookId))) {
+    return new Response(JSON.stringify({ error: SOURCE_NOT_READY_MESSAGE }), {
+      status: 422,
       headers: { "Content-Type": "application/json" },
     });
   }

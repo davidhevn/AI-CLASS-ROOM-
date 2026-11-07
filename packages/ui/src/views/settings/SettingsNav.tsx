@@ -3,6 +3,7 @@
 import { Spinner, Text, cn } from "@notebooklm/ui";
 import { Link, useRouter } from "@notebooklm/ui/contexts";
 import { trpc } from "@notebooklm/ui/trpc/client";
+import { settingsCopy } from "../../i18n/settings";
 
 /**
  * Nav for `/settings/*`. Two variants exported:
@@ -37,51 +38,51 @@ type SectionGroup = {
 
 const GROUPS: SectionGroup[] = [
   {
-    label: "You",
+    label: settingsCopy.nav.groups[0],
     sections: [
-      { href: "/settings/profile", label: "Profile", icon: "person" },
+      { href: "/settings/profile", label: settingsCopy.nav.sections[0], icon: "person" },
     ],
   },
   {
-    label: "AI",
+    label: settingsCopy.nav.groups[1],
     sections: [
       {
         href: "/settings/providers",
-        label: "Providers",
+        label: settingsCopy.nav.sections[1],
         icon: "key",
         statusKey: "providers",
       },
       {
         href: "/settings/models",
-        label: "Models",
+        label: settingsCopy.nav.sections[2],
         icon: "smart_toy",
         statusKey: "models",
       },
       {
         href: "/settings/coding-agents",
-        label: "Coding Agents",
+        label: settingsCopy.nav.sections[3],
         icon: "terminal",
         statusKey: "agents",
       },
     ],
   },
   {
-    label: "Capabilities",
+    label: settingsCopy.nav.groups[2],
     sections: [
       {
         href: "/settings/web-search",
-        label: "Web Search",
+        label: settingsCopy.nav.sections[4],
         icon: "travel_explore",
         statusKey: "search",
       },
     ],
   },
   {
-    label: "Workspace",
+    label: settingsCopy.nav.groups[3],
     sections: [
       {
         href: "/settings/appearance",
-        label: "Appearance",
+        label: settingsCopy.nav.sections[5],
         icon: "palette",
       },
     ],
@@ -115,7 +116,7 @@ export function SettingsNav() {
 
   return (
     <nav
-      aria-label="Settings sections"
+      aria-label={settingsCopy.nav.ariaLabel}
       className={cn(
         // Mobile: horizontal scrollable strip pinned under chrome
         "lg:hidden sticky top-0 z-30 bg-canvas/90 backdrop-blur-md border-b border-border-subtle",
@@ -163,14 +164,14 @@ export function SettingsSidebar() {
 
   return (
     <aside
-      aria-label="Settings sections"
+      aria-label={settingsCopy.nav.ariaLabel}
       className="hidden lg:block w-[260px] shrink-0 border-r border-border-subtle"
     >
       <div className="sticky top-0 max-h-screen overflow-y-auto py-10 pr-6 pl-2">
         <div className="flex items-center gap-2 mb-6">
           <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
           <Text variant="caption" tone="muted">
-            Settings
+            {settingsCopy.nav.title}
           </Text>
           {loading ? (
             <Spinner size={12} className="text-fg-muted ml-auto" />
@@ -236,15 +237,15 @@ function StatusDot({ tone }: { tone: DotTone }) {
     active: "bg-fg-accent",
   }[tone];
   const label = {
-    ok: "Configured",
-    warn: "Needs attention",
-    off: "Not configured",
-    active: "Active",
+    ok: settingsCopy.nav.status.configured,
+    warn: settingsCopy.nav.status.needsAttention,
+    off: settingsCopy.nav.status.notConfigured,
+    active: settingsCopy.nav.status.active,
   }[tone];
   return (
     <span
       title={label}
-      aria-label={label}
+      aria-hidden="true"
       className={cn("inline-block h-1.5 w-1.5 rounded-full shrink-0", cls)}
     />
   );

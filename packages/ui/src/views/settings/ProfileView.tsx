@@ -1,8 +1,9 @@
 "use client";
 
-import { Button, Card, Input, Pill, Text, cn } from "@notebooklm/ui";
+import { Button, Card, Input, Pill, Text } from "@notebooklm/ui";
 import { useAuth } from "@notebooklm/ui/contexts";
 import { useState } from "react";
+import { settingsCopy, translateSettingsError } from "../../i18n/settings";
 import { SettingsSection } from "./SettingsSection";
 
 export function ProfileView() {
@@ -26,9 +27,9 @@ export function ProfileView() {
     const r = await auth.updateProfile({ name: name.trim() });
     setSaving(false);
     if (r.error) {
-      setMessage({ kind: "error", text: r.error });
+      setMessage({ kind: "error", text: translateSettingsError(r.error) });
     } else {
-      setMessage({ kind: "ok", text: "Saved." });
+      setMessage({ kind: "ok", text: settingsCopy.common.saved });
     }
   }
 
@@ -36,9 +37,9 @@ export function ProfileView() {
 
   return (
     <SettingsSection
-      tagline="Settings · Profile"
-      title="Your Profile"
-      description="Your display name and email. Used across the app and on every notebook you create."
+      tagline={settingsCopy.pages.profile.tagline}
+      title={settingsCopy.pages.profile.title}
+      description={settingsCopy.pages.profile.description}
     >
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6 lg:gap-10">
         {/* Avatar + summary */}
@@ -58,7 +59,7 @@ export function ProfileView() {
             )}
           </div>
           <p className="font-medium text-fg truncate w-full">
-            {user.name || "Unnamed"}
+            {user.name || "Chưa đặt tên"}
           </p>
           <Text
             variant="meta"
@@ -73,33 +74,33 @@ export function ProfileView() {
               <span className="material-symbols-outlined text-[12px]">
                 verified
               </span>
-              Verified
+              Đã xác minh
             </Pill>
           ) : (
             <Pill tone="warning" className="mt-3">
               <span className="material-symbols-outlined text-[12px]">
                 pending
               </span>
-              Unverified
+              Chưa xác minh
             </Pill>
           )}
         </Card>
 
         {/* Editable fields */}
         <div className="space-y-6">
-          <Field label="Display name">
+          <Field label="Tên hiển thị">
             <Input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={80}
-              placeholder="What should we call you?"
+              placeholder="Bạn muốn được gọi là gì?"
             />
           </Field>
 
           <Field
             label="Email"
-            hint="Used for sign-in. Email changes aren't supported yet — get in touch if you need this."
+            hint="Dùng để đăng nhập. Hiện chưa hỗ trợ đổi email; hãy liên hệ hỗ trợ nếu cần."
           >
             <Input
               type="email"
@@ -110,8 +111,8 @@ export function ProfileView() {
           </Field>
 
           <Field
-            label="Account ID"
-            hint="Internal identifier for support tickets."
+            label="Mã tài khoản"
+            hint="Mã định danh nội bộ khi cần hỗ trợ."
           >
             <Input
               type="text"
@@ -132,7 +133,7 @@ export function ProfileView() {
               <span className="material-symbols-outlined text-[14px]">
                 save
               </span>
-              {saving ? "Saving" : "Save changes"}
+              {saving ? settingsCopy.common.saving : "Lưu thay đổi"}
             </Button>
             {message ? (
               <Text

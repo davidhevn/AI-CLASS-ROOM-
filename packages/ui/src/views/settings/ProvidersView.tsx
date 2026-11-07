@@ -5,6 +5,7 @@ import { Link } from "@notebooklm/ui/contexts";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import type { inferRouterOutputs } from "@trpc/server";
 import { useState } from "react";
+import { settingsCopy, translateSettingsError } from "../../i18n/settings";
 import { SettingsSection } from "./SettingsSection";
 
 type RouterOutputs = inferRouterOutputs<AppRouter>;
@@ -25,20 +26,20 @@ export function ProvidersView() {
 
   return (
     <SettingsSection
-      tagline={`Settings · Providers · ${catalog.length} available`}
-      title="AI Providers"
-      description="Bring your own keys. Saved keys are encrypted at rest with the deployer's ENCRYPTION_KEY and never leave the server in plaintext."
+      tagline={`${settingsCopy.pages.providers.tagline} · ${catalog.length} khả dụng`}
+      title={settingsCopy.pages.providers.title}
+      description={settingsCopy.pages.providers.description}
     >
       {!aiConfigQ.isLoading && !isOnboarded ? (
         <div className="mb-6 border border-warning/40 bg-warning/5 rounded-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
           <div className="space-y-1">
             <p className="font-medium text-warning">
-              Finish AI setup to unlock your notebooks
+              Hoàn tất thiết lập AI để sử dụng lớp học của bạn
             </p>
             <p className="text-xs text-fg-secondary">
               {credentials.length > 0
-                ? "Great, you saved a provider key! Next, pick your active Chat & Embedding models on the Models tab."
-                : "Add a provider API key below (then select your active models in the Models tab), or use the guided Setup Wizard."}
+                ? "Bạn đã lưu khóa API. Tiếp theo, hãy chọn mô hình trò chuyện và embedding trong mục Mô hình."
+                : "Hãy thêm khóa API bên dưới, sau đó chọn mô hình đang sử dụng trong mục Mô hình; hoặc dùng Trình hướng dẫn thiết lập."}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -46,13 +47,13 @@ export function ProvidersView() {
               href="/onboarding"
               className="inline-flex items-center gap-1.5 h-9 px-3.5 border border-border-strong hover:border-fg rounded-button text-[10px] font-bold uppercase tracking-widest text-fg-secondary hover:text-fg transition-colors"
             >
-              Setup Wizard
+              Hướng dẫn thiết lập
             </Link>
             <Link
               href="/settings/models"
               className="inline-flex items-center gap-1.5 h-9 px-3.5 border border-warning/60 bg-warning/15 hover:bg-warning hover:text-canvas rounded-button text-[10px] font-bold uppercase tracking-widest text-warning transition-colors"
             >
-              Choose Models →
+              Chọn mô hình →
             </Link>
           </div>
         </div>
@@ -90,7 +91,7 @@ export function ProvidersView() {
 function Loading() {
   return (
     <div className="py-20 text-center text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-      Loading…
+      {settingsCopy.common.loading}
     </div>
   );
 }
@@ -119,19 +120,19 @@ function ProviderCard({
           <span className="material-symbols-outlined text-[12px]">
             check_circle
           </span>
-          Connected
+          Đã kết nối
         </span>
       );
     if (status === "invalid")
       return (
         <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-danger">
           <span className="material-symbols-outlined text-[12px]">error</span>
-          Invalid
+          Không hợp lệ
         </span>
       );
     return (
       <span className="text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-        Saved · untested
+        Đã lưu · chưa kiểm tra
       </span>
     );
   })();
@@ -155,7 +156,7 @@ function ProviderCard({
             <h3 className="font-medium text-fg truncate">{provider.label}</h3>
             {provider.selfHostedOnly ? (
               <span className="text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5 border border-warning/40 text-warning flex-shrink-0">
-                Self-hosted
+                Tự lưu trữ
               </span>
             ) : null}
           </div>
@@ -165,7 +166,7 @@ function ProviderCard({
                 <span className="material-symbols-outlined text-[12px]">
                   check_circle
                 </span>
-                Built-in · no setup
+                Tích hợp sẵn · không cần thiết lập
               </span>
             ) : saved ? (
               statusBadge
@@ -174,7 +175,7 @@ function ProviderCard({
                 <span className="material-symbols-outlined text-[12px]">
                   add
                 </span>
-                Add credentials
+                Thêm thông tin xác thực
               </span>
             )}
           </div>
@@ -212,22 +213,21 @@ function BuiltInInfo({
   return (
     <div className="p-5 border-t border-border-subtle space-y-3 bg-accent-soft text-sm text-fg-secondary">
       <p>
-        Runs sentence-transformers ONNX models inside the app process — no API
-        key, no GPU, no Docker, no Ollama install. Models download once on first
-        use (~30 MB for the smallest) and are cached locally for offline use
-        afterwards.
+        Chạy mô hình sentence-transformers ONNX ngay trong ứng dụng — không cần
+        API key, GPU, Docker hay cài Ollama. Mô hình chỉ tải một lần khi dùng
+        đầu tiên và sau đó được lưu cục bộ để dùng ngoại tuyến.
       </p>
       <p className="text-xs text-fg-muted">
-        Pick one of the {embedModelCount} bundled models from the Models tab to
-        start using {provider.label}. The default (BGE Small EN v1.5) works well
-        on any laptop CPU.
+        Chọn một trong {embedModelCount} mô hình tích hợp ở mục Mô hình để bắt
+        đầu dùng {provider.label}. Mô hình mặc định hoạt động tốt trên CPU của
+        hầu hết máy tính xách tay.
       </p>
       <div className="flex justify-end pt-1">
         <button
           type="button"
           onClick={onClose}
           className="flex items-center justify-center w-11 h-11 border border-transparent text-fg-muted hover:text-fg transition-colors"
-          aria-label="Close"
+          aria-label={settingsCopy.common.close}
         >
           <span className="material-symbols-outlined text-[18px]">close</span>
         </button>
@@ -295,7 +295,7 @@ function CredentialForm({
     if (!testModel) {
       setTestResult({
         kind: "error",
-        error: "No model registered for this provider yet.",
+        error: "Nhà cung cấp này chưa có mô hình nào được đăng ký.",
       });
       return;
     }
@@ -318,14 +318,14 @@ function CredentialForm({
     } catch (err) {
       setTestResult({
         kind: "error",
-        error: err instanceof Error ? err.message : String(err),
+        error: translateSettingsError(err),
       });
     }
   }
 
   async function handleDelete() {
     if (!saved) return;
-    if (!confirm(`Remove your ${provider.label} credential?`)) return;
+    if (!confirm(`Xoá thông tin xác thực của ${provider.label}?`)) return;
     await remove.mutateAsync({ id: saved.id });
     onChange();
     onClose();
@@ -337,7 +337,7 @@ function CredentialForm({
         <Field
           label="API Key"
           docsUrl={provider.apiKeyDocsUrl ?? undefined}
-          docsLabel="Get a key"
+          docsLabel="Lấy khóa API"
         >
           <input
             type="password"
@@ -345,8 +345,8 @@ function CredentialForm({
             spellCheck={false}
             placeholder={
               saved?.hasKey
-                ? "•••••••••••••••• — enter a new key to replace"
-                : "Paste your API key"
+                ? "•••••••••••••••• — nhập khóa mới để thay thế"
+                : "Dán khóa API của bạn"
             }
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
@@ -357,7 +357,7 @@ function CredentialForm({
 
       {showBaseUrlInput ? (
         <Field
-          label={`Base URL${provider.baseUrlRequired ? " — required" : " — optional"}`}
+          label={`Base URL${provider.baseUrlRequired ? " — bắt buộc" : " — không bắt buộc"}`}
         >
           <input
             type="url"
@@ -374,7 +374,7 @@ function CredentialForm({
       ) : null}
 
       {showOrg ? (
-        <Field label="Organization — optional">
+        <Field label="Tổ chức — không bắt buộc">
           <input
             type="text"
             placeholder="org-..."
@@ -393,7 +393,7 @@ function CredentialForm({
           className="flex items-center justify-center gap-2 h-11 px-5 border border-success/70 bg-success/10 text-success text-[10px] font-bold uppercase tracking-widest hover:bg-success hover:text-success-fg transition-colors disabled:opacity-60 rounded-button"
         >
           <span className="material-symbols-outlined text-[14px]">save</span>
-          {upsert.isPending ? "Saving" : "Save"}
+          {upsert.isPending ? settingsCopy.common.saving : settingsCopy.common.save}
         </button>
         <button
           type="button"
@@ -402,7 +402,7 @@ function CredentialForm({
           className="flex items-center justify-center gap-2 h-11 px-5 border border-border-strong hover:border-fg text-fg-secondary text-[10px] font-bold uppercase tracking-widest transition-colors disabled:opacity-50 rounded-button"
         >
           <span className="material-symbols-outlined text-[14px]">bolt</span>
-          {test.isPending ? "Testing" : "Test connection"}
+          {test.isPending ? "Đang kiểm tra" : "Kiểm tra kết nối"}
         </button>
         {saved ? (
           <button
@@ -414,14 +414,14 @@ function CredentialForm({
             <span className="material-symbols-outlined text-[14px]">
               delete
             </span>
-            Remove
+            Xoá
           </button>
         ) : null}
         <button
           type="button"
           onClick={onClose}
           className="flex items-center justify-center w-11 h-11 border border-transparent text-fg-muted hover:text-fg transition-colors"
-          aria-label="Close"
+          aria-label={settingsCopy.common.close}
         >
           <span className="material-symbols-outlined text-[18px]">close</span>
         </button>
@@ -436,12 +436,12 @@ function CredentialForm({
           }`}
         >
           {testResult.kind === "ok"
-            ? `✓ Connection OK · ${testResult.latencyMs}ms`
-            : `✗ ${testResult.error}`}
+            ? `✓ Kết nối thành công · ${testResult.latencyMs}ms`
+            : `✗ ${translateSettingsError(testResult.error)}`}
         </div>
       ) : upsert.isError ? (
         <div className="px-4 py-3 border border-danger/40 bg-danger/5 text-danger text-[11px] font-mono">
-          ✗ {upsert.error.message}
+          ✗ {translateSettingsError(upsert.error)}
         </div>
       ) : null}
     </div>
@@ -492,7 +492,7 @@ function Field({
             rel="noreferrer noopener"
             className="text-[10px] font-bold uppercase tracking-widest text-fg-accent hover:underline inline-flex items-center gap-1"
           >
-            {docsLabel ?? "Docs"}
+            {docsLabel ?? "Tài liệu"}
             <span className="material-symbols-outlined text-[12px]">
               open_in_new
             </span>
