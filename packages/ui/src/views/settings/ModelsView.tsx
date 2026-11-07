@@ -24,6 +24,7 @@ export function ModelsView() {
   const [chatModel, setChatModel] = useState<string>("");
   const [embedProvider, setEmbedProvider] = useState<string>("");
   const [embedModel, setEmbedModel] = useState<string>("");
+  const [customEmbedDim, setCustomEmbedDim] = useState("");
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,6 +33,9 @@ export function ModelsView() {
       setChatModel(cfgQ.data.chatModel ?? "");
       setEmbedProvider(cfgQ.data.embeddingProvider ?? "");
       setEmbedModel(cfgQ.data.embeddingModel ?? "");
+      setCustomEmbedDim(
+        cfgQ.data.embeddingDim ? String(cfgQ.data.embeddingDim) : "",
+      );
     }
   }, [cfgQ.data]);
 
@@ -67,10 +71,22 @@ export function ModelsView() {
   })();
 
   const selectedEmbedModel = embedModels.find((m) => m.id === embedModel);
-  const embedDim = selectedEmbedModel?.embedDim;
+  const embedProviderDef = catalog.find((p) => p.id === embedProvider);
+  const isCustomEmbedProvider = !!embedProviderDef?.supportsCustomModels;
+  const parsedCustomEmbedDim = Number(customEmbedDim);
+  const customEmbedDimIsValid =
+    Number.isInteger(parsedCustomEmbedDim) && parsedCustomEmbedDim > 0;
+  const embedDim = selectedEmbedModel?.embedDim ??
+    (isCustomEmbedProvider && customEmbedDimIsValid
+      ? parsedCustomEmbedDim
+      : undefined);
 
   async function handleSave() {
     setSaveMessage(null);
+    if (isCustomEmbedProvider && embedModel && !customEmbedDimIsValid) {
+      setSaveMessage(copy.models.customDimensionRequired);
+      return;
+    }
     try {
       await updateMut.mutateAsync({
         chatProvider: chatProvider || null,
@@ -156,6 +172,7 @@ export function ModelsView() {
               onProviderChange={(v) => {
                 setEmbedProvider(v);
                 setEmbedModel("");
+                setCustomEmbedDim("");
               }}
               onModelChange={setEmbedModel}
               allowCustom={
@@ -163,6 +180,26 @@ export function ModelsView() {
                   ?.supportsCustomModels
               }
             />
+            {isCustomEmbedProvider ? (
+              <label className="block mt-3">
+                <span className="block text-[10px] font-bold uppercase tracking-widest text-fg-muted mb-2">
+                  {copy.models.customDimensionLabel}
+                </span>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputMode="numeric"
+                  value={customEmbedDim}
+                  onChange={(e) => setCustomEmbedDim(e.target.value)}
+                  placeholder="1024"
+                  className="w-full h-11 bg-surface border border-border-subtle rounded-input px-4 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:border-fg-accent transition-colors"
+                />
+                <span className="mt-2 block text-xs text-fg-muted">
+                  {copy.models.customDimensionHint}
+                </span>
+              </label>
+            ) : null}
             {embedDim ? (
               <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-fg-muted inline-flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[12px]">

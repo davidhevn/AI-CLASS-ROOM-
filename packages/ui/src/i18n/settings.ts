@@ -103,6 +103,9 @@ type SettingsCopy = {
     embedTitle: string;
     embedDescription: string;
     vectorDimensions: (dim: number) => string;
+    customDimensionLabel: string;
+    customDimensionHint: string;
+    customDimensionRequired: string;
     saveSelections: string;
     providerLabel: string;
     selectProviderOption: string;
@@ -321,6 +324,11 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
       embedDescription:
         "Dùng để vector hoá học liệu phục vụ truy xuất. Khi đổi mô hình, bạn cần embedding lại các nguồn hiện có một lần.",
       vectorDimensions: (dim) => `Số chiều vector · ${dim}`,
+      customDimensionLabel: "Số chiều vector",
+      customDimensionHint:
+        "Nhập số chiều do nhà cung cấp trả về (FPT Vietnamese_Embedding: 1024).",
+      customDimensionRequired:
+        "Vui lòng nhập số chiều vector hợp lệ cho mô hình embedding tùy biến.",
       saveSelections: "Lưu lựa chọn",
       providerLabel: "Nhà cung cấp",
       selectProviderOption: "— Chọn nhà cung cấp —",
@@ -566,6 +574,11 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
       embedDescription:
         "Used to vectorize course materials for retrieval. When you change models, re-embed existing sources once.",
       vectorDimensions: (dim) => `Vector dimensions · ${dim}`,
+      customDimensionLabel: "Vector dimensions",
+      customDimensionHint:
+        "Enter the dimensions returned by your provider (FPT Vietnamese_Embedding: 1024).",
+      customDimensionRequired:
+        "Enter a valid vector dimension for the custom embedding model.",
       saveSelections: "Save selections",
       providerLabel: "Provider",
       selectProviderOption: "— Select provider —",
@@ -679,6 +692,11 @@ export function translateSettingsError(
     return locale === "en"
       ? "Your session has expired. Please sign in again."
       : "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.";
+  }
+  if (/CREDENTIAL_DECRYPT_FAILED|unable to authenticate data|unsupported state/i.test(detail)) {
+    return locale === "en"
+      ? "The saved API key could not be read. Save the key again in Providers."
+      : "Không thể đọc khóa API đã lưu. Vui lòng lưu lại khóa trong Nhà cung cấp AI.";
   }
   if (locale === "en") {
     return detail

@@ -8,7 +8,7 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createTogetherAI } from "@ai-sdk/togetherai";
 import { createXai } from "@ai-sdk/xai";
 import type { LanguageModel } from "ai";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { decryptSecret } from "../crypto/secret";
 import { userAiConfig, userProviderCredentials } from "../db/schema";
 import { coreDb } from "../runtime";
@@ -29,6 +29,15 @@ export class NoAiConfigError extends Error {
   constructor(public role: "chat" | "embedding") {
     super(`No ${role} provider configured for user`);
     this.name = "NoAiConfigError";
+  }
+}
+
+/** A saved API key cannot be decrypted with the deployment's key material. */
+export class CredentialDecryptionError extends Error {
+  readonly code = "CREDENTIAL_DECRYPT_FAILED";
+
+  constructor() {
+    super("CREDENTIAL_DECRYPT_FAILED");
   }
 }
 
@@ -120,7 +129,14 @@ async function loadCredential(
         eq(userProviderCredentials.provider, providerId),
       ),
     )
-    .orderBy(userProviderCredentials.createdAt)
+    // The settings UI exposes the most recently updated credential for a
+    // provider. Runtime resolution must make the same choice, otherwise an
+    // obsolete credential with another label can be selected and fail to
+    // decrypt or authenticate.
+    .orderBy(
+      desc(userProviderCredentials.updatedAt),
+      desc(userProviderCredentials.createdAt),
+    )
     .limit(1);
 
   if (!row) {
@@ -129,15 +145,19 @@ async function loadCredential(
 
   let apiKey: string | undefined;
   if (row.apiKeyCiphertext && row.apiKeyIv && row.apiKeyTag) {
-    apiKey = decryptSecret(
-      {
-        ciphertext: Buffer.from(row.apiKeyCiphertext, "base64"),
-        iv: Buffer.from(row.apiKeyIv, "base64"),
-        tag: Buffer.from(row.apiKeyTag, "base64"),
-        keyVersion: row.apiKeyKeyVersion,
-      },
-      userId,
-    );
+    try {
+      apiKey = decryptSecret(
+        {
+          ciphertext: Buffer.from(row.apiKeyCiphertext, "base64"),
+          iv: Buffer.from(row.apiKeyIv, "base64"),
+          tag: Buffer.from(row.apiKeyTag, "base64"),
+          keyVersion: row.apiKeyKeyVersion,
+        },
+        userId,
+      );
+    } catch {
+      throw new CredentialDecryptionError();
+    }
   }
 
   return { apiKey, baseUrl: row.baseUrl };

@@ -90,6 +90,19 @@ export const aiConfigRouter = router({
 
       // Validate that any embedding model picked is one our SUPPORTED_EMBED_DIMS
       // can store. Otherwise the chunks can't be indexed.
+      const embeddingProvider = input.embeddingProvider
+        ? getProvider(input.embeddingProvider as ProviderId)
+        : undefined;
+      if (
+        input.embeddingProvider &&
+        input.embeddingModel &&
+        embeddingProvider?.supportsCustomModels &&
+        !input.embeddingDim
+      ) {
+        throw new Error(
+          "A vector dimension is required for a custom embedding model.",
+        );
+      }
       if (
         input.embeddingProvider &&
         input.embeddingModel &&
@@ -100,7 +113,7 @@ export const aiConfigRouter = router({
             `Dimension ${input.embeddingDim} is not supported (must be one of ${SUPPORTED_EMBED_DIMS.join(", ")}).`,
           );
         }
-        const provDef = getProvider(input.embeddingProvider as ProviderId);
+        const provDef = embeddingProvider;
         if (!provDef) {
           throw new Error(`Unknown provider ${input.embeddingProvider}`);
         }

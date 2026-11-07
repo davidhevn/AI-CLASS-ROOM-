@@ -81,6 +81,12 @@ function ChatErrorBanner({ err, en }: { err: unknown; en: boolean }) {
   const diagnostics = chain
     .filter((c, i) => c.message !== headline || i > 0)
     .map((c) => c.message);
+  const credentialFailure = /CREDENTIAL_DECRYPT_FAILED|unable to authenticate data|unsupported state/i.test(headline);
+  const displayHeadline = credentialFailure
+    ? en
+      ? "The saved API key could not be read. Save it again in Settings → AI Providers."
+      : "Không thể đọc khóa API đã lưu. Hãy lưu lại khóa trong Cài đặt → Nhà cung cấp AI."
+    : headline;
 
   return (
     <div
@@ -96,14 +102,14 @@ function ChatErrorBanner({ err, en }: { err: unknown; en: boolean }) {
         </span>
       </div>
       <p className="text-sm text-danger leading-relaxed break-words">
-        {headline}
+        {displayHeadline}
       </p>
       <p className="text-[11px] text-fg-muted mt-2">
         {en
           ? "If the error persists, open Settings → Providers to check your AI connection or Settings → Models to synchronize the embedding model."
           : "Nếu lỗi tiếp diễn, vui lòng mở Cài đặt → Nhà cung cấp (Providers) để kiểm tra kết nối AI hoặc Cài đặt → Mô hình (Models) để đồng bộ mô hình nhúng."}
       </p>
-      {diagnostics.length > 0 && (
+      {!credentialFailure && diagnostics.length > 0 && (
         <details className="mt-2">
           <summary className="text-[11px] font-bold uppercase tracking-widest text-fg-muted cursor-pointer hover:text-fg-secondary">
             {en ? "Technical details" : "Chi tiết kỹ thuật"}
