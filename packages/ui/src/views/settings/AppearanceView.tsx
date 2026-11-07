@@ -5,78 +5,78 @@ import {
   type DesignSystem,
   useTheme,
 } from "@notebooklm/ui/components/ThemeProvider";
+import { useLocale } from "@notebooklm/ui/contexts";
 import { useEffect, useState } from "react";
-import { settingsCopy } from "../../i18n/settings";
+import { getSettingsCopy, translateSettingsError } from "../../i18n/settings";
 import { SettingsSection } from "./SettingsSection";
 
-const THEMES = [
-  {
-    id: "light" as const,
-    label: "Sáng",
-    icon: "light_mode",
-    description: "Sáng rõ, phù hợp cho công việc ban ngày.",
-  },
-  {
-    id: "dark" as const,
-    label: "Tối",
-    icon: "dark_mode",
-    description: "Dịu mắt hơn, phù hợp khi học và nghiên cứu buổi tối.",
-  },
-  {
-    id: "system" as const,
-    label: "Theo hệ thống",
-    icon: "computer",
-    description: "Tự động theo giao diện của thiết bị.",
-  },
+const THEME_META = [
+  { id: "light" as const, icon: "light_mode" },
+  { id: "dark" as const, icon: "dark_mode" },
+  { id: "system" as const, icon: "computer" },
 ];
 
-const DESIGN_SYSTEMS: Array<{
+const DESIGN_SYSTEM_SWATCHES: Array<{
   id: DesignSystem;
-  label: string;
-  tagline: string;
-  description: string;
   swatches: { canvas: string; surface: string; accent: string };
 }> = [
   {
     id: "saigon",
-    label: "AI Class Room (Chính thức)",
-    tagline: "Navy & Cyan hiện đại",
-    description:
-      "Bộ nhận diện thương hiệu chính thức của AI Class Room: sắc xanh Navy sâu lắng kết hợp điểm nhấn Cyan/Blue năng động.",
     swatches: { canvas: "#071326", surface: "#112646", accent: "#0ea5ff" },
   },
   {
     id: "render",
-    label: "Render",
-    tagline: "Rõ nét, gọn gàng",
-    description:
-      "Sáng, sắc nét và giàu năng lượng. Chữ gọn, góc vuông, điểm nhấn tím → hoàng hôn — lấy cảm hứng từ Render.",
     swatches: { canvas: "#ffffff", surface: "#f6f0ff", accent: "#8a05ff" },
   },
 ];
 
 export function AppearanceView() {
   const { theme, setTheme, designSystem, setDesignSystem } = useTheme();
+  const { locale, setLocale, isLoading: isLocaleLoading } = useLocale();
+  const copy = getSettingsCopy(locale);
   const [mounted, setMounted] = useState(false);
+  const [languageMessage, setLanguageMessage] = useState<{
+    tone: "ok" | "error";
+    text: string;
+  } | null>(null);
   useEffect(() => setMounted(true), []);
+
+  async function handleLocaleChange(nextLocale: "vi" | "en") {
+    if (nextLocale === locale) return;
+    const prevCopy = getSettingsCopy(locale);
+    setLanguageMessage(null);
+    try {
+      await setLocale(nextLocale);
+      setLanguageMessage({
+        tone: "ok",
+        text: getSettingsCopy(nextLocale).language.saved,
+      });
+    } catch (error) {
+      setLanguageMessage({
+        tone: "error",
+        text: `${prevCopy.language.saveFailed} ${translateSettingsError(error, locale)}`,
+      });
+    }
+  }
 
   return (
     <SettingsSection
-    tagline={settingsCopy.pages.appearance.tagline}
-    title={settingsCopy.pages.appearance.title}
-    description={settingsCopy.pages.appearance.description}
+      tagline={copy.pages.appearance.tagline}
+      title={copy.pages.appearance.title}
+      description={copy.pages.appearance.description}
     >
       {/* Design system picker */}
       <div className="mb-12">
         <div className="flex items-center gap-3 mb-4">
           <Text variant="caption" tone="muted">
-            Hệ thiết kế
+            {copy.appearance.designSystemHeading}
           </Text>
           <span className="h-px flex-1 bg-border-subtle" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {DESIGN_SYSTEMS.map((opt) => {
+          {DESIGN_SYSTEM_SWATCHES.map((opt) => {
             const active = mounted && designSystem === opt.id;
+            const dsCopy = copy.appearance.designSystems[opt.id];
             return (
               <button
                 key={opt.id}
@@ -106,22 +106,22 @@ export function AppearanceView() {
                   </div>
                   {active ? (
                     <Text variant="caption" tone="success">
-                      Đang dùng
+                      {copy.appearance.activeBadge}
                     </Text>
                   ) : null}
                 </div>
                 <p className="text-base font-medium text-fg mb-1">
-                  {opt.label}
+                  {dsCopy.label}
                 </p>
                 <Text variant="caption" tone="muted" className="mb-3">
-                  {opt.tagline}
+                  {dsCopy.tagline}
                 </Text>
                 <Text
                   variant="body"
                   tone="secondary"
                   className="text-sm font-light leading-relaxed"
                 >
-                  {opt.description}
+                  {dsCopy.description}
                 </Text>
               </button>
             );
@@ -133,13 +133,14 @@ export function AppearanceView() {
       <div>
         <div className="flex items-center gap-3 mb-4">
           <Text variant="caption" tone="muted">
-            Chế độ hiển thị
+            {copy.appearance.themeHeading}
           </Text>
           <span className="h-px flex-1 bg-border-subtle" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {THEMES.map((opt) => {
+          {THEME_META.map((opt) => {
             const active = mounted && theme === opt.id;
+            const themeCopy = copy.appearance.themes[opt.id];
             return (
               <button
                 key={opt.id}
@@ -163,23 +164,81 @@ export function AppearanceView() {
                   </span>
                   {active ? (
                     <Text variant="caption" tone="success">
-                      Đang dùng
+                      {copy.appearance.activeBadge}
                     </Text>
                   ) : null}
                 </div>
-                <p className="text-sm font-medium text-fg mb-1">{opt.label}</p>
+                <p className="text-sm font-medium text-fg mb-1">{themeCopy.label}</p>
                 <Text
                   variant="body"
                   tone="muted"
                   className="text-xs font-light leading-relaxed"
                 >
-                  {opt.description}
+                  {themeCopy.description}
                 </Text>
               </button>
             );
           })}
         </div>
       </div>
+
+      <section className="mt-12 border-t border-border-subtle pt-8">
+        <div className="flex items-center gap-3 mb-4">
+          <Text variant="caption" tone="muted">
+            {copy.language.title}
+          </Text>
+          <span className="h-px flex-1 bg-border-subtle" />
+        </div>
+        <p className="max-w-xl text-sm text-fg-muted leading-relaxed mb-4">
+          {copy.language.description}
+        </p>
+        <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+          <legend className="sr-only">{copy.language.title}</legend>
+          {([
+            { id: "vi", label: copy.language.vietnamese, detail: "Tiếng Việt" },
+            { id: "en", label: copy.language.english, detail: "English" },
+          ] as const).map((option) => {
+            const active = locale === option.id;
+            return (
+              <label
+                key={option.id}
+                className={cn(
+                  "flex items-center justify-between gap-3 rounded-card border p-4 text-left transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60",
+                  active
+                    ? "border-fg-accent bg-accent-soft"
+                    : "border-border-subtle hover:border-border-strong",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="app-locale"
+                  value={option.id}
+                  checked={active}
+                  disabled={isLocaleLoading}
+                  onChange={() => handleLocaleChange(option.id)}
+                  className="sr-only"
+                />
+                <span>
+                  <span className="block text-sm font-medium text-fg">{option.label}</span>
+                  <span className="block mt-0.5 text-xs text-fg-muted">{option.detail}</span>
+                </span>
+                {active ? <span className="material-symbols-outlined text-fg-accent">check_circle</span> : null}
+              </label>
+            );
+          })}
+        </fieldset>
+        {languageMessage ? (
+          <p
+            className={cn(
+              "mt-3 text-xs",
+              languageMessage.tone === "error" ? "text-danger" : "text-success",
+            )}
+            aria-live="polite"
+          >
+            {languageMessage.text}
+          </p>
+        ) : null}
+      </section>
     </SettingsSection>
   );
 }

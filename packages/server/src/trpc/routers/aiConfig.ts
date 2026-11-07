@@ -81,6 +81,7 @@ export const aiConfigRouter = router({
             studio: z.array(z.string()).optional(),
           })
           .optional(),
+        locale: z.enum(["vi", "en"]).optional(),
       }),
     )
     .output(UserAiConfigUpdateResultSchema)
@@ -162,7 +163,7 @@ export const aiConfigRouter = router({
       // Merge runtime preferences into the existing jsonb blob rather
       // than replacing — that way the wizard's chat-runtime write
       // doesn't clobber a user's previously-tuned `research` chain.
-      if (input.runtimePreferences) {
+      if (input.runtimePreferences || input.locale) {
         const [existing] = await ctx.adapter.db
           .select({ preferences: userAiConfig.preferences })
           .from(userAiConfig)
@@ -170,7 +171,8 @@ export const aiConfigRouter = router({
           .limit(1);
         const merged = {
           ...((existing?.preferences as Record<string, unknown> | null) ?? {}),
-          ...input.runtimePreferences,
+          ...(input.runtimePreferences ?? {}),
+          ...(input.locale ? { locale: input.locale } : {}),
         };
         updates.preferences = merged;
       }
@@ -194,7 +196,7 @@ export const aiConfigRouter = router({
       const hasCodingAgentChat =
         Array.isArray(prefs.chat) &&
         prefs.chat.length > 0 &&
-        codingAgentRuntimes.has(prefs.chat[0]!);
+        codingAgentRuntimes.has(prefs.chat[0]);
       const chatConfigured =
         (!!merged.chatProvider && !!merged.chatModel) || hasCodingAgentChat;
 

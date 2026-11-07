@@ -9,7 +9,13 @@ import { StudioPanel } from "@notebooklm/ui/components/notebook/StudioPanel";
 import { showToast, Toast } from "@notebooklm/ui/components/notebook/Toast";
 import { UploadModal } from "@notebooklm/ui/components/notebook/UploadModal";
 import { ThemeToggle } from "@notebooklm/ui/components/ThemeToggle";
-import { Link, useAuth, useRouter } from "@notebooklm/ui/contexts";
+import {
+  formatLocaleTag,
+  Link,
+  useAuth,
+  useLocale,
+  useRouter,
+} from "@notebooklm/ui/contexts";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrandLogo } from "../../components/BrandLogo";
@@ -18,6 +24,8 @@ export function NotebookView({ id }: { id: string }) {
   // ── Hooks (stable order on every render — Rules of Hooks) ──
   const router = useRouter();
   const auth = useAuth();
+  const { locale } = useLocale();
+  const en = locale === "en";
   const utils = trpc.useUtils();
 
   const q = trpc.notebook.byId.useQuery(
@@ -87,7 +95,7 @@ export function NotebookView({ id }: { id: string }) {
       utils.source.list.invalidate({ notebookId: id });
       setNoteOpen(false);
       setNoteText("");
-      showToast("Đã lưu ghi chú");
+      showToast(en ? "Note saved" : "Đã lưu ghi chú");
     },
   });
 
@@ -96,14 +104,14 @@ export function NotebookView({ id }: { id: string }) {
       utils.notebook.byId.invalidate({ id });
       setEditTitle("");
       setSettingsOpen(false);
-      showToast("Đã đổi tên lớp học");
+      showToast(en ? "Course renamed" : "Đã đổi tên lớp học");
     },
     onError: (err) => showToast(err.message),
   });
 
   const deleteNotebook = trpc.notebook.delete.useMutation({
     onSuccess: () => {
-      showToast("Đã xoá lớp học");
+      showToast(en ? "Course deleted" : "Đã xoá lớp học");
       router.push("/notebooks");
     },
     onError: (err) => showToast(err.message),
@@ -118,7 +126,9 @@ export function NotebookView({ id }: { id: string }) {
   function handleDeleteNotebook() {
     if (
       !confirm(
-        "Bạn có chắc chắn muốn xoá lớp học này? Hành động này không thể hoàn tác.",
+        en
+          ? "Are you sure you want to delete this course? This action cannot be undone."
+          : "Bạn có chắc chắn muốn xoá lớp học này? Hành động này không thể hoàn tác.",
       )
     )
       return;
@@ -161,18 +171,23 @@ export function NotebookView({ id }: { id: string }) {
       text.slice(0, 60).replace(/\n/g, " ") + (text.length > 60 ? "..." : "");
     addFromText.mutate({
       notebookId: id,
-      title: `Ghi chú: ${title}`,
+      title: `${en ? "Note" : "Ghi chú"}: ${title}`,
       text,
       kind: "note",
     });
   }
 
   /** Called when a mindmap node is clicked – sends a contextual question to chat */
-  const handleMindmapNodeClick = useCallback((nodeText: string) => {
-    setChatPrompt(
-      `Hãy giải thích chi tiết khái niệm "${nodeText}" dựa trên các tài liệu hiện có trong lớp học.`,
-    );
-  }, []);
+  const handleMindmapNodeClick = useCallback(
+    (nodeText: string) => {
+      setChatPrompt(
+        en
+          ? `Please explain the concept "${nodeText}" in detail based on the current sources in this course.`
+          : `Hãy giải thích chi tiết khái niệm "${nodeText}" dựa trên các tài liệu hiện có trong lớp học.`,
+      );
+    },
+    [en],
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -220,7 +235,9 @@ export function NotebookView({ id }: { id: string }) {
   // ── Early returns AFTER every hook is registered. AuthGate keeps the
   // user present in normal flows; this guard is the brief sign-out window.
   if (!auth.user) {
-    return <LoadingScreen message="Đang tải lớp học..." />;
+    return (
+      <LoadingScreen message={en ? "Loading course..." : "Đang tải lớp học..."} />
+    );
   }
   const user = auth.user;
 
@@ -288,9 +305,9 @@ export function NotebookView({ id }: { id: string }) {
         id="main-content"
         className="min-h-screen flex items-center justify-center flex-col gap-3"
       >
-        <p>Không tìm thấy lớp học.</p>
+        <p>{en ? "Course not found." : "Không tìm thấy lớp học."}</p>
         <Link href="/notebooks" className="text-blue-600 hover:underline">
-          Quay lại danh sách lớp học
+          {en ? "Back to courses" : "Quay lại danh sách lớp học"}
         </Link>
       </main>
     );
@@ -318,8 +335,8 @@ export function NotebookView({ id }: { id: string }) {
           <Link
             href="/notebooks"
             className="p-2 rounded-full hover:bg-border-subtle dark:hover:bg-elevated transition-colors shrink-0"
-            title="Quay lại danh sách lớp học"
-            aria-label="Quay lại danh sách lớp học"
+            title={en ? "Back to courses" : "Quay lại danh sách lớp học"}
+            aria-label={en ? "Back to courses" : "Quay lại danh sách lớp học"}
           >
             <span className="material-symbols-outlined">arrow_back</span>
           </Link>
@@ -345,13 +362,15 @@ export function NotebookView({ id }: { id: string }) {
               setTimeout(() => noteRef.current?.focus(), 100);
             }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface hover:bg-border-subtle dark:hover:bg-elevated text-fg-secondary transition-colors border border-border-subtle text-xs sm:text-sm font-medium"
-            title="Thêm ghi chú mới"
-            aria-label="Thêm ghi chú mới"
+            title={en ? "Add new note" : "Thêm ghi chú mới"}
+            aria-label={en ? "Add new note" : "Thêm ghi chú mới"}
           >
             <span className="material-symbols-outlined text-[18px] text-fg-accent">
               edit_note
             </span>
-            <span className="hidden sm:inline">Thêm ghi chú</span>
+            <span className="hidden sm:inline">
+              {en ? "Add note" : "Thêm ghi chú"}
+            </span>
           </button>
 
           {/* Analytics dropdown */}
@@ -364,51 +383,65 @@ export function NotebookView({ id }: { id: string }) {
                 setProfileOpen(false);
               }}
               className="p-2 rounded-full hover:bg-border-subtle dark:hover:bg-elevated transition-colors"
-              title="Thống kê lớp học"
-              aria-label="Thống kê lớp học"
+              title={en ? "Course analytics" : "Thống kê lớp học"}
+              aria-label={en ? "Course analytics" : "Thống kê lớp học"}
             >
               <span className="material-symbols-outlined">trending_up</span>
             </button>
             {analyticsOpen && (
               <div className="absolute right-0 top-full mt-2 w-72 bg-elevated rounded-xl shadow-xl border border-border-subtle p-4 z-50">
                 <h3 className="text-sm font-semibold text-fg-secondary mb-3">
-                  Thống kê lớp học
+                  {en ? "Course analytics" : "Thống kê lớp học"}
                 </h3>
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-fg-muted">
-                      Tổng số tài liệu
+                      {en ? "Total sources" : "Tổng số tài liệu"}
                     </span>
                     <span className="text-xs font-semibold text-fg-secondary">
-                      {sources.length}
+                      {sources.length.toLocaleString(formatLocaleTag(locale))}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-fg-muted">Sẵn sàng</span>
+                    <span className="text-xs text-fg-muted">
+                      {en ? "Ready" : "Sẵn sàng"}
+                    </span>
                     <span className="text-xs font-medium text-success">
-                      {readySourceCount}
+                      {readySourceCount.toLocaleString(formatLocaleTag(locale))}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-fg-muted">Đang xử lý</span>
+                    <span className="text-xs text-fg-muted">
+                      {en ? "Processing" : "Đang xử lý"}
+                    </span>
                     <span className="text-xs font-medium text-warning">
-                      {pendingSourceCount}
+                      {pendingSourceCount.toLocaleString(
+                        formatLocaleTag(locale),
+                      )}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-fg-muted">Lỗi xử lý</span>
+                    <span className="text-xs text-fg-muted">
+                      {en ? "Errors" : "Lỗi xử lý"}
+                    </span>
                     <span className="text-xs font-medium text-red-600">
-                      {sources.filter((s) => s.status === "error").length}
+                      {sources
+                        .filter((s) => s.status === "error")
+                        .length.toLocaleString(formatLocaleTag(locale))}
                     </span>
                   </div>
                   <div className="border-t border-gray-100 dark:border-border-strong pt-2 mt-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-fg-muted">Ngày tạo</span>
+                      <span className="text-xs text-fg-muted">
+                        {en ? "Created" : "Ngày tạo"}
+                      </span>
                       <span
                         className="text-xs text-fg-muted"
                         suppressHydrationWarning
                       >
-                        {new Date(n.createdAt).toLocaleDateString("vi-VN")}
+                        {new Date(n.createdAt).toLocaleDateString(
+                          formatLocaleTag(locale),
+                        )}
                       </span>
                     </div>
                   </div>
@@ -419,13 +452,19 @@ export function NotebookView({ id }: { id: string }) {
 
           <button
             type="button"
-            onClick={() => showToast("Tính năng chia sẻ lớp học sắp ra mắt")}
+            onClick={() =>
+              showToast(
+                en
+                  ? "Course sharing is coming soon"
+                  : "Tính năng chia sẻ lớp học sắp ra mắt",
+              )
+            }
             className="hidden md:flex items-center gap-1 px-3 py-1.5 rounded-full hover:bg-border-subtle dark:hover:bg-elevated transition-colors border border-transparent hover:border-border-subtle dark:hover:border-border-strong"
-            title="Chia sẻ lớp học"
-            aria-label="Chia sẻ lớp học"
+            title={en ? "Share course" : "Chia sẻ lớp học"}
+            aria-label={en ? "Share course" : "Chia sẻ lớp học"}
           >
             <span className="material-symbols-outlined text-lg">share</span>
-            <span className="text-sm">Chia sẻ</span>
+            <span className="text-sm">{en ? "Share" : "Chia sẻ"}</span>
           </button>
 
           {/* Settings dropdown */}
@@ -440,15 +479,15 @@ export function NotebookView({ id }: { id: string }) {
                   setEditTitle(n.title === "Untitled notebook" ? "" : n.title);
               }}
               className="p-2 rounded-full hover:bg-border-subtle dark:hover:bg-elevated transition-colors"
-              title="Cài đặt lớp học"
-              aria-label="Cài đặt lớp học"
+              title={en ? "Course settings" : "Cài đặt lớp học"}
+              aria-label={en ? "Course settings" : "Cài đặt lớp học"}
             >
               <span className="material-symbols-outlined">settings</span>
             </button>
             {settingsOpen && (
               <div className="absolute right-0 top-full mt-2 w-72 bg-elevated rounded-xl shadow-xl border border-border-subtle p-4 z-50">
                 <h3 className="text-sm font-semibold text-fg-secondary mb-3">
-                  Cài đặt lớp học
+                  {en ? "Course settings" : "Cài đặt lớp học"}
                 </h3>
 
                 {/* Rename */}
@@ -457,7 +496,7 @@ export function NotebookView({ id }: { id: string }) {
                     htmlFor="notebook-rename-input"
                     className="text-xs text-fg-muted mb-1 block"
                   >
-                    Tên lớp học
+                    {en ? "Course title" : "Tên lớp học"}
                   </label>
                   <div className="flex gap-2 items-stretch min-w-0">
                     <input
@@ -480,7 +519,11 @@ export function NotebookView({ id }: { id: string }) {
                       disabled={!editTitle.trim() || updateNotebook.isPending}
                       className="shrink-0 px-3 py-1.5 text-xs font-medium bg-fg text-fg-inverted rounded-lg hover:bg-fg-secondary disabled:opacity-50 transition-colors"
                     >
-                      {updateNotebook.isPending ? "..." : "Lưu"}
+                      {updateNotebook.isPending
+                        ? "..."
+                        : en
+                          ? "Save"
+                          : "Lưu"}
                     </button>
                   </div>
                 </div>
@@ -496,7 +539,13 @@ export function NotebookView({ id }: { id: string }) {
                     <span className="material-symbols-outlined text-[16px]">
                       delete
                     </span>
-                    {deleteNotebook.isPending ? "Đang xoá..." : "Xoá lớp học"}
+                    {deleteNotebook.isPending
+                      ? en
+                        ? "Deleting..."
+                        : "Đang xoá..."
+                      : en
+                        ? "Delete course"
+                        : "Xoá lớp học"}
                   </button>
                 </div>
               </div>
@@ -507,8 +556,8 @@ export function NotebookView({ id }: { id: string }) {
           <div ref={profileRef} className="relative">
             <button
               type="button"
-              aria-label="Tài khoản người dùng"
-              title="Tài khoản người dùng"
+              aria-label={en ? "User account" : "Tài khoản người dùng"}
+              title={en ? "User account" : "Tài khoản người dùng"}
               onClick={() => {
                 setProfileOpen((v) => !v);
                 setAnalyticsOpen(false);
@@ -528,9 +577,20 @@ export function NotebookView({ id }: { id: string }) {
                 </div>
                 <div className="p-2">
                   <div className="flex items-center justify-between px-3 py-2">
-                    <span className="text-sm text-fg-secondary">Giao diện</span>
+                    <span className="text-sm text-fg-secondary">
+                      {en ? "Theme" : "Giao diện"}
+                    </span>
                     <ThemeToggle />
                   </div>
+                  <Link
+                    href="/settings/appearance"
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-fg-secondary hover:bg-border-subtle/50 transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">
+                      settings
+                    </span>
+                    {en ? "Settings" : "Cài đặt"}
+                  </Link>
                   <button
                     type="button"
                     onClick={() => auth.signOut().then(() => router.push("/"))}
@@ -539,7 +599,7 @@ export function NotebookView({ id }: { id: string }) {
                     <span className="material-symbols-outlined text-[18px]">
                       logout
                     </span>
-                    Đăng xuất
+                    {en ? "Sign out" : "Đăng xuất"}
                   </button>
                 </div>
               </div>
@@ -658,9 +718,13 @@ export function NotebookView({ id }: { id: string }) {
                 {
                   id: "sources" as const,
                   icon: "description",
-                  label: "Tài liệu",
+                  label: en ? "Sources" : "Tài liệu",
                 },
-                { id: "chat" as const, icon: "chat", label: "Hỏi–Đáp" },
+                {
+                  id: "chat" as const,
+                  icon: "chat",
+                  label: en ? "Q&A" : "Hỏi–Đáp",
+                },
                 {
                   id: "studio" as const,
                   icon: "auto_awesome",
@@ -690,7 +754,7 @@ export function NotebookView({ id }: { id: string }) {
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center pb-8 sm:pb-0 px-4">
           <button
             type="button"
-            aria-label="Đóng hộp thoại ghi chú"
+            aria-label={en ? "Close note dialog" : "Đóng hộp thoại ghi chú"}
             className="absolute inset-0 bg-canvas/30 backdrop-blur-sm"
             onClick={() => setNoteOpen(false)}
           />
@@ -700,11 +764,11 @@ export function NotebookView({ id }: { id: string }) {
                 <span className="material-symbols-outlined text-lg text-fg-accent">
                   edit_note
                 </span>
-                Ghi chú mới
+                {en ? "New note" : "Ghi chú mới"}
               </h3>
               <button
                 type="button"
-                aria-label="Đóng"
+                aria-label={en ? "Close" : "Đóng"}
                 onClick={() => setNoteOpen(false)}
                 className="p-1 rounded-full hover:bg-accent-soft dark:hover:bg-border-strong text-fg-muted"
               >
@@ -716,7 +780,11 @@ export function NotebookView({ id }: { id: string }) {
                 ref={noteRef}
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
-                placeholder="Nhập nội dung ghi chú học tập... Ghi chú này sẽ được lưu thành một tài liệu nguồn trong lớp học."
+                placeholder={
+                  en
+                    ? "Enter your study note... This note will be saved as a source in the course."
+                    : "Nhập nội dung ghi chú học tập... Ghi chú này sẽ được lưu thành một tài liệu nguồn trong lớp học."
+                }
                 className="w-full h-32 bg-elevated border border-border-subtle rounded-xl p-3 text-sm text-fg-secondary placeholder:text-fg-muted resize-none focus:outline-none focus:ring-2 focus:ring-fg-accent/40 focus:border-fg-accent"
               />
               <div className="flex items-center justify-end gap-2 mt-3">
@@ -725,7 +793,7 @@ export function NotebookView({ id }: { id: string }) {
                   onClick={() => setNoteOpen(false)}
                   className="px-4 py-2 rounded-lg text-sm font-medium text-fg-muted hover:bg-accent-soft dark:hover:bg-border-strong transition-colors"
                 >
-                  Huỷ
+                  {en ? "Cancel" : "Huỷ"}
                 </button>
                 <button
                   type="button"
@@ -733,7 +801,13 @@ export function NotebookView({ id }: { id: string }) {
                   disabled={!noteText.trim() || addFromText.isPending}
                   className="px-4 py-2 rounded-lg text-sm font-semibold bg-fg-accent hover:bg-accent-hover text-fg-on-accent transition-colors disabled:opacity-50"
                 >
-                  {addFromText.isPending ? "Đang lưu..." : "Lưu ghi chú"}
+                  {addFromText.isPending
+                    ? en
+                      ? "Saving..."
+                      : "Đang lưu..."
+                    : en
+                      ? "Save note"
+                      : "Lưu ghi chú"}
                 </button>
               </div>
             </div>

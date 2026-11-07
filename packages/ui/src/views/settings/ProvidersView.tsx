@@ -1,11 +1,11 @@
 "use client";
 
 import type { AppRouter } from "@notebooklm/server";
-import { Link } from "@notebooklm/ui/contexts";
+import { Link, useLocale } from "@notebooklm/ui/contexts";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import type { inferRouterOutputs } from "@trpc/server";
 import { useState } from "react";
-import { settingsCopy, translateSettingsError } from "../../i18n/settings";
+import { getSettingsCopy, translateSettingsError } from "../../i18n/settings";
 import { SettingsSection } from "./SettingsSection";
 
 type RouterOutputs = inferRouterOutputs<AppRouter>;
@@ -13,6 +13,8 @@ type ProviderCatalog = RouterOutputs["provider"]["catalog"][number];
 type CredentialRow = RouterOutputs["provider"]["list"][number];
 
 export function ProvidersView() {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const catalogQ = trpc.provider.catalog.useQuery();
   const listQ = trpc.provider.list.useQuery();
   const aiConfigQ = trpc.aiConfig.get.useQuery();
@@ -26,20 +28,20 @@ export function ProvidersView() {
 
   return (
     <SettingsSection
-      tagline={`${settingsCopy.pages.providers.tagline} · ${catalog.length} khả dụng`}
-      title={settingsCopy.pages.providers.title}
-      description={settingsCopy.pages.providers.description}
+      tagline={`${copy.pages.providers.tagline} · ${catalog.length} ${copy.providers.availableSuffix}`}
+      title={copy.pages.providers.title}
+      description={copy.pages.providers.description}
     >
       {!aiConfigQ.isLoading && !isOnboarded ? (
         <div className="mb-6 border border-warning/40 bg-warning/5 rounded-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
           <div className="space-y-1">
             <p className="font-medium text-warning">
-              Hoàn tất thiết lập AI để sử dụng lớp học của bạn
+              {copy.providers.onboardingTitle}
             </p>
             <p className="text-xs text-fg-secondary">
               {credentials.length > 0
-                ? "Bạn đã lưu khóa API. Tiếp theo, hãy chọn mô hình trò chuyện và embedding trong mục Mô hình."
-                : "Hãy thêm khóa API bên dưới, sau đó chọn mô hình đang sử dụng trong mục Mô hình; hoặc dùng Trình hướng dẫn thiết lập."}
+                ? copy.providers.onboardingBodyHasKey
+                : copy.providers.onboardingBodyNoKey}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -47,13 +49,13 @@ export function ProvidersView() {
               href="/onboarding"
               className="inline-flex items-center gap-1.5 h-9 px-3.5 border border-border-strong hover:border-fg rounded-button text-[10px] font-bold uppercase tracking-widest text-fg-secondary hover:text-fg transition-colors"
             >
-              Hướng dẫn thiết lập
+              {copy.providers.onboardingGuideBtn}
             </Link>
             <Link
               href="/settings/models"
               className="inline-flex items-center gap-1.5 h-9 px-3.5 border border-warning/60 bg-warning/15 hover:bg-warning hover:text-canvas rounded-button text-[10px] font-bold uppercase tracking-widest text-warning transition-colors"
             >
-              Chọn mô hình →
+              {copy.providers.onboardingChooseModelsBtn}
             </Link>
           </div>
         </div>
@@ -89,9 +91,11 @@ export function ProvidersView() {
 /* ------------------------------------------------------------------ */
 
 function Loading() {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   return (
     <div className="py-20 text-center text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-      {settingsCopy.common.loading}
+      {copy.common.loading}
     </div>
   );
 }
@@ -111,6 +115,8 @@ function ProviderCard({
   onClose: () => void;
   onChange: () => void;
 }) {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const status = saved?.validationStatus;
   const statusBadge = (() => {
     if (!saved) return null;
@@ -120,19 +126,19 @@ function ProviderCard({
           <span className="material-symbols-outlined text-[12px]">
             check_circle
           </span>
-          Đã kết nối
+          {copy.providers.statusConnected}
         </span>
       );
     if (status === "invalid")
       return (
         <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-danger">
           <span className="material-symbols-outlined text-[12px]">error</span>
-          Không hợp lệ
+          {copy.providers.statusInvalid}
         </span>
       );
     return (
       <span className="text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-        Đã lưu · chưa kiểm tra
+        {copy.providers.statusSavedUntested}
       </span>
     );
   })();
@@ -156,7 +162,7 @@ function ProviderCard({
             <h3 className="font-medium text-fg truncate">{provider.label}</h3>
             {provider.selfHostedOnly ? (
               <span className="text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5 border border-warning/40 text-warning flex-shrink-0">
-                Tự lưu trữ
+                {copy.providers.selfHostedBadge}
               </span>
             ) : null}
           </div>
@@ -166,7 +172,7 @@ function ProviderCard({
                 <span className="material-symbols-outlined text-[12px]">
                   check_circle
                 </span>
-                Tích hợp sẵn · không cần thiết lập
+                {copy.providers.builtInReady}
               </span>
             ) : saved ? (
               statusBadge
@@ -175,7 +181,7 @@ function ProviderCard({
                 <span className="material-symbols-outlined text-[12px]">
                   add
                 </span>
-                Thêm thông tin xác thực
+                {copy.providers.addCredentials}
               </span>
             )}
           </div>
@@ -207,27 +213,23 @@ function BuiltInInfo({
   provider: ProviderCatalog;
   onClose: () => void;
 }) {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const embedModelCount = provider.models.filter((m) =>
     m.capabilities.includes("embed"),
   ).length;
   return (
     <div className="p-5 border-t border-border-subtle space-y-3 bg-accent-soft text-sm text-fg-secondary">
-      <p>
-        Chạy mô hình sentence-transformers ONNX ngay trong ứng dụng — không cần
-        API key, GPU, Docker hay cài Ollama. Mô hình chỉ tải một lần khi dùng
-        đầu tiên và sau đó được lưu cục bộ để dùng ngoại tuyến.
-      </p>
+      <p>{copy.providers.builtInParagraph1}</p>
       <p className="text-xs text-fg-muted">
-        Chọn một trong {embedModelCount} mô hình tích hợp ở mục Mô hình để bắt
-        đầu dùng {provider.label}. Mô hình mặc định hoạt động tốt trên CPU của
-        hầu hết máy tính xách tay.
+        {copy.providers.builtInParagraph2(embedModelCount, provider.label)}
       </p>
       <div className="flex justify-end pt-1">
         <button
           type="button"
           onClick={onClose}
           className="flex items-center justify-center w-11 h-11 border border-transparent text-fg-muted hover:text-fg transition-colors"
-          aria-label={settingsCopy.common.close}
+          aria-label={copy.common.close}
         >
           <span className="material-symbols-outlined text-[18px]">close</span>
         </button>
@@ -249,6 +251,8 @@ function CredentialForm({
   onClose: () => void;
   onChange: () => void;
 }) {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState(
     saved?.baseUrl ?? provider.defaultBaseUrl ?? "",
@@ -295,7 +299,7 @@ function CredentialForm({
     if (!testModel) {
       setTestResult({
         kind: "error",
-        error: "Nhà cung cấp này chưa có mô hình nào được đăng ký.",
+        error: copy.providers.noModelsError,
       });
       return;
     }
@@ -318,14 +322,14 @@ function CredentialForm({
     } catch (err) {
       setTestResult({
         kind: "error",
-        error: translateSettingsError(err),
+        error: translateSettingsError(err, locale),
       });
     }
   }
 
   async function handleDelete() {
     if (!saved) return;
-    if (!confirm(`Xoá thông tin xác thực của ${provider.label}?`)) return;
+    if (!confirm(copy.providers.confirmDelete(provider.label))) return;
     await remove.mutateAsync({ id: saved.id });
     onChange();
     onClose();
@@ -335,9 +339,9 @@ function CredentialForm({
     <div className="p-5 border-t border-border-subtle space-y-4 bg-accent-soft">
       {showApiKeyInput ? (
         <Field
-          label="API Key"
+          label={copy.providers.apiKeyLabel}
           docsUrl={provider.apiKeyDocsUrl ?? undefined}
-          docsLabel="Lấy khóa API"
+          docsLabel={copy.providers.getApiKeyLabel}
         >
           <input
             type="password"
@@ -345,8 +349,8 @@ function CredentialForm({
             spellCheck={false}
             placeholder={
               saved?.hasKey
-                ? "•••••••••••••••• — nhập khóa mới để thay thế"
-                : "Dán khóa API của bạn"
+                ? copy.providers.replaceKeyPlaceholder
+                : copy.providers.pasteKeyPlaceholder
             }
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
@@ -357,7 +361,11 @@ function CredentialForm({
 
       {showBaseUrlInput ? (
         <Field
-          label={`Base URL${provider.baseUrlRequired ? " — bắt buộc" : " — không bắt buộc"}`}
+          label={
+            provider.baseUrlRequired
+              ? copy.providers.baseUrlRequired
+              : copy.providers.baseUrlOptional
+          }
         >
           <input
             type="url"
@@ -374,7 +382,7 @@ function CredentialForm({
       ) : null}
 
       {showOrg ? (
-        <Field label="Tổ chức — không bắt buộc">
+        <Field label={copy.providers.organizationOptional}>
           <input
             type="text"
             placeholder="org-..."
@@ -393,7 +401,7 @@ function CredentialForm({
           className="flex items-center justify-center gap-2 h-11 px-5 border border-success/70 bg-success/10 text-success text-[10px] font-bold uppercase tracking-widest hover:bg-success hover:text-success-fg transition-colors disabled:opacity-60 rounded-button"
         >
           <span className="material-symbols-outlined text-[14px]">save</span>
-          {upsert.isPending ? settingsCopy.common.saving : settingsCopy.common.save}
+          {upsert.isPending ? copy.common.saving : copy.common.save}
         </button>
         <button
           type="button"
@@ -402,7 +410,7 @@ function CredentialForm({
           className="flex items-center justify-center gap-2 h-11 px-5 border border-border-strong hover:border-fg text-fg-secondary text-[10px] font-bold uppercase tracking-widest transition-colors disabled:opacity-50 rounded-button"
         >
           <span className="material-symbols-outlined text-[14px]">bolt</span>
-          {test.isPending ? "Đang kiểm tra" : "Kiểm tra kết nối"}
+          {test.isPending ? copy.providers.testingBtn : copy.providers.testConnectionBtn}
         </button>
         {saved ? (
           <button
@@ -414,14 +422,14 @@ function CredentialForm({
             <span className="material-symbols-outlined text-[14px]">
               delete
             </span>
-            Xoá
+            {copy.common.delete}
           </button>
         ) : null}
         <button
           type="button"
           onClick={onClose}
           className="flex items-center justify-center w-11 h-11 border border-transparent text-fg-muted hover:text-fg transition-colors"
-          aria-label={settingsCopy.common.close}
+          aria-label={copy.common.close}
         >
           <span className="material-symbols-outlined text-[18px]">close</span>
         </button>
@@ -436,12 +444,12 @@ function CredentialForm({
           }`}
         >
           {testResult.kind === "ok"
-            ? `✓ Kết nối thành công · ${testResult.latencyMs}ms`
-            : `✗ ${translateSettingsError(testResult.error)}`}
+            ? copy.providers.connectedLatency(testResult.latencyMs)
+            : `✗ ${translateSettingsError(testResult.error, locale)}`}
         </div>
       ) : upsert.isError ? (
         <div className="px-4 py-3 border border-danger/40 bg-danger/5 text-danger text-[11px] font-mono">
-          ✗ {translateSettingsError(upsert.error)}
+          ✗ {translateSettingsError(upsert.error, locale)}
         </div>
       ) : null}
     </div>
@@ -478,6 +486,8 @@ function Field({
   docsLabel?: string;
   children: React.ReactNode;
 }) {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: input is passed via children, biome can't see through it
     <label className="block">
@@ -492,7 +502,7 @@ function Field({
             rel="noreferrer noopener"
             className="text-[10px] font-bold uppercase tracking-widest text-fg-accent hover:underline inline-flex items-center gap-1"
           >
-            {docsLabel ?? "Tài liệu"}
+            {docsLabel ?? copy.providers.docsLabel}
             <span className="material-symbols-outlined text-[12px]">
               open_in_new
             </span>

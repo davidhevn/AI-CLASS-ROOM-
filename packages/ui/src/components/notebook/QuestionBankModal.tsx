@@ -13,8 +13,18 @@ import {
   exportToMoodleXml,
   type ExportableQuestion,
 } from "@notebooklm/core/moodle-export";
+import { formatLocaleTag, useLocale } from "../../contexts/locale";
 import { trpc } from "../../trpc/client";
 import { showToast } from "./Toast";
+
+const BLOOM_LABELS_EN: Record<BloomLevel, string> = {
+  remember: "Remember",
+  understand: "Understand",
+  apply: "Apply",
+  analyze: "Analyze",
+  evaluate: "Evaluate",
+  create: "Create",
+};
 
 type Props = {
   open: boolean;
@@ -60,6 +70,9 @@ interface ExamSubmission {
 }
 
 export function QuestionBankModal({ open, onClose, notebookId }: Props) {
+  const { locale } = useLocale();
+  const en = locale === "en";
+  const bloomLabels = en ? BLOOM_LABELS_EN : BLOOM_LABELS_VI;
   const [tab, setTab] = useState<ActiveTab>("bank");
   const utils = trpc.useUtils();
 
@@ -103,14 +116,14 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
       utils.questionBank.list.invalidate({ notebookId });
       utils.questionBank.stats.invalidate({ notebookId });
       setEditingQuestion(null);
-      showToast("Đã cập nhật câu hỏi thành công");
+      showToast(en ? "Question updated successfully" : "Đã cập nhật câu hỏi thành công");
     },
   });
   const deleteMutation = trpc.questionBank.remove.useMutation({
     onSuccess: () => {
       utils.questionBank.list.invalidate({ notebookId });
       utils.questionBank.stats.invalidate({ notebookId });
-      showToast("Đã xoá câu hỏi");
+      showToast(en ? "Question deleted" : "Đã xoá câu hỏi");
     },
   });
   const createExamMutation = trpc.questionBank.createExam.useMutation({
@@ -118,13 +131,13 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
       utils.questionBank.listExams.invalidate({ notebookId });
       utils.questionBank.stats.invalidate({ notebookId });
       setIsCreatingExam(false);
-      showToast("Đã tạo đề thi 15 phút thành công");
+      showToast(en ? "15-minute exam created successfully" : "Đã tạo đề thi 15 phút thành công");
     },
   });
   const deleteExamMutation = trpc.questionBank.removeExam.useMutation({
     onSuccess: () => {
       utils.questionBank.listExams.invalidate({ notebookId });
-      showToast("Đã xoá đề thi");
+      showToast(en ? "Exam deleted" : "Đã xoá đề thi");
     },
   });
   const submitExamMutation = trpc.questionBank.submitExam.useMutation();
@@ -139,9 +152,20 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
     create: 0,
   });
   const [genType, setGenType] = useState<"mixed" | "mcq" | "short">("mixed");
-  const [genLang, setGenLang] = useState<"vi" | "en">("vi");
+  const [genLang, setGenLang] = useState<"vi" | "en">(locale);
   const [isGenerating, setIsGenerating] = useState(false);
   const [genProgressText, setGenProgressText] = useState("");
+
+  useEffect(() => {
+    setGenLang(locale);
+    setExamTitle((prev) =>
+      prev === "15-minute quiz" || prev === "Bài kiểm tra 15 phút"
+        ? locale === "en"
+          ? "15-minute quiz"
+          : "Bài kiểm tra 15 phút"
+        : prev,
+    );
+  }, [locale]);
 
   const totalToGenerate = useMemo(
     () => BLOOM_LEVELS.reduce((sum, b) => sum + (genPlan[b] || 0), 0),
@@ -164,7 +188,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
 
   // State for Exam Creation
   const [isCreatingExam, setIsCreatingExam] = useState(false);
-  const [examTitle, setExamTitle] = useState("Bài kiểm tra 15 phút");
+  const [examTitle, setExamTitle] = useState(en ? "15-minute quiz" : "Bài kiểm tra 15 phút");
   const [examDuration, setExamDuration] = useState(15);
   const [examMatrix, setExamMatrix] = useState<Record<BloomLevel, number>>({
     remember: 2,
@@ -178,7 +202,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
   // State for Taking Exam
   const [activeExamId, setActiveExamId] = useState<string | null>(null);
   const activeExamQuery = trpc.questionBank.examById.useQuery(
-    { id: activeExamId! },
+    { id: activeExamId ?? "" },
     { enabled: !!activeExamId },
   );
   const [userExamAnswers, setUserExamAnswers] = useState<Record<string, number | string>>({});
@@ -187,26 +211,10 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
   const [isGradingWithAi, setIsGradingWithAi] = useState(false);
   const [timeLeftSec, setTimeLeftSec] = useState(15 * 60);
 
-  // Timer countdown for exam
-  useEffect(() => {
-    if (!activeExamId || examSubmitted) return;
-    const interval = setInterval(() => {
-      setTimeLeftSec((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          handleSubmitExam();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [activeExamId, examSubmitted]);
-
   // Handler for Generation
   const handleStartGenerate = async () => {
     if (totalToGenerate < 1) {
-      showToast("Vui lòng chọn ít nhất 1 câu hỏi để sinh.");
+      showToast(en ? "Please select at least 1 question to generate." : "Vui lòng chọn ít nhất 1 câu hỏi để sinh.");
       return;
     }
     const batches = splitPlanIntoBatches(genPlan, 8);
@@ -216,7 +224,9 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
 
     try {
       for (let i = 0; i < batches.length; i++) {
-        setGenProgressText(`Đang sinh mẻ ${i + 1}/${batches.length}...`);
+        setGenProgressText(
+          en ? `Generating batch ${i + 1}/${batches.length}...` : `Đang sinh mẻ ${i + 1}/${batches.length}...`,
+        );
         const res = await generateMutation.mutateAsync({
           notebookId,
           plan: batches[i],
@@ -226,12 +236,16 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
         totalInserted += res.inserted;
         totalDuplicates += res.duplicates;
       }
-      showToast(`Hoàn tất! Đã thêm ${totalInserted} câu hỏi mới (${totalDuplicates} câu trùng đã lọc).`);
+      showToast(
+        en
+          ? `Done! Added ${totalInserted} new questions (${totalDuplicates} duplicates filtered).`
+          : `Hoàn tất! Đã thêm ${totalInserted} câu hỏi mới (${totalDuplicates} câu trùng đã lọc).`,
+      );
       utils.questionBank.list.invalidate({ notebookId });
       utils.questionBank.stats.invalidate({ notebookId });
       setTab("bank");
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Lỗi khi sinh câu hỏi";
+      const msg = err instanceof Error ? err.message : (en ? "Failed to generate questions" : "Lỗi khi sinh câu hỏi");
       showToast(msg);
     } finally {
       setIsGenerating(false);
@@ -251,20 +265,41 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
       setSubmissionResult(res as unknown as ExamSubmission);
       setExamSubmitted(true);
       utils.questionBank.listAttempts.invalidate({ notebookId });
-      showToast(`AI đã chấm xong! Điểm số: ${res.score}/${res.maxScore} (${res.percent}%)`);
+      showToast(
+        en
+          ? `AI grading complete! Score: ${res.score}/${res.maxScore} (${res.percent}%)`
+          : `AI đã chấm xong! Điểm số: ${res.score}/${res.maxScore} (${res.percent}%)`,
+      );
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Lỗi khi chấm bài thi";
+      const msg = err instanceof Error ? err.message : (en ? "Failed to grade exam" : "Lỗi khi chấm bài thi");
       showToast(msg);
     } finally {
       setIsGradingWithAi(false);
     }
   };
 
+  // Timer countdown for exam
+  // biome-ignore lint/correctness/useExhaustiveDependencies: handleSubmitExam is triggered when timer hits 0
+  useEffect(() => {
+    if (!activeExamId || examSubmitted) return;
+    const interval = setInterval(() => {
+      setTimeLeftSec((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          handleSubmitExam();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [activeExamId, examSubmitted]);
+
   // Handler for Export Moodle XML
   const handleExportMoodleXml = () => {
     const questions = listQuery.data || [];
     if (questions.length === 0) {
-      showToast("Không có câu hỏi để xuất Moodle XML");
+      showToast(en ? "No questions available to export as Moodle XML" : "Không có câu hỏi để xuất Moodle XML");
       return;
     }
     const xml = exportToMoodleXml(
@@ -278,14 +313,18 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
     link.download = `moodle_quiz_${notebookId.slice(0, 8)}.xml`;
     link.click();
     URL.revokeObjectURL(url);
-    showToast("Đã xuất bộ đề chuẩn Moodle XML sẵn sàng nạp vào LMS ICTU!");
+    showToast(
+      en
+        ? "Exported Moodle XML quiz package ready for LMS import!"
+        : "Đã xuất bộ đề chuẩn Moodle XML sẵn sàng nạp vào LMS ICTU!",
+    );
   };
 
   // Handler for Export GIFT Format
   const handleExportGift = () => {
     const questions = listQuery.data || [];
     if (questions.length === 0) {
-      showToast("Không có câu hỏi để xuất GIFT");
+      showToast(en ? "No questions available to export as GIFT" : "Không có câu hỏi để xuất GIFT");
       return;
     }
     const gift = exportToGift(
@@ -299,14 +338,14 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
     link.download = `moodle_gift_${notebookId.slice(0, 8)}.gift.txt`;
     link.click();
     URL.revokeObjectURL(url);
-    showToast("Đã xuất bộ đề định dạng GIFT cho Moodle!");
+    showToast(en ? "Exported GIFT format quiz for Moodle!" : "Đã xuất bộ đề định dạng GIFT cho Moodle!");
   };
 
   // Handler for Export CSV with Watermark
   const handleExportCsv = () => {
     const questions = listQuery.data || [];
     if (questions.length === 0) {
-      showToast("Không có câu hỏi để xuất CSV");
+      showToast(en ? "No questions available to export as CSV" : "Không có câu hỏi để xuất CSV");
       return;
     }
     const wm = buildWatermark(notebookId);
@@ -316,23 +355,41 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
       `# Document ID: ${wm.documentId} | Generated At: ${wm.generatedAt}`,
       `# ------------------------------------------------------------`,
     ];
-    const headers = [
-      "ID",
-      "Loại câu",
-      "Mức Bloom",
-      "Độ khó",
-      "Trạng thái duyệt",
-      "Bloom GV xác nhận",
-      "Nội dung câu hỏi",
-      "Phương án A",
-      "Phương án B",
-      "Phương án C",
-      "Phương án D",
-      "Đáp án đúng",
-      "Đáp án mẫu / Rubric",
-      "Giải thích",
-      "Trích dẫn nguồn",
-    ];
+    const headers = en
+      ? [
+          "ID",
+          "Type",
+          "Bloom Level",
+          "Difficulty",
+          "Review Status",
+          "Reviewed Bloom",
+          "Question",
+          "Option A",
+          "Option B",
+          "Option C",
+          "Option D",
+          "Correct Answer",
+          "Model Answer / Rubric",
+          "Explanation",
+          "Source Excerpt",
+        ]
+      : [
+          "ID",
+          "Loại câu",
+          "Mức Bloom",
+          "Độ khó",
+          "Trạng thái duyệt",
+          "Bloom GV xác nhận",
+          "Nội dung câu hỏi",
+          "Phương án A",
+          "Phương án B",
+          "Phương án C",
+          "Phương án D",
+          "Đáp án đúng",
+          "Đáp án mẫu / Rubric",
+          "Giải thích",
+          "Trích dẫn nguồn",
+        ];
     const rows = questions.map((q) => {
       const opts = q.options || [];
       return [
@@ -348,13 +405,13 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
         `"${(opts[2] || "").replace(/"/g, '""')}"`,
         `"${(opts[3] || "").replace(/"/g, '""')}"`,
         `"${q.answerIndex !== null ? ["A", "B", "C", "D"][q.answerIndex] : ""}"`,
-        `"${((q.modelAnswer || "") + (q.rubric ? " | " + q.rubric : "")).replace(/"/g, '""')}"`,
+        `"${((q.modelAnswer || "") + (q.rubric ? ` | ${q.rubric}` : "")).replace(/"/g, '""')}"`,
         `"${(q.explanation || "").replace(/"/g, '""')}"`,
         `"${(q.sourceExcerpt || "").replace(/"/g, '""')}"`,
       ].join(",");
     });
     const csvContent =
-      "\uFEFF" + [...watermarkHeaders, headers.join(","), ...rows].join("\r\n");
+      `\uFEFF${[...watermarkHeaders, headers.join(","), ...rows].join("\r\n")}`;
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -362,7 +419,11 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
     link.download = `ngan_hang_cau_hoi_bloom_${notebookId.slice(0, 8)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
-    showToast("Đã tải xuống file CSV ngân hàng câu hỏi (đã đóng dấu bản quyền)");
+    showToast(
+      en
+        ? "Downloaded watermarked question bank CSV"
+        : "Đã tải xuống file CSV ngân hàng câu hỏi (đã đóng dấu bản quyền)",
+    );
   };
 
   useEffect(() => {
@@ -392,20 +453,23 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-lg font-bold text-fg">
-                  AI Class Room — Ngân hàng câu hỏi & Đề thi
+                  {en ? "AI Class Room — Question Bank & Exams" : "AI Class Room — Ngân hàng câu hỏi & Đề thi"}
                 </h2>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
                   Bloom 85%+ • Moodle LMS
                 </span>
               </div>
               <p className="text-xs text-fg-muted">
-                Thang 6 bậc Bloom, chống trùng qua embedding, chấm tự động có nhận xét AI & tích hợp LMS ICTU
+                {en
+                  ? "6-level Bloom taxonomy, embedding deduplication, automated AI grading & Moodle LMS integration"
+                  : "Thang 6 bậc Bloom, chống trùng qua embedding, chấm tự động có nhận xét AI & tích hợp LMS ICTU"}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label={en ? "Close" : "Đóng"}
             className="p-1.5 rounded-lg hover:bg-surface text-fg-muted hover:text-fg transition-colors"
           >
             <span className="material-symbols-outlined text-xl">close</span>
@@ -424,7 +488,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
             }`}
           >
             <span className="material-symbols-outlined text-[17px]">inventory_2</span>
-            Ngân hàng & Duyệt
+            {en ? "Bank & Review" : "Ngân hàng & Duyệt"}
             {statsQuery.data && (
               <span className="ml-1 px-1.5 py-0.2 rounded-full bg-surface border border-border-subtle text-[10px]">
                 {statsQuery.data.total}
@@ -442,7 +506,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
             }`}
           >
             <span className="material-symbols-outlined text-[17px]">auto_awesome</span>
-            Sinh câu hỏi mới
+            {en ? "Generate Questions" : "Sinh câu hỏi mới"}
           </button>
 
           <button
@@ -455,7 +519,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
             }`}
           >
             <span className="material-symbols-outlined text-[17px]">analytics</span>
-            Đo lường & Nghiệm thu
+            {en ? "Metrics & QA" : "Đo lường & Nghiệm thu"}
           </button>
 
           <button
@@ -468,7 +532,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
             }`}
           >
             <span className="material-symbols-outlined text-[17px]">timer</span>
-            Đề thi 15 phút
+            {en ? "15-Min Exams" : "Đề thi 15 phút"}
             {examsQuery.data && (
               <span className="ml-1 px-1.5 py-0.2 rounded-full bg-surface border border-border-subtle text-[10px]">
                 {examsQuery.data.length}
@@ -486,7 +550,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
             }`}
           >
             <span className="material-symbols-outlined text-[17px]">history</span>
-            Lịch sử làm bài
+            {en ? "Attempt History" : "Lịch sử làm bài"}
             {attemptsQuery.data && (
               <span className="ml-1 px-1.5 py-0.2 rounded-full bg-surface border border-border-subtle text-[10px]">
                 {attemptsQuery.data.length}
@@ -502,10 +566,14 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
             <div className="max-w-2xl mx-auto space-y-6">
               <div className="p-4 rounded-xl bg-elevated border border-border-subtle">
                 <h3 className="text-sm font-bold text-fg mb-1">
-                  Thiết lập số lượng câu hỏi theo thang Bloom
+                  {en
+                    ? "Configure question count by Bloom taxonomy"
+                    : "Thiết lập số lượng câu hỏi theo thang Bloom"}
                 </h3>
                 <p className="text-xs text-fg-muted mb-4">
-                  Hệ thống sẽ lấy các đoạn chunk từ tài liệu, sinh câu hỏi và tự động khử trùng lặp qua vector embedding.
+                  {en
+                    ? "The system extracts document chunks, generates questions, and automatically deduplicates via vector embeddings."
+                    : "Hệ thống sẽ lấy các đoạn chunk từ tài liệu, sinh câu hỏi và tự động khử trùng lặp qua vector embedding."}
                 </p>
 
                 <div className="space-y-3">
@@ -516,15 +584,15 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                     >
                       <div className="flex items-center gap-2.5">
                         <span className={`text-[11px] font-bold px-2 py-0.5 rounded border uppercase ${BLOOM_COLORS[level]}`}>
-                          {BLOOM_LABELS_VI[level]}
+                          {bloomLabels[level]}
                         </span>
                         <span className="text-xs text-fg-secondary">
-                          {level === "remember" && "Định nghĩa, sự kiện, công thức"}
-                          {level === "understand" && "Giải thích, so sánh, phân loại"}
-                          {level === "apply" && "Giải quyết bài toán, vận dụng tình huống"}
-                          {level === "analyze" && "Phân rã thành phần, quan hệ nguyên nhân"}
-                          {level === "evaluate" && "Phán đoán, bảo vệ quan điểm theo tiêu chí"}
-                          {level === "create" && "Đề xuất giải pháp mới, thiết kế mô hình"}
+                          {level === "remember" && (en ? "Definitions, facts, formulas" : "Định nghĩa, sự kiện, công thức")}
+                          {level === "understand" && (en ? "Explain, compare, classify" : "Giải thích, so sánh, phân loại")}
+                          {level === "apply" && (en ? "Solve problems, apply to scenarios" : "Giải quyết bài toán, vận dụng tình huống")}
+                          {level === "analyze" && (en ? "Break down components, cause-effect" : "Phân rã thành phần, quan hệ nguyên nhân")}
+                          {level === "evaluate" && (en ? "Judge, defend viewpoints by criteria" : "Phán đoán, bảo vệ quan điểm theo tiêu chí")}
+                          {level === "create" && (en ? "Propose new solutions, design models" : "Đề xuất giải pháp mới, thiết kế mô hình")}
                         </span>
                       </div>
 
@@ -564,25 +632,33 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl bg-elevated border border-border-subtle">
-                  <label className="text-xs font-semibold text-fg block mb-2">
-                    Loại câu hỏi
+                  <label htmlFor="qb-gen-type" className="text-xs font-semibold text-fg block mb-2">
+                    {en ? "Question type" : "Loại câu hỏi"}
                   </label>
                   <select
+                    id="qb-gen-type"
                     value={genType}
                     onChange={(e) => setGenType(e.target.value as "mixed" | "mcq" | "short")}
                     className="w-full text-xs p-2.5 rounded-lg bg-surface border border-border-subtle text-fg focus:outline-none focus:border-emerald-500"
                   >
-                    <option value="mixed">Trộn cả hai (70% Trắc nghiệm / 30% Câu ngắn)</option>
-                    <option value="mcq">Chỉ trắc nghiệm 4 lựa chọn (MCQ)</option>
-                    <option value="short">Chỉ câu trả lời ngắn (Kèm rubric)</option>
+                    <option value="mixed">
+                      {en ? "Mixed (70% MCQ / 30% Short Answer)" : "Trộn cả hai (70% Trắc nghiệm / 30% Câu ngắn)"}
+                    </option>
+                    <option value="mcq">
+                      {en ? "4-option Multiple Choice (MCQ) only" : "Chỉ trắc nghiệm 4 lựa chọn (MCQ)"}
+                    </option>
+                    <option value="short">
+                      {en ? "Short Answer only (with rubric)" : "Chỉ câu trả lời ngắn (Kèm rubric)"}
+                    </option>
                   </select>
                 </div>
 
                 <div className="p-4 rounded-xl bg-elevated border border-border-subtle">
-                  <label className="text-xs font-semibold text-fg block mb-2">
-                    Ngôn ngữ câu hỏi
+                  <label htmlFor="qb-gen-lang" className="text-xs font-semibold text-fg block mb-2">
+                    {en ? "Question language" : "Ngôn ngữ câu hỏi"}
                   </label>
                   <select
+                    id="qb-gen-lang"
                     value={genLang}
                     onChange={(e) => setGenLang(e.target.value as "vi" | "en")}
                     className="w-full text-xs p-2.5 rounded-lg bg-surface border border-border-subtle text-fg focus:outline-none focus:border-emerald-500"
@@ -596,10 +672,14 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
               <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
                 <div>
                   <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
-                    Tổng số câu cần sinh: {totalToGenerate} câu
+                    {en
+                      ? `Total questions to generate: ${totalToGenerate}`
+                      : `Tổng số câu cần sinh: ${totalToGenerate} câu`}
                   </p>
                   <p className="text-xs text-emerald-600 dark:text-emerald-400">
-                    Sẽ được chia thành {Math.ceil(totalToGenerate / 8)} mẻ gọi AI để tránh serverless timeout.
+                    {en
+                      ? `Split into ${Math.ceil(totalToGenerate / 8)} AI batch calls to avoid serverless timeouts.`
+                      : `Sẽ được chia thành ${Math.ceil(totalToGenerate / 8)} mẻ gọi AI để tránh serverless timeout.`}
                   </p>
                 </div>
 
@@ -614,14 +694,14 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                       <span className="material-symbols-outlined text-[16px] animate-spin">
                         progress_activity
                       </span>
-                      {genProgressText || "Đang xử lý..."}
+                      {genProgressText || (en ? "Processing..." : "Đang xử lý...")}
                     </>
                   ) : (
                     <>
                       <span className="material-symbols-outlined text-[18px]">
                         bolt
                       </span>
-                      Bắt đầu sinh câu hỏi
+                      {en ? "Start generating" : "Bắt đầu sinh câu hỏi"}
                     </>
                   )}
                 </button>
@@ -635,28 +715,32 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
               {/* Filter Bar with Export Actions */}
               <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-elevated border border-border-subtle">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold text-fg-muted mr-1">Lọc:</span>
+                  <span className="text-xs font-semibold text-fg-muted mr-1">
+                    {en ? "Filter:" : "Lọc:"}
+                  </span>
                   <select
                     value={filterStatus}
                     onChange={(e) => setFilterStatus(e.target.value)}
+                    aria-label={en ? "Filter by review status" : "Lọc theo trạng thái duyệt"}
                     className="text-xs p-1.5 rounded-lg bg-surface border border-border-subtle text-fg"
                   >
-                    <option value="all">Tất cả trạng thái</option>
-                    <option value="pending">⏳ Chờ duyệt (Pending)</option>
-                    <option value="approved">✅ Đã duyệt (Approved)</option>
-                    <option value="edited">✏️ Đã sửa (Edited)</option>
-                    <option value="rejected">❌ Bị loại (Rejected)</option>
+                    <option value="all">{en ? "All statuses" : "Tất cả trạng thái"}</option>
+                    <option value="pending">{en ? "⏳ Pending review" : "⏳ Chờ duyệt (Pending)"}</option>
+                    <option value="approved">{en ? "✅ Approved" : "✅ Đã duyệt (Approved)"}</option>
+                    <option value="edited">{en ? "✏️ Edited" : "✏️ Đã sửa (Edited)"}</option>
+                    <option value="rejected">{en ? "❌ Rejected" : "❌ Bị loại (Rejected)"}</option>
                   </select>
 
                   <select
                     value={filterBloom}
                     onChange={(e) => setFilterBloom(e.target.value)}
+                    aria-label={en ? "Filter by Bloom level" : "Lọc theo mức Bloom"}
                     className="text-xs p-1.5 rounded-lg bg-surface border border-border-subtle text-fg"
                   >
-                    <option value="all">Tất cả mức Bloom</option>
+                    <option value="all">{en ? "All Bloom levels" : "Tất cả mức Bloom"}</option>
                     {BLOOM_LEVELS.map((b) => (
                       <option key={b} value={b}>
-                        {BLOOM_LABELS_VI[b]} ({b})
+                        {bloomLabels[b]} ({b})
                       </option>
                     ))}
                   </select>
@@ -667,7 +751,11 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                   <button
                     type="button"
                     onClick={handleExportMoodleXml}
-                    title="Xuất file Moodle XML để import vào Question Bank của Moodle LMS"
+                    title={
+                      en
+                        ? "Export Moodle XML file to import into Moodle LMS Question Bank"
+                        : "Xuất file Moodle XML để import vào Question Bank của Moodle LMS"
+                    }
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-500/10 hover:bg-orange-500/20 text-orange-600 dark:text-orange-400 border border-orange-500/30 text-xs font-semibold"
                   >
                     <span className="material-symbols-outlined text-[15px]">extension</span>
@@ -677,7 +765,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                   <button
                     type="button"
                     onClick={handleExportGift}
-                    title="Xuất định dạng Moodle GIFT format"
+                    title={en ? "Export Moodle GIFT format" : "Xuất định dạng Moodle GIFT format"}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-border-subtle hover:bg-surface/80 text-xs font-medium text-fg-secondary"
                   >
                     <span className="material-symbols-outlined text-[15px]">code</span>
@@ -687,7 +775,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                   <button
                     type="button"
                     onClick={handleExportCsv}
-                    title="Xuất CSV kèm watermark bản quyền"
+                    title={en ? "Export watermarked CSV" : "Xuất CSV kèm watermark bản quyền"}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-border-subtle hover:bg-surface/80 text-xs font-medium text-fg-secondary"
                   >
                     <span className="material-symbols-outlined text-[15px]">download</span>
@@ -700,7 +788,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
                   >
                     <span className="material-symbols-outlined text-[15px]">add</span>
-                    Sinh thêm
+                    {en ? "Generate more" : "Sinh thêm"}
                   </button>
                 </div>
               </div>
@@ -709,14 +797,18 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
               {listQuery.isLoading ? (
                 <div className="p-12 text-center text-fg-muted">
                   <span className="material-symbols-outlined text-3xl animate-spin mb-2">progress_activity</span>
-                  <p className="text-xs">Đang tải ngân hàng câu hỏi...</p>
+                  <p className="text-xs">{en ? "Loading question bank..." : "Đang tải ngân hàng câu hỏi..."}</p>
                 </div>
               ) : (listQuery.data || []).length === 0 ? (
                 <div className="p-12 text-center rounded-2xl border border-dashed border-border-subtle bg-surface/30">
                   <span className="material-symbols-outlined text-4xl text-fg-muted mb-2">quiz</span>
-                  <p className="text-sm font-semibold text-fg">Chưa có câu hỏi nào</p>
+                  <p className="text-sm font-semibold text-fg">
+                    {en ? "No questions yet" : "Chưa có câu hỏi nào"}
+                  </p>
                   <p className="text-xs text-fg-muted mt-1 mb-4">
-                    Nhấn nút "Sinh câu hỏi mới" để AI tạo ngân hàng câu hỏi chuẩn Bloom từ tài liệu của anh.
+                    {en
+                      ? 'Click "Generate Questions" to let AI build a Bloom-aligned question bank from your course materials.'
+                      : 'Nhấn nút "Sinh câu hỏi mới" để AI tạo ngân hàng câu hỏi chuẩn Bloom từ tài liệu của anh.'}
                   </p>
                   <button
                     type="button"
@@ -724,7 +816,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                     className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-2"
                   >
                     <span className="material-symbols-outlined text-[16px]">add</span>
-                    Sinh câu hỏi ngay
+                    {en ? "Generate questions now" : "Sinh câu hỏi ngay"}
                   </button>
                 </div>
               ) : (
@@ -749,17 +841,24 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                             #{idx + 1}
                           </span>
                           <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-surface border border-border-subtle text-fg-secondary">
-                            {q.type === "mcq" ? "Trắc nghiệm 4 lựa chọn" : "Câu trả lời ngắn"}
+                            {q.type === "mcq"
+                              ? (en ? "4-option MCQ" : "Trắc nghiệm 4 lựa chọn")
+                              : (en ? "Short Answer" : "Câu trả lời ngắn")}
                           </span>
                           <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${BLOOM_COLORS[q.bloomLevel as BloomLevel] || ""}`}>
-                            {BLOOM_LABELS_VI[q.bloomLevel as BloomLevel] || q.bloomLevel}
+                            {bloomLabels[q.bloomLevel as BloomLevel] || q.bloomLevel}
                           </span>
                           <span className="text-[10px] px-2 py-0.5 rounded bg-surface border border-border-subtle text-fg-muted">
-                            Độ khó: {q.difficulty === "easy" ? "Dễ" : q.difficulty === "hard" ? "Khó" : "Vừa"}
+                            {en ? "Difficulty: " : "Độ khó: "}
+                            {q.difficulty === "easy"
+                              ? (en ? "Easy" : "Dễ")
+                              : q.difficulty === "hard"
+                              ? (en ? "Hard" : "Khó")
+                              : (en ? "Medium" : "Vừa")}
                           </span>
                           {q.usedCount > 0 && (
                             <span className="text-[10px] px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">
-                              Đã dùng {q.usedCount} lần
+                              {en ? `Used ${q.usedCount}x` : `Đã dùng ${q.usedCount} lần`}
                             </span>
                           )}
                         </div>
@@ -769,25 +868,25 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                           {q.reviewStatus === "approved" && (
                             <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                               <span className="material-symbols-outlined text-[15px]">check_circle</span>
-                              Đã duyệt Đạt
+                              {en ? "Approved" : "Đã duyệt Đạt"}
                             </span>
                           )}
                           {q.reviewStatus === "edited" && (
                             <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1">
                               <span className="material-symbols-outlined text-[15px]">edit_note</span>
-                              Đã chỉnh sửa
+                              {en ? "Edited" : "Đã chỉnh sửa"}
                             </span>
                           )}
                           {q.reviewStatus === "rejected" && (
                             <span className="text-[11px] font-bold text-red-500 flex items-center gap-1">
                               <span className="material-symbols-outlined text-[15px]">cancel</span>
-                              Bị loại
+                              {en ? "Rejected" : "Bị loại"}
                             </span>
                           )}
                           {q.reviewStatus === "pending" && (
                             <span className="text-[11px] font-bold text-amber-500 flex items-center gap-1">
                               <span className="material-symbols-outlined text-[15px]">hourglass_empty</span>
-                              Chờ duyệt
+                              {en ? "Pending review" : "Chờ duyệt"}
                             </span>
                           )}
                         </div>
@@ -805,7 +904,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                             const isCorrect = q.answerIndex === optIdx;
                             return (
                               <div
-                                key={optIdx}
+                                key={`${q.id}-opt-${optIdx}`}
                                 className={`p-2.5 rounded-lg text-xs flex items-start gap-2 border ${
                                   isCorrect
                                     ? "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-500 text-emerald-900 dark:text-emerald-200 font-semibold"
@@ -830,12 +929,16 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                       {q.type === "short" && (
                         <div className="p-3 rounded-lg bg-surface border border-border-subtle mb-3 space-y-1.5 text-xs">
                           <div>
-                            <span className="font-bold text-fg-secondary">Đáp án mẫu: </span>
+                            <span className="font-bold text-fg-secondary">
+                              {en ? "Model answer: " : "Đáp án mẫu: "}
+                            </span>
                             <span className="text-fg">{q.modelAnswer}</span>
                           </div>
                           {q.rubric && (
                             <div>
-                              <span className="font-bold text-fg-secondary">Rubric chấm điểm: </span>
+                              <span className="font-bold text-fg-secondary">
+                                {en ? "Grading rubric: " : "Rubric chấm điểm: "}
+                              </span>
                               <span className="text-fg-muted whitespace-pre-line">{q.rubric}</span>
                             </div>
                           )}
@@ -847,7 +950,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                         <details className="text-xs text-fg-muted mb-3 cursor-pointer">
                           <summary className="hover:text-fg font-medium flex items-center gap-1 select-none">
                             <span className="material-symbols-outlined text-[14px]">format_quote</span>
-                            Xem trích dẫn nguồn tài liệu
+                            {en ? "View source excerpt" : "Xem trích dẫn nguồn tài liệu"}
                           </summary>
                           <div className="mt-1.5 p-2 rounded bg-surface/80 border border-border-subtle italic text-[11px] leading-relaxed">
                             "{q.sourceExcerpt}"
@@ -875,7 +978,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                             }`}
                           >
                             <span className="material-symbols-outlined text-[15px]">check</span>
-                            Đạt
+                            {en ? "Approve" : "Đạt"}
                           </button>
 
                           {/* Edit Button */}
@@ -898,7 +1001,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                             className="px-2.5 py-1.5 rounded-lg bg-surface border border-border-subtle hover:bg-elevated text-fg-secondary flex items-center gap-1"
                           >
                             <span className="material-symbols-outlined text-[15px]">edit</span>
-                            Sửa
+                            {en ? "Edit" : "Sửa"}
                           </button>
 
                           {/* Reject Button */}
@@ -917,7 +1020,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                             }`}
                           >
                             <span className="material-symbols-outlined text-[15px]">close</span>
-                            Loại
+                            {en ? "Reject" : "Loại"}
                           </button>
                         </div>
 
@@ -925,12 +1028,19 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                         <button
                           type="button"
                           onClick={() => {
-                            if (confirm("Anh có chắc muốn xoá câu hỏi này khỏi ngân hàng?")) {
+                            if (
+                              confirm(
+                                en
+                                  ? "Are you sure you want to delete this question from the bank?"
+                                  : "Anh có chắc muốn xoá câu hỏi này khỏi ngân hàng?",
+                              )
+                            ) {
                               deleteMutation.mutate({ id: q.id });
                             }
                           }}
                           className="p-1 rounded text-fg-muted hover:text-red-500 transition-colors"
-                          title="Xoá vĩnh viễn"
+                          title={en ? "Delete permanently" : "Xoá vĩnh viễn"}
+                          aria-label={en ? "Delete permanently" : "Xoá vĩnh viễn"}
                         >
                           <span className="material-symbols-outlined text-[16px]">delete</span>
                         </button>
@@ -948,52 +1058,56 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
               {/* KPI Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-4 rounded-xl bg-elevated border border-border-subtle">
-                  <p className="text-[11px] font-medium text-fg-muted">Tổng số câu trong kho</p>
+                  <p className="text-[11px] font-medium text-fg-muted">
+                    {en ? "Total in bank" : "Tổng số câu trong kho"}
+                  </p>
                   <p className="text-2xl font-bold text-fg mt-1">
                     {statsQuery.data?.total || 0}
                   </p>
                   <p className="text-[10px] text-fg-muted mt-1">
-                    {statsQuery.data?.pending || 0} câu chờ duyệt
+                    {en
+                      ? `${statsQuery.data?.pending || 0} pending review`
+                      : `${statsQuery.data?.pending || 0} câu chờ duyệt`}
                   </p>
                 </div>
 
                 <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
                   <p className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
-                    Tỷ lệ Đạt nghiệm thu
+                    {en ? "Acceptance Pass Rate" : "Tỷ lệ Đạt nghiệm thu"}
                   </p>
                   <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
                     {statsQuery.data?.passRate !== null && statsQuery.data?.passRate !== undefined
                       ? `${(statsQuery.data.passRate * 100).toFixed(1)}%`
-                      : "Chưa đủ"}
+                      : (en ? "N/A" : "Chưa đủ")}
                   </p>
                   <p className="text-[10px] text-emerald-700 dark:text-emerald-400 mt-1">
-                    Mục tiêu đề tài: ≥ 85%
+                    {en ? "Target: ≥ 85%" : "Mục tiêu đề tài: ≥ 85%"}
                   </p>
                 </div>
 
                 <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30">
                   <p className="text-[11px] font-medium text-blue-800 dark:text-blue-300">
-                    Bloom chính xác
+                    {en ? "Bloom Accuracy" : "Bloom chính xác"}
                   </p>
                   <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
                     {statsQuery.data?.bloomAccuracy !== null && statsQuery.data?.bloomAccuracy !== undefined
                       ? `${(statsQuery.data.bloomAccuracy * 100).toFixed(1)}%`
-                      : "Chưa đủ"}
+                      : (en ? "N/A" : "Chưa đủ")}
                   </p>
                   <p className="text-[10px] text-blue-700 dark:text-blue-400 mt-1">
-                    Độ khớp phân loại
+                    {en ? "Classification match" : "Độ khớp phân loại"}
                   </p>
                 </div>
 
                 <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/30">
                   <p className="text-[11px] font-medium text-purple-800 dark:text-purple-300">
-                    Câu hỏi khả dụng
+                    {en ? "Usable Questions" : "Câu hỏi khả dụng"}
                   </p>
                   <p className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
                     {(statsQuery.data?.approved || 0) + (statsQuery.data?.edited || 0)}
                   </p>
                   <p className="text-[10px] text-purple-700 dark:text-purple-400 mt-1">
-                    Sẵn sàng ra đề thi
+                    {en ? "Ready for exams" : "Sẵn sàng ra đề thi"}
                   </p>
                 </div>
               </div>
@@ -1001,7 +1115,9 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
               {/* Bloom Distribution Table */}
               <div className="p-5 rounded-xl bg-elevated border border-border-subtle">
                 <h3 className="text-sm font-bold text-fg mb-3">
-                  Phân bổ câu hỏi theo 6 bậc nhận thức Bloom
+                  {en
+                    ? "Question distribution across 6 Bloom cognitive levels"
+                    : "Phân bổ câu hỏi theo 6 bậc nhận thức Bloom"}
                 </h3>
 
                 <div className="space-y-3">
@@ -1015,10 +1131,11 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold text-fg flex items-center gap-2">
                             <span className={`w-2.5 h-2.5 rounded-full ${BLOOM_COLORS[level].split(" ")[0]}`} />
-                            {BLOOM_LABELS_VI[level]} ({level})
+                            {bloomLabels[level]} ({level})
                           </span>
                           <span className="text-fg-muted">
-                            <b className="text-fg">{info.usable}</b> khả dụng / {info.total} tổng ({percent}%)
+                            <b className="text-fg">{info.usable}</b> {en ? "usable" : "khả dụng"} / {info.total}{" "}
+                            {en ? "total" : "tổng"} ({percent}%)
                           </span>
                         </div>
                         <div className="w-full h-2 rounded-full bg-surface overflow-hidden border border-border-subtle">
@@ -1036,9 +1153,13 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
               {/* Export for Report & LMS */}
               <div className="p-5 rounded-xl bg-surface border border-border-subtle flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                  <h4 className="text-sm font-bold text-fg">Tích hợp LMS & Xuất phụ lục báo cáo</h4>
+                  <h4 className="text-sm font-bold text-fg">
+                    {en ? "LMS Integration & Report Export" : "Tích hợp LMS & Xuất phụ lục báo cáo"}
+                  </h4>
                   <p className="text-xs text-fg-muted mt-0.5">
-                    Xuất câu hỏi chuẩn Moodle XML/GIFT cho hệ thống E-Learning ICTU hoặc tải CSV có Watermark bảo mật.
+                    {en
+                      ? "Export Moodle XML/GIFT for E-Learning LMS or download a watermarked CSV."
+                      : "Xuất câu hỏi chuẩn Moodle XML/GIFT cho hệ thống E-Learning ICTU hoặc tải CSV có Watermark bảo mật."}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1064,7 +1185,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                     className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm"
                   >
                     <span className="material-symbols-outlined text-[16px]">download</span>
-                    CSV có Watermark
+                    {en ? "Watermarked CSV" : "CSV có Watermark"}
                   </button>
                 </div>
               </div>
@@ -1077,9 +1198,13 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
               {/* Header Actions */}
               <div className="flex items-center justify-between p-4 rounded-xl bg-elevated border border-border-subtle">
                 <div>
-                  <h3 className="text-sm font-bold text-fg">Quản lý Đề kiểm tra 15 phút</h3>
+                  <h3 className="text-sm font-bold text-fg">
+                    {en ? "15-Minute Exam Management" : "Quản lý Đề kiểm tra 15 phút"}
+                  </h3>
                   <p className="text-xs text-fg-muted">
-                    Tạo đề tự động từ các câu hỏi đã duyệt Đạt theo ma trận Bloom, không trùng lặp và có AI chấm điểm.
+                    {en
+                      ? "Automatically build non-overlapping exams from approved questions using a Bloom matrix with AI grading."
+                      : "Tạo đề tự động từ các câu hỏi đã duyệt Đạt theo ma trận Bloom, không trùng lặp và có AI chấm điểm."}
                   </p>
                 </div>
                 <button
@@ -1088,7 +1213,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm"
                 >
                   <span className="material-symbols-outlined text-[17px]">add_task</span>
-                  Tạo đề thi mới
+                  {en ? "Create new exam" : "Tạo đề thi mới"}
                 </button>
               </div>
 
@@ -1096,20 +1221,25 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
               {isCreatingExam && (
                 <div className="p-5 rounded-2xl bg-surface border border-emerald-500/50 shadow-xl space-y-4">
                   <div className="flex items-center justify-between pb-2 border-b border-border-subtle">
-                    <h4 className="text-sm font-bold text-fg">Tạo đề thi mới theo ma trận Bloom</h4>
+                    <h4 className="text-sm font-bold text-fg">
+                      {en ? "Create new exam from Bloom matrix" : "Tạo đề thi mới theo ma trận Bloom"}
+                    </h4>
                     <button
                       type="button"
                       onClick={() => setIsCreatingExam(false)}
                       className="text-fg-muted hover:text-fg text-sm"
                     >
-                      Huỷ
+                      {en ? "Cancel" : "Huỷ"}
                     </button>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-semibold text-fg block mb-1">Tên đề thi</label>
+                      <label htmlFor="qb-exam-title" className="text-xs font-semibold text-fg block mb-1">
+                        {en ? "Exam title" : "Tên đề thi"}
+                      </label>
                       <input
+                        id="qb-exam-title"
                         type="text"
                         value={examTitle}
                         onChange={(e) => setExamTitle(e.target.value)}
@@ -1117,8 +1247,11 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-fg block mb-1">Thời gian làm bài (phút)</label>
+                      <label htmlFor="qb-exam-duration" className="text-xs font-semibold text-fg block mb-1">
+                        {en ? "Duration (minutes)" : "Thời gian làm bài (phút)"}
+                      </label>
                       <input
+                        id="qb-exam-duration"
                         type="number"
                         min={5}
                         max={180}
@@ -1130,9 +1263,11 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold text-fg block mb-2">
-                      Ma trận Bloom (chọn số câu cần lấy từ kho câu đã duyệt)
-                    </label>
+                    <p className="text-xs font-semibold text-fg block mb-2">
+                      {en
+                        ? "Bloom matrix (select question count from approved bank)"
+                        : "Ma trận Bloom (chọn số câu cần lấy từ kho câu đã duyệt)"}
+                    </p>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                       {BLOOM_LEVELS.map((level) => {
                         const usable = statsQuery.data?.byBloom?.[level]?.usable || 0;
@@ -1143,16 +1278,17 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                           >
                             <div>
                               <span className="text-xs font-semibold text-fg block">
-                                {BLOOM_LABELS_VI[level]}
+                                {bloomLabels[level]}
                               </span>
                               <span className="text-[10px] text-fg-muted">
-                                Có sẵn: {usable} câu
+                                {en ? `Available: ${usable}` : `Có sẵn: ${usable} câu`}
                               </span>
                             </div>
                             <input
                               type="number"
                               min={0}
                               max={usable}
+                              aria-label={bloomLabels[level]}
                               value={examMatrix[level] || 0}
                               onChange={(e) =>
                                 setExamMatrix((m) => ({
@@ -1174,7 +1310,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                       onClick={() => setIsCreatingExam(false)}
                       className="px-3 py-1.5 rounded-lg border border-border-subtle text-xs text-fg-secondary"
                     >
-                      Huỷ bỏ
+                      {en ? "Cancel" : "Huỷ bỏ"}
                     </button>
                     <button
                       type="button"
@@ -1189,7 +1325,9 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                       }
                       className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm"
                     >
-                      {createExamMutation.isPending ? "Đang chọn câu..." : "Xác nhận tạo đề"}
+                      {createExamMutation.isPending
+                        ? (en ? "Selecting questions..." : "Đang chọn câu...")
+                        : (en ? "Confirm & create exam" : "Xác nhận tạo đề")}
                     </button>
                   </div>
                 </div>
@@ -1197,10 +1335,16 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
 
               {/* Exams List */}
               {examsQuery.isLoading ? (
-                <div className="p-8 text-center text-fg-muted">Đang tải danh sách đề thi...</div>
+                <div className="p-8 text-center text-fg-muted">
+                  {en ? "Loading exams..." : "Đang tải danh sách đề thi..."}
+                </div>
               ) : (examsQuery.data || []).length === 0 ? (
                 <div className="p-8 text-center rounded-xl border border-dashed border-border-subtle bg-surface/30">
-                  <p className="text-xs text-fg-muted">Chưa có đề thi nào được tạo. Hãy nhấn "Tạo đề thi mới" ở trên!</p>
+                  <p className="text-xs text-fg-muted">
+                    {en
+                      ? 'No exams created yet. Click "Create new exam" above!'
+                      : 'Chưa có đề thi nào được tạo. Hãy nhấn "Tạo đề thi mới" ở trên!'}
+                  </p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1215,11 +1359,13 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                             {exam.title}
                           </h4>
                           <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 font-semibold shrink-0">
-                            {exam.durationMinutes} phút
+                            {exam.durationMinutes} {en ? "min" : "phút"}
                           </span>
                         </div>
                         <p className="text-xs text-fg-muted mb-3">
-                          Gồm {exam.questionCount} câu hỏi chuẩn Bloom
+                          {en
+                            ? `${exam.questionCount} Bloom-aligned questions`
+                            : `Gồm ${exam.questionCount} câu hỏi chuẩn Bloom`}
                         </p>
                       </div>
 
@@ -1236,16 +1382,23 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                           className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"
                         >
                           <span className="material-symbols-outlined text-[15px]">play_arrow</span>
-                          Làm bài thi
+                          {en ? "Take exam" : "Làm bài thi"}
                         </button>
 
                         <button
                           type="button"
                           onClick={() => {
-                            if (confirm("Anh có chắc muốn xoá đề thi này?")) {
+                            if (
+                              confirm(
+                                en
+                                  ? "Are you sure you want to delete this exam?"
+                                  : "Anh có chắc muốn xoá đề thi này?",
+                              )
+                            ) {
                               deleteExamMutation.mutate({ id: exam.id });
                             }
                           }}
+                          aria-label={en ? "Delete exam" : "Xoá đề thi"}
                           className="p-1.5 text-fg-muted hover:text-red-500 transition-colors"
                         >
                           <span className="material-symbols-outlined text-[16px]">delete</span>
@@ -1263,21 +1416,31 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
             <div className="max-w-3xl mx-auto space-y-4">
               <div className="p-4 rounded-xl bg-elevated border border-border-subtle flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-fg">Lịch sử bài thi & Kết quả chấm</h3>
+                  <h3 className="text-sm font-bold text-fg">
+                    {en ? "Exam Attempts & Grading Results" : "Lịch sử bài thi & Kết quả chấm"}
+                  </h3>
                   <p className="text-xs text-fg-muted">
-                    Lưu trữ toàn bộ các lần sinh viên làm bài thi, điểm số và nhận xét chi tiết của AI.
+                    {en
+                      ? "All student exam attempts, scores, and detailed AI feedback."
+                      : "Lưu trữ toàn bộ các lần sinh viên làm bài thi, điểm số và nhận xét chi tiết của AI."}
                   </p>
                 </div>
               </div>
 
               {attemptsQuery.isLoading ? (
-                <div className="p-12 text-center text-fg-muted">Đang tải lịch sử làm bài...</div>
+                <div className="p-12 text-center text-fg-muted">
+                  {en ? "Loading attempt history..." : "Đang tải lịch sử làm bài..."}
+                </div>
               ) : (attemptsQuery.data || []).length === 0 ? (
                 <div className="p-12 text-center rounded-2xl border border-dashed border-border-subtle bg-surface/30">
                   <span className="material-symbols-outlined text-4xl text-fg-muted mb-2">history_edu</span>
-                  <p className="text-sm font-semibold text-fg">Chưa có lượt nộp bài nào</p>
+                  <p className="text-sm font-semibold text-fg">
+                    {en ? "No exam submissions yet" : "Chưa có lượt nộp bài nào"}
+                  </p>
                   <p className="text-xs text-fg-muted mt-1">
-                    Hãy vào tab "Đề thi 15 phút" và bấm "Làm bài thi" để trải nghiệm AI chấm điểm tự động.
+                    {en
+                      ? 'Go to the "15-Min Exams" tab and click "Take exam" to experience automated AI grading.'
+                      : 'Hãy vào tab "Đề thi 15 phút" và bấm "Làm bài thi" để trải nghiệm AI chấm điểm tự động.'}
                   </p>
                 </div>
               ) : (
@@ -1291,7 +1454,8 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold text-fg-muted">#{idx + 1}</span>
                           <span className="text-xs font-bold text-fg">
-                            Lượt nộp: {new Date(att.completedAt).toLocaleString("vi-VN")}
+                            {en ? "Submitted: " : "Lượt nộp: "}
+                            {new Date(att.completedAt).toLocaleString(formatLocaleTag(locale))}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -1302,15 +1466,18 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                               ? "bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300"
                               : "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300"
                           }`}>
-                            {att.score}/{att.maxScore} điểm ({att.percent}%)
+                            {att.score}/{att.maxScore} {en ? "pts" : "điểm"} ({att.percent}%)
                           </span>
                         </div>
                       </div>
 
                       <div className="mt-2 text-xs text-fg-muted flex items-center justify-between pt-2 border-t border-border-subtle/50">
-                        <span className="font-mono text-[11px]">Mã bài: {att.id}</span>
+                        <span className="font-mono text-[11px]">
+                          {en ? "Submission ID: " : "Mã bài: "}
+                          {att.id}
+                        </span>
                         <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                          Đã chấm tự động bởi AI
+                          {en ? "Auto-graded by AI" : "Đã chấm tự động bởi AI"}
                         </span>
                       </div>
                     </div>
@@ -1330,7 +1497,9 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                     {activeExamQuery.data?.title}
                   </h3>
                   <p className="text-xs text-fg-muted">
-                    {examSubmitted ? "Đã hoàn thành — Kết quả chấm bài" : "Thời gian còn lại:"}
+                    {examSubmitted
+                      ? (en ? "Completed — Grading Results" : "Đã hoàn thành — Kết quả chấm bài")
+                      : (en ? "Time remaining:" : "Thời gian còn lại:")}
                   </p>
                 </div>
 
@@ -1351,7 +1520,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                     }}
                     className="px-3 py-1.5 rounded-lg bg-surface border border-border-subtle hover:bg-surface/80 text-xs font-semibold text-fg-secondary"
                   >
-                    Quay lại danh sách
+                    {en ? "Back to list" : "Quay lại danh sách"}
                   </button>
 
                   {!examSubmitted && (
@@ -1366,10 +1535,10 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                           <span className="material-symbols-outlined text-[15px] animate-spin">
                             progress_activity
                           </span>
-                          AI đang chấm bài...
+                          {en ? "AI grading..." : "AI đang chấm bài..."}
                         </>
                       ) : (
-                        "Nộp bài"
+                        en ? "Submit exam" : "Nộp bài"
                       )}
                     </button>
                   )}
@@ -1381,9 +1550,13 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                 <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-teal-500/15 to-blue-500/15 border border-emerald-500/30 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="text-base font-bold text-fg">Kết quả chấm thi tự động bởi AI</h4>
+                      <h4 className="text-base font-bold text-fg">
+                        {en ? "Automated AI Grading Result" : "Kết quả chấm thi tự động bởi AI"}
+                      </h4>
                       <p className="text-xs text-fg-muted mt-0.5">
-                        Hệ thống đã chấm tự động trắc nghiệm khách quan và đánh giá câu trả lời ngắn theo Rubric.
+                        {en
+                          ? "Objective MCQs and rubric-based short answers have been automatically evaluated."
+                          : "Hệ thống đã chấm tự động trắc nghiệm khách quan và đánh giá câu trả lời ngắn theo Rubric."}
                       </p>
                     </div>
                     <div className="text-right">
@@ -1391,15 +1564,18 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                         {submissionResult.score}/{submissionResult.maxScore}
                       </span>
                       <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                        Đạt {submissionResult.percent}%
+                        {en ? `Score: ${submissionResult.percent}%` : `Đạt ${submissionResult.percent}%`}
                       </p>
                     </div>
                   </div>
 
                   {/* Watermark certificate line */}
                   <div className="pt-2 border-t border-emerald-500/20 flex items-center justify-between text-[11px] text-fg-muted font-mono">
-                    <span>🛡️ AI Class Room — ICTU • Mã xác thực bài thi: {submissionResult.id}</span>
-                    <span>Bảo mật nội dung học liệu</span>
+                    <span>
+                      🛡️ AI Class Room — ICTU • {en ? "Verification ID: " : "Mã xác thực bài thi: "}
+                      {submissionResult.id}
+                    </span>
+                    <span>{en ? "Protected courseware" : "Bảo mật nội dung học liệu"}</span>
                   </div>
                 </div>
               )}
@@ -1425,13 +1601,13 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold text-fg-muted">
-                            Câu {idx + 1}
+                            {en ? `Question ${idx + 1}` : `Câu ${idx + 1}`}
                           </span>
                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded border uppercase ${BLOOM_COLORS[q.bloomLevel as BloomLevel] || ""}`}>
-                            {BLOOM_LABELS_VI[q.bloomLevel as BloomLevel] || q.bloomLevel}
+                            {bloomLabels[q.bloomLevel as BloomLevel] || q.bloomLevel}
                           </span>
                           <span className="text-[10px] text-fg-muted">
-                            ({isMcq ? "Trắc nghiệm" : "Tự luận ngắn"})
+                            ({isMcq ? (en ? "Multiple Choice" : "Trắc nghiệm") : (en ? "Short Answer" : "Tự luận ngắn")})
                           </span>
                         </div>
 
@@ -1442,7 +1618,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
                               : "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300"
                           }`}>
-                            +{gradeInfo.score}/{gradeInfo.maxScore} điểm
+                            +{gradeInfo.score}/{gradeInfo.maxScore} {en ? "pts" : "điểm"}
                           </span>
                         )}
                       </div>
@@ -1470,7 +1646,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
 
                             return (
                               <button
-                                key={optIdx}
+                                key={`${q.id}-exam-opt-${optIdx}`}
                                 type="button"
                                 disabled={examSubmitted}
                                 onClick={() =>
@@ -1509,7 +1685,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                                 [q.id]: e.target.value,
                               }))
                             }
-                            placeholder="Nhập câu trả lời ngắn của anh..."
+                            placeholder={en ? "Enter your short answer..." : "Nhập câu trả lời ngắn của anh..."}
                             className="w-full text-xs p-3 rounded-lg bg-surface border border-border-subtle text-fg focus:outline-none focus:border-emerald-500"
                           />
                         </div>
@@ -1520,19 +1696,19 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                         <div className="mt-3 p-3 rounded-lg bg-elevated border border-border-subtle text-xs space-y-1.5">
                           <div className="flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400">
                             <span className="material-symbols-outlined text-[16px]">psychology</span>
-                            <span>Nhận xét của Giảng viên AI:</span>
+                            <span>{en ? "AI Instructor Feedback:" : "Nhận xét của Giảng viên AI:"}</span>
                           </div>
                           <p className="text-fg leading-relaxed">
                             {gradeInfo.feedback}
                           </p>
                           {q.modelAnswer && (
                             <div className="pt-2 border-t border-border-subtle/50 text-fg-muted">
-                              <b>Đáp án mẫu chuẩn:</b> {q.modelAnswer}
+                              <b>{en ? "Model answer:" : "Đáp án mẫu chuẩn:"}</b> {q.modelAnswer}
                             </div>
                           )}
                           {q.rubric && (
                             <div className="text-fg-muted whitespace-pre-line">
-                              <b>Rubric tham chiếu:</b> {q.rubric}
+                              <b>{en ? "Reference rubric:" : "Rubric tham chiếu:"}</b> {q.rubric}
                             </div>
                           )}
                         </div>
@@ -1550,19 +1726,24 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
           <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-sm">
             <div className="w-full max-w-xl max-h-[85vh] overflow-y-auto p-5 rounded-2xl bg-surface border border-border-subtle shadow-2xl space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-border-subtle">
-                <h4 className="text-sm font-bold text-fg">Chỉnh sửa câu hỏi & Mức Bloom</h4>
+                <h4 className="text-sm font-bold text-fg">
+                  {en ? "Edit Question & Bloom Level" : "Chỉnh sửa câu hỏi & Mức Bloom"}
+                </h4>
                 <button
                   type="button"
                   onClick={() => setEditingQuestion(null)}
                   className="text-fg-muted hover:text-fg text-sm"
                 >
-                  Huỷ
+                  {en ? "Cancel" : "Huỷ"}
                 </button>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-fg block mb-1">Nội dung câu hỏi</label>
+                <label htmlFor="qb-edit-question" className="text-xs font-semibold text-fg block mb-1">
+                  {en ? "Question text" : "Nội dung câu hỏi"}
+                </label>
                 <textarea
+                  id="qb-edit-question"
                   rows={3}
                   value={editingQuestion.question}
                   onChange={(e) =>
@@ -1574,8 +1755,11 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-fg block mb-1">Xác nhận mức Bloom</label>
+                  <label htmlFor="qb-edit-bloom" className="text-xs font-semibold text-fg block mb-1">
+                    {en ? "Confirmed Bloom level" : "Xác nhận mức Bloom"}
+                  </label>
                   <select
+                    id="qb-edit-bloom"
                     value={editingQuestion.reviewedBloom}
                     onChange={(e) =>
                       setEditingQuestion((p) => p && { ...p, reviewedBloom: e.target.value as BloomLevel })
@@ -1584,24 +1768,27 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                   >
                     {BLOOM_LEVELS.map((b) => (
                       <option key={b} value={b}>
-                        {BLOOM_LABELS_VI[b]} ({b})
+                        {bloomLabels[b]} ({b})
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-fg block mb-1">Độ khó</label>
+                  <label htmlFor="qb-edit-difficulty" className="text-xs font-semibold text-fg block mb-1">
+                    {en ? "Difficulty" : "Độ khó"}
+                  </label>
                   <select
+                    id="qb-edit-difficulty"
                     value={editingQuestion.difficulty}
                     onChange={(e) =>
                       setEditingQuestion((p) => p && { ...p, difficulty: e.target.value as "easy" | "medium" | "hard" })
                     }
                     className="w-full text-xs p-2 rounded-lg bg-elevated border border-border-subtle text-fg"
                   >
-                    <option value="easy">Dễ</option>
-                    <option value="medium">Vừa</option>
-                    <option value="hard">Khó</option>
+                    <option value="easy">{en ? "Easy" : "Dễ"}</option>
+                    <option value="medium">{en ? "Medium" : "Vừa"}</option>
+                    <option value="hard">{en ? "Hard" : "Khó"}</option>
                   </select>
                 </div>
               </div>
@@ -1609,14 +1796,17 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
               {/* Options for MCQ */}
               {editingQuestion.type === "mcq" && (
                 <div className="space-y-2">
-                  <label className="text-xs font-semibold text-fg block">
-                    4 Phương án (Chọn nút tròn để đặt đáp án đúng)
-                  </label>
+                  <p className="text-xs font-semibold text-fg block">
+                    {en
+                      ? "4 Options (select radio button for the correct answer)"
+                      : "4 Phương án (Chọn nút tròn để đặt đáp án đúng)"}
+                  </p>
                   {editingQuestion.options.map((opt, i) => (
-                    <div key={i} className="flex items-center gap-2">
+                    <div key={`edit-opt-${["A", "B", "C", "D"][i] || i}`} className="flex items-center gap-2">
                       <input
                         type="radio"
                         name="correctAnswer"
+                        aria-label={en ? `Option ${i + 1} is correct` : `Phương án ${i + 1} là đáp án đúng`}
                         checked={editingQuestion.answerIndex === i}
                         onChange={() =>
                           setEditingQuestion((p) => p && { ...p, answerIndex: i })
@@ -1625,6 +1815,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                       />
                       <input
                         type="text"
+                        aria-label={en ? `Option ${i + 1}` : `Phương án ${i + 1}`}
                         value={opt}
                         onChange={(e) => {
                           const newOpts = [...editingQuestion.options];
@@ -1642,8 +1833,11 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
               {editingQuestion.type === "short" && (
                 <div className="space-y-2">
                   <div>
-                    <label className="text-xs font-semibold text-fg block mb-1">Đáp án mẫu</label>
+                    <label htmlFor="qb-edit-model-answer" className="text-xs font-semibold text-fg block mb-1">
+                      {en ? "Model answer" : "Đáp án mẫu"}
+                    </label>
                     <textarea
+                      id="qb-edit-model-answer"
                       rows={2}
                       value={editingQuestion.modelAnswer}
                       onChange={(e) =>
@@ -1653,8 +1847,11 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-fg block mb-1">Rubric chấm điểm</label>
+                    <label htmlFor="qb-edit-rubric" className="text-xs font-semibold text-fg block mb-1">
+                      {en ? "Grading rubric" : "Rubric chấm điểm"}
+                    </label>
                     <textarea
+                      id="qb-edit-rubric"
                       rows={2}
                       value={editingQuestion.rubric}
                       onChange={(e) =>
@@ -1672,7 +1869,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                   onClick={() => setEditingQuestion(null)}
                   className="px-3 py-1.5 rounded-lg border border-border-subtle text-xs text-fg-secondary"
                 >
-                  Huỷ
+                  {en ? "Cancel" : "Huỷ"}
                 </button>
                 <button
                   type="button"
@@ -1690,7 +1887,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                   }
                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm"
                 >
-                  Lưu thay đổi (Đánh dấu Đã sửa)
+                  {en ? "Save changes (Mark as Edited)" : "Lưu thay đổi (Đánh dấu Đã sửa)"}
                 </button>
               </div>
             </div>

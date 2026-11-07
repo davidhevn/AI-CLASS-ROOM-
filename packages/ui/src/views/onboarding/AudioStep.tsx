@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "../../contexts";
 import { trpc } from "../../trpc/client";
 
 /**
@@ -29,6 +30,8 @@ export function AudioStep({
   onContinue: () => void;
   onSkip: () => void;
 }) {
+  const { locale } = useLocale();
+  const en = locale === "en";
   const [mode, setMode] = useState<"bundled" | "deepgram">("bundled");
   const [deepgramKey, setDeepgramKey] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +55,11 @@ export function AudioStep({
         // plausibly Deepgram-shaped — they all start with a long
         // hex/base64 string today.
         if (!deepgramKey.trim() && !existingDeepgram) {
-          setError("Paste your Deepgram API key first.");
+          setError(
+            en
+              ? "Paste your Deepgram API key first."
+              : "Vui lòng dán khóa API Deepgram của bạn trước.",
+          );
           return;
         }
         if (deepgramKey.trim()) {
@@ -79,15 +86,17 @@ export function AudioStep({
     <div className="space-y-6">
       <div>
         <p className="text-[11px] font-bold uppercase tracking-widest text-fg-muted mb-3">
-          Step 4 · Optional
+          {en ? "Step 4 · Optional" : "Bước 4 · Tuỳ chọn"}
         </p>
         <h1 className="text-3xl sm:text-4xl font-medium tracking-tighter mb-2">
-          Want conversational audio lecture summaries?
+          {en
+            ? "Want conversational audio lecture summaries?"
+            : "Bạn có muốn tóm tắt bài giảng bằng âm thanh hội thoại?"}
         </h1>
         <p className="text-fg-secondary text-sm leading-relaxed max-w-xl">
-          Two AI hosts read through your sources in a 3–15 minute conversation.
-          Use the bundled model (already on disk, free) or Deepgram if you want
-          studio-grade voices.
+          {en
+            ? "Two AI hosts read through your sources in a 3–15 minute conversation. Use the bundled model (already on disk, free) or Deepgram if you want studio-grade voices."
+            : "Hai người dẫn AI sẽ trao đổi về học liệu của bạn trong cuộc trò chuyện dài 3–15 phút. Hãy dùng mô hình tích hợp sẵn (miễn phí trên máy) hoặc Deepgram nếu bạn muốn giọng đọc chất lượng phòng thu."}
         </p>
       </div>
 
@@ -96,19 +105,37 @@ export function AudioStep({
           active={mode === "bundled"}
           onClick={() => setMode("bundled")}
           icon="package_2"
-          title="Built-in Kokoro (recommended)"
-          tagline="Bundled · ~80MB · CPU"
-          body="Already on your machine. Two natural-sounding voices (am_michael, af_bella). ~10 seconds per script segment on a modern laptop."
-          badge="Free"
+          title={
+            en
+              ? "Built-in Kokoro (recommended)"
+              : "Kokoro tích hợp sẵn (khuyên dùng)"
+          }
+          tagline={
+            en ? "Bundled · ~80MB · CPU" : "Tích hợp sẵn · ~80MB · CPU"
+          }
+          body={
+            en
+              ? "Already on your machine. Two natural-sounding voices (am_michael, af_bella). ~10 seconds per script segment on a modern laptop."
+              : "Có sẵn trên máy của bạn với hai giọng đọc tự nhiên (am_michael, af_bella). Xử lý khoảng ~10 giây cho mỗi đoạn kịch bản trên laptop phổ thông."
+          }
+          badge={en ? "Free" : "Miễn phí"}
         />
 
         <RadioCard
           active={mode === "deepgram"}
           onClick={() => setMode("deepgram")}
           icon="cloud"
-          title="Deepgram (cloud)"
-          tagline="API key · Pay per second · Aura voices"
-          body="Polished, broadcast-quality voices. Faster than the bundled model. Pay-as-you-go pricing — typical audio overview costs a few cents."
+          title={en ? "Deepgram (cloud)" : "Deepgram (đám mây)"}
+          tagline={
+            en
+              ? "API key · Pay per second · Aura voices"
+              : "Khóa API · Tính phí theo giây · Giọng Aura"
+          }
+          body={
+            en
+              ? "Polished, broadcast-quality voices. Faster than the bundled model. Pay-as-you-go pricing — typical audio overview costs a few cents."
+              : "Giọng đọc mượt mà chuẩn phát thanh và tốc độ tạo nhanh hơn mô hình tích hợp. Tính phí theo mức sử dụng thực tế."
+          }
         />
       </div>
 
@@ -116,7 +143,7 @@ export function AudioStep({
         <div className="rounded-xl border border-border-subtle p-4 bg-accent-soft space-y-3">
           <label className="block">
             <div className="text-[10px] font-bold uppercase tracking-widest text-fg-secondary mb-1">
-              Deepgram API key
+              {en ? "Deepgram API key" : "Khóa API Deepgram"}
             </div>
             <input
               type="password"
@@ -124,8 +151,12 @@ export function AudioStep({
               onChange={(e) => setDeepgramKey(e.target.value)}
               placeholder={
                 existingDeepgram
-                  ? `${existingDeepgram.maskedKey} (saved — paste a new one to replace)`
-                  : "deepgram api key"
+                  ? en
+                    ? `${existingDeepgram.maskedKey} (saved — paste a new one to replace)`
+                    : `${existingDeepgram.maskedKey} (đã lưu — dán khóa mới để thay thế)`
+                  : en
+                    ? "deepgram api key"
+                    : "dán khóa API Deepgram"
               }
               className="w-full bg-surface border border-border-subtle px-3 py-2 text-sm rounded focus:border-fg-accent focus:outline-none"
             />
@@ -136,11 +167,11 @@ export function AudioStep({
                 rel="noreferrer"
                 className="underline hover:text-fg"
               >
-                Sign up free →
+                {en ? "Sign up free →" : "Đăng ký miễn phí →"}
               </a>
-              {
-                " — Deepgram gives $200 of credit on signup, plenty for testing."
-              }
+              {en
+                ? " — Deepgram gives $200 of credit on signup, plenty for testing."
+                : " — Deepgram tặng gói tín dụng dùng thử khi đăng ký tài khoản mới."}
             </p>
           </label>
         </div>
@@ -155,7 +186,7 @@ export function AudioStep({
           disabled={saving}
           className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-fg text-fg-inverted font-medium text-sm hover:bg-fg-secondary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {saving ? "Saving..." : "Continue"}
+          {saving ? (en ? "Saving..." : "Đang lưu...") : en ? "Continue" : "Tiếp tục"}
           <span className="material-symbols-outlined text-base">
             arrow_forward
           </span>
@@ -165,7 +196,7 @@ export function AudioStep({
           onClick={onSkip}
           className="text-[11px] font-bold uppercase tracking-widest text-fg-muted hover:text-fg transition-colors"
         >
-          Skip — I don't need audio
+          {en ? "Skip — I don't need audio" : "Bỏ qua — Tôi chưa cần âm thanh"}
         </button>
       </div>
     </div>

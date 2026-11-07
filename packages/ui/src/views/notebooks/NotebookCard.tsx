@@ -2,7 +2,7 @@
 
 import { cn, IconButton, Pill, Text } from "@notebooklm/ui";
 import { cardVariants } from "@notebooklm/ui/components/primitives";
-import { Link } from "@notebooklm/ui/contexts";
+import { formatLocaleTag, Link, type Locale, useLocale } from "@notebooklm/ui/contexts";
 import { useEffect, useRef, useState } from "react";
 
 type Props = {
@@ -14,18 +14,28 @@ type Props = {
   onDelete?: (id: string) => void;
 };
 
-const STEP_LABELS = ["TÀI LIỆU", "CHỈ MỤC", "HỎI–ĐÁP", "STUDIO"];
+const STEP_LABELS: Record<Locale, readonly string[]> = {
+  vi: ["TÀI LIỆU", "CHỈ MỤC", "HỎI–ĐÁP", "STUDIO"],
+  en: ["SOURCES", "INDEX", "Q&A", "STUDIO"],
+};
 
-function formatDate(d: Date | string) {
+function formatDate(d: Date | string, locale: Locale) {
   const date = typeof d === "string" ? new Date(d) : d;
   const now = Date.now();
   const diff = Math.floor((now - date.getTime()) / (1000 * 60 * 60 * 24));
-  if (diff <= 0) return "HÔM NAY";
-  if (diff === 1) return "HÔM QUA";
-  if (diff < 7) return `${diff} NGÀY TRƯỚC`;
-  if (diff < 30) return `${Math.floor(diff / 7)} TUẦN TRƯỚC`;
+  if (locale === "en") {
+    if (diff <= 0) return "TODAY";
+    if (diff === 1) return "YESTERDAY";
+    if (diff < 7) return `${diff} DAYS AGO`;
+    if (diff < 30) return `${Math.floor(diff / 7)} WK AGO`;
+  } else {
+    if (diff <= 0) return "HÔM NAY";
+    if (diff === 1) return "HÔM QUA";
+    if (diff < 7) return `${diff} NGÀY TRƯỚC`;
+    if (diff < 30) return `${Math.floor(diff / 7)} TUẦN TRƯỚC`;
+  }
   return date
-    .toLocaleDateString("vi-VN", { month: "short", day: "2-digit" })
+    .toLocaleDateString(formatLocaleTag(locale), { month: "short", day: "2-digit" })
     .toUpperCase();
 }
 
@@ -37,6 +47,8 @@ export function NotebookCard({
   sourceCount = 0,
   onDelete,
 }: Props) {
+  const { locale } = useLocale();
+  const en = locale === "en";
   const activeStep = sourceCount > 0 ? 2 : 0;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -69,11 +81,13 @@ export function NotebookCard({
           </h3>
           <div className="flex items-center gap-2 mt-2">
             <Text variant="meta" tone="muted" as="span">
-              {formatDate(createdAt)}
+              {formatDate(createdAt, locale)}
             </Text>
             <span className="w-1 h-1 bg-fg-muted rounded-full" />
             <Text variant="meta" tone="muted" as="span">
-              {sourceCount} tài liệu
+              {en
+                ? `${sourceCount} ${sourceCount === 1 ? "source" : "sources"}`
+                : `${sourceCount} tài liệu`}
             </Text>
           </div>
         </div>
@@ -81,7 +95,7 @@ export function NotebookCard({
         <div className="flex items-center gap-2 shrink-0">
           <Pill tone="success">
             <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-            Hoạt động
+            {en ? "Active" : "Hoạt động"}
           </Pill>
 
           {onDelete && (
@@ -90,8 +104,8 @@ export function NotebookCard({
                 variant="ghost"
                 size="sm"
                 icon="more_vert"
-                aria-label="Tuỳ chọn khác"
-                title="Tuỳ chọn khác"
+                aria-label={en ? "More options" : "Tuỳ chọn khác"}
+                title={en ? "More options" : "Tuỳ chọn khác"}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -115,7 +129,7 @@ export function NotebookCard({
                     <span className="material-symbols-outlined text-[18px]">
                       delete
                     </span>
-                    Xoá lớp học
+                    {en ? "Delete class" : "Xoá lớp học"}
                   </button>
                 </div>
               )}
@@ -129,11 +143,12 @@ export function NotebookCard({
         tone="muted"
         className="text-xs leading-relaxed relative z-10 line-clamp-2 min-h-[2.4em]"
       >
-        {description ?? "Chưa có mô tả cho lớp học này."}
+        {description ??
+          (en ? "No description for this class yet." : "Chưa có mô tả cho lớp học này.")}
       </Text>
 
       <div className="flex items-center gap-1 relative z-10 py-2 overflow-x-auto no-scrollbar">
-        {STEP_LABELS.map((step, i) => {
+        {STEP_LABELS[locale].map((step, i) => {
           const reached = i <= activeStep;
           return (
             <div key={step} className="flex items-center gap-1">
@@ -174,7 +189,7 @@ export function NotebookCard({
           tone="neutral"
           className="group-hover:border-border-accent group-hover:text-fg-accent"
         >
-          Riêng tư
+          {en ? "Private" : "Riêng tư"}
         </Pill>
         <Pill
           tone="neutral"
@@ -183,7 +198,7 @@ export function NotebookCard({
           Gemini 2.5
         </Pill>
         <span className="ml-auto text-[10px] font-mono uppercase tracking-widest text-fg-muted group-hover:text-fg-accent transition-colors flex items-center gap-1">
-          Mở lớp
+          {en ? "Open class" : "Mở lớp"}
           <span className="material-symbols-outlined text-[12px]">
             arrow_forward
           </span>

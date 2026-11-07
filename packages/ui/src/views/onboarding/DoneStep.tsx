@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "../../contexts";
+import { useLocale, useRouter } from "../../contexts";
 import { trpc } from "../../trpc/client";
 
 /**
@@ -25,6 +25,8 @@ export function DoneStep({
  onJumpTo: (id: "welcome" | "chat" | "embedding" | "audio" | "search") => void;
 }) {
  const router = useRouter();
+ const { locale } = useLocale();
+ const en = locale === "en";
  const aiConfigQ = trpc.aiConfig.get.useQuery();
  const [redirected, setRedirected] = useState(false);
 
@@ -48,31 +50,48 @@ export function DoneStep({
  <div className="space-y-6">
  <div>
  <p className="text-[11px] font-bold uppercase tracking-widest text-fg-muted mb-3">
- {ok ? "All set" : "Almost there"}
+ {ok
+ ? en
+ ? "All set"
+ : "Đã hoàn tất"
+ : en
+ ? "Almost there"
+ : "Sắp hoàn tất"}
  </p>
  <h1 className="text-3xl sm:text-4xl font-medium tracking-tighter mb-2">
- {ok ? "You're ready to go." : "A couple of things still missing."}
+ {ok
+ ? en
+ ? "You're ready to go."
+ : "Không gian lớp học đã sẵn sàng."
+ : en
+ ? "A couple of things still missing."
+ : "Còn một vài mục cần thiết lập."}
  </h1>
  </div>
 
  {ok ? (
  <>
  <div className="rounded-xl border border-success/30 bg-success/5 p-5 space-y-2 text-sm">
- <ConfigRow label="Chat" value={`${cfg.chatProvider} · ${cfg.chatModel ?? "default"}`} />
+ <ConfigRow
+ label={en ? "Chat" : "Trò chuyện"}
+ value={`${cfg.chatProvider} · ${cfg.chatModel ?? (en ? "default" : "mặc định")}`}
+ />
  <ConfigRow
  label="Embeddings"
- value={`${cfg.embeddingProvider} · ${cfg.embeddingModel ?? "default"} (${cfg.embeddingDim}d)`}
+ value={`${cfg.embeddingProvider} · ${cfg.embeddingModel ?? (en ? "default" : "mặc định")} (${cfg.embeddingDim}d)`}
  />
  </div>
  <p className="text-[12px] text-fg-muted">
- Redirecting to your notebooks in a second...
+ {en
+ ? "Redirecting to your classrooms in a second..."
+ : "Đang chuyển đến thư viện lớp học của bạn..."}
  </p>
  <button
  type="button"
  onClick={() => router.replace("/notebooks")}
  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-fg text-fg-inverted font-medium text-sm hover:bg-fg-secondary transition-colors"
  >
- Open my notebooks now
+ {en ? "Open my classrooms now" : "Mở thư viện lớp học ngay"}
  <span className="material-symbols-outlined text-base">
  arrow_forward
  </span>
@@ -82,15 +101,25 @@ export function DoneStep({
  <div className="space-y-3">
  {missingChat && (
  <MissingItem
- title="No chat AI provider"
- body="Pick a provider in step 2 — without one the app can't answer questions."
+ title={en ? "No chat AI provider" : "Chưa chọn nhà cung cấp AI trò chuyện"}
+ body={
+ en
+ ? "Pick a provider in step 2 — without one the app can't answer questions."
+ : "Hãy chọn một nhà cung cấp ở bước 2 — ứng dụng cần mô hình này để trả lời câu hỏi."
+ }
+ fixLabel={en ? "Fix it" : "Thiết lập"}
  onFix={() => onJumpTo("chat")}
  />
  )}
  {missingEmbed && (
  <MissingItem
- title="No embedding model"
- body="Pick a model in step 3 — needed to find relevant chunks of your sources."
+ title={en ? "No embedding model" : "Chưa chọn mô hình embedding"}
+ body={
+ en
+ ? "Pick a model in step 3 — needed to find relevant chunks of your sources."
+ : "Hãy chọn một mô hình ở bước 3 — cần thiết để tìm các đoạn nội dung liên quan trong học liệu."
+ }
+ fixLabel={en ? "Fix it" : "Thiết lập"}
  onFix={() => onJumpTo("embedding")}
  />
  )}
@@ -116,10 +145,12 @@ function ConfigRow({ label, value }: { label: string; value: string }) {
 function MissingItem({
  title,
  body,
+ fixLabel,
  onFix,
 }: {
  title: string;
  body: string;
+ fixLabel: string;
  onFix: () => void;
 }) {
  return (
@@ -137,7 +168,7 @@ function MissingItem({
  onClick={onFix}
  className="text-[10px] font-bold uppercase tracking-widest px-3 py-2 border border-warning/40 hover:border-warning text-warning transition-colors rounded"
  >
- Fix it
+ {fixLabel}
  </button>
  </div>
  );

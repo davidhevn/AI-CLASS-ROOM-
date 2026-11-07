@@ -1,51 +1,73 @@
 "use client";
 
 import { Button, Card, Heading, Text } from "@notebooklm/ui";
+import { useLocale } from "../../contexts";
 
 export function WelcomeStep({ onContinue }: { onContinue: () => void }) {
+  const { locale } = useLocale();
+  const en = locale === "en";
   return (
     <div className="space-y-6 sm:space-y-8">
       <div>
         <Text variant="caption" tone="muted" className="mb-3">
-          Welcome
+          {en ? "Welcome" : "Chào mừng"}
         </Text>
         <Heading
           level="h2"
           weight="medium"
           className="text-3xl sm:text-4xl md:text-5xl tracking-tighter mb-3"
         >
-          Local-first AI for your notes
+          {en
+            ? "Local-first AI for your classrooms"
+            : "Trợ lý AI chủ động cho lớp học của bạn"}
         </Heading>
         <Text
           variant="body"
           tone="secondary"
           className="text-base leading-relaxed max-w-xl"
         >
-          AI Class Room runs against your own files, your own keys, and your own
-          machine. Nothing leaves the device unless you point it somewhere else.
+          {en
+            ? "AI Class Room runs with your own course materials, your own keys, and your own machine. Nothing leaves your workspace unless you choose a cloud provider."
+            : "AI Class Room vận hành trực tiếp trên học liệu, khóa API và thiết bị của bạn. Dữ liệu luôn thuộc quyền kiểm soát của bạn."}
         </Text>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
         <FeatureCard
           icon="hub"
-          title="AI provider"
-          body="Pick a chat model — cloud (Google, OpenAI, Anthropic, Groq…) or fully local with Ollama."
+          title={en ? "AI provider" : "Nhà cung cấp AI"}
+          body={
+            en
+              ? "Pick a chat model — cloud (Google, OpenAI, Anthropic, Groq…) or fully local with Ollama."
+              : "Chọn mô hình trò chuyện — đám mây (Google, OpenAI, Anthropic, Groq…) hoặc chạy cục bộ hoàn toàn với Ollama."
+          }
         />
         <FeatureCard
           icon="search"
           title="Embeddings"
-          body="Bundled BGE-Small handles retrieval offline. Swap to Ollama or a cloud provider any time."
+          body={
+            en
+              ? "Bundled BGE-Small handles retrieval offline. Swap to Ollama or a cloud provider any time."
+              : "Mô hình BGE-Small tích hợp sẵn hỗ trợ truy xuất ngoại tuyến. Có thể đổi sang Ollama hoặc đám mây bất cứ lúc nào."
+          }
         />
         <FeatureCard
           icon="headphones"
-          title="Audio overviews"
-          body="Optional. Two-voice audio lecture summary of your sources via the bundled Kokoro model."
+          title={en ? "Audio overviews" : "Tổng quan âm thanh"}
+          body={
+            en
+              ? "Optional. Two-voice audio lecture summary of your sources via the bundled Kokoro model."
+              : "Tuỳ chọn. Tóm tắt bài giảng bằng hội thoại hai giọng đọc qua mô hình Kokoro tích hợp sẵn."
+          }
         />
         <FeatureCard
           icon="travel_explore"
-          title="Web search"
-          body="Optional. Tavily free tier is the default; add Exa as a paid fallback if you want both."
+          title={en ? "Web search" : "Tìm kiếm web"}
+          body={
+            en
+              ? "Optional. Tavily free tier is the default; add Exa as a paid fallback if you want both."
+              : "Tuỳ chọn. Hỗ trợ gói miễn phí Tavily mặc định; có thể thêm Exa hoặc SearxNG làm dự phòng."
+          }
         />
       </div>
 
@@ -56,7 +78,7 @@ export function WelcomeStep({ onContinue }: { onContinue: () => void }) {
           onClick={onContinue}
           className="w-full sm:w-auto"
         >
-          Let's set things up
+          {en ? "Let's set things up" : "Bắt đầu thiết lập"}
           <span className="material-symbols-outlined text-base">
             arrow_forward
           </span>

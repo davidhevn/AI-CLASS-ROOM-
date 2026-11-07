@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatLocaleTag, type Locale, useLocale } from "../../contexts";
 import { trpc } from "../../trpc/client";
 import { AudioOverviewModal } from "./AudioOverviewModal";
 import { QuestionBankModal } from "./QuestionBankModal";
@@ -30,74 +31,94 @@ type SourceReadiness = {
 
 const STUDIO_TOOLS: {
   kind: string;
-  label: string;
+  labelVi: string;
+  labelEn: string;
   icon: string;
-  description: string;
+  descriptionVi: string;
+  descriptionEn: string;
   color: string;
 }[] = [
   {
     kind: "video-lecture",
-    label: "Video bài giảng",
+    labelVi: "Video bài giảng",
+    labelEn: "Video lesson",
     icon: "smart_display",
-    description: "Giảng viên AI & phụ đề",
+    descriptionVi: "Giảng viên AI & phụ đề",
+    descriptionEn: "AI lecturer & captions",
     color: "text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-500/15",
   },
   {
     kind: "question-bank",
-    label: "Ngân hàng câu hỏi",
+    labelVi: "Ngân hàng câu hỏi",
+    labelEn: "Question bank",
     icon: "school",
-    description: "Chuẩn Bloom & Moodle",
+    descriptionVi: "Chuẩn Bloom & Moodle",
+    descriptionEn: "Bloom taxonomy & Moodle",
     color:
       "text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-500/15",
   },
   {
     kind: "quiz",
-    label: "Tạo đề kiểm tra",
+    labelVi: "Tạo đề kiểm tra",
+    labelEn: "Create quiz",
     icon: "quiz",
-    description: "Trắc nghiệm & chấm điểm",
+    descriptionVi: "Trắc nghiệm & chấm điểm",
+    descriptionEn: "Multiple-choice & grading",
     color:
       "text-orange-600 dark:text-orange-400 bg-orange-100 dark:bg-orange-500/15",
   },
   {
     kind: "study-guide",
-    label: "Hướng dẫn ôn tập",
+    labelVi: "Hướng dẫn ôn tập",
+    labelEn: "Study guide",
     icon: "menu_book",
-    description: "Khái niệm & câu hỏi ôn",
+    descriptionVi: "Khái niệm & câu hỏi ôn",
+    descriptionEn: "Key concepts & review",
     color: "text-fg-accent bg-accent-soft",
   },
   {
     kind: "briefing-doc",
-    label: "Tài liệu tóm tắt",
+    labelVi: "Tài liệu tóm tắt",
+    labelEn: "Briefing doc",
     icon: "description",
-    description: "Tổng hợp nội dung chính",
+    descriptionVi: "Tổng hợp nội dung chính",
+    descriptionEn: "Executive summary",
     color: "text-success bg-success/15",
   },
   {
     kind: "mind-map",
-    label: "Sơ đồ tư duy",
+    labelVi: "Sơ đồ tư duy",
+    labelEn: "Mind map",
     icon: "account_tree",
-    description: "Bản đồ khái niệm",
+    descriptionVi: "Bản đồ khái niệm",
+    descriptionEn: "Interactive concept map",
     color: "text-fg-accent bg-accent-soft",
   },
   {
     kind: "flashcards",
-    label: "Thẻ ghi nhớ",
+    labelVi: "Thẻ ghi nhớ",
+    labelEn: "Flashcards",
     icon: "style",
-    description: "Ôn tập thuật ngữ",
+    descriptionVi: "Ôn tập thuật ngữ",
+    descriptionEn: "Terminology practice",
     color: "text-pink-600 dark:text-pink-400 bg-pink-100 dark:bg-pink-500/15",
   },
   {
     kind: "faq",
-    label: "Câu hỏi thường gặp",
+    labelVi: "Câu hỏi thường gặp",
+    labelEn: "FAQ",
     icon: "help",
-    description: "Giải đáp trọng tâm",
+    descriptionVi: "Giải đáp trọng tâm",
+    descriptionEn: "Common Q&A",
     color: "text-warning dark:text-amber-400 bg-warning/15",
   },
   {
     kind: "timeline",
-    label: "Dòng thời gian",
+    labelVi: "Dòng thời gian",
+    labelEn: "Timeline",
     icon: "timeline",
-    description: "Trình tự sự kiện",
+    descriptionVi: "Trình tự sự kiện",
+    descriptionEn: "Chronological events",
     color: "text-cyan-600 dark:text-cyan-400 bg-cyan-100 dark:bg-cyan-500/15",
   },
 ];
@@ -115,7 +136,7 @@ const KIND_ICONS: Record<string, string> = {
   "question-bank": "school",
 };
 
-const KIND_LABELS: Record<string, string> = {
+const KIND_LABELS_VI: Record<string, string> = {
   "audio-overview": "Tóm tắt âm thanh",
   "study-guide": "Hướng dẫn ôn tập",
   "briefing-doc": "Tài liệu tóm tắt",
@@ -126,6 +147,19 @@ const KIND_LABELS: Record<string, string> = {
   quiz: "Đề kiểm tra",
   "video-lecture": "Video bài giảng",
   "question-bank": "Ngân hàng câu hỏi",
+};
+
+const KIND_LABELS_EN: Record<string, string> = {
+  "audio-overview": "Audio overview",
+  "study-guide": "Study guide",
+  "briefing-doc": "Briefing doc",
+  faq: "FAQ",
+  timeline: "Timeline",
+  "mind-map": "Mind map",
+  flashcards: "Flashcards",
+  quiz: "Quiz",
+  "video-lecture": "Video lesson",
+  "question-bank": "Question bank",
 };
 
 const KIND_BADGE_COLORS: Record<string, string> = {
@@ -144,15 +178,25 @@ const KIND_BADGE_COLORS: Record<string, string> = {
     "bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
 };
 
-function formatRelativeDate(d: Date | string) {
+function formatRelativeDate(d: Date | string, locale: Locale) {
+  const en = locale === "en";
   const date = typeof d === "string" ? new Date(d) : d;
   const now = Date.now();
   const diff = Math.floor((now - date.getTime()) / 1000);
-  if (diff < 60) return "Vừa xong";
-  if (diff < 3600) return `${Math.floor(diff / 60)} phút trước`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)} giờ trước`;
-  if (diff < 604800) return `${Math.floor(diff / 86400)} ngày trước`;
-  return date.toLocaleDateString("vi-VN", {
+  if (diff < 60) return en ? "Just now" : "Vừa xong";
+  if (diff < 3600)
+    return en
+      ? `${Math.floor(diff / 60)}m ago`
+      : `${Math.floor(diff / 60)} phút trước`;
+  if (diff < 86400)
+    return en
+      ? `${Math.floor(diff / 3600)}h ago`
+      : `${Math.floor(diff / 3600)} giờ trước`;
+  if (diff < 604800)
+    return en
+      ? `${Math.floor(diff / 86400)}d ago`
+      : `${Math.floor(diff / 86400)} ngày trước`;
+  return date.toLocaleDateString(formatLocaleTag(locale), {
     month: "short",
     day: "numeric",
   });
@@ -169,6 +213,9 @@ export function StudioPanel({
   sourceReadiness: SourceReadiness;
   onOpenUpload: () => void;
 }) {
+  const { locale } = useLocale();
+  const en = locale === "en";
+  const kindLabels = en ? KIND_LABELS_EN : KIND_LABELS_VI;
   const utils = trpc.useUtils();
   const [generatingKind, setGeneratingKind] = useState<string | null>(null);
   const [selectedOutput, setSelectedOutput] = useState<StudioOutput | null>(
@@ -195,10 +242,16 @@ export function StudioPanel({
   const isCreationBlocked =
     sourceReadiness.isLoading || sourceReadiness.readySourceCount === 0;
   const sourceReadinessMessage = sourceReadiness.isLoading
-    ? "Đang kiểm tra học liệu của lớp học…"
+    ? en
+      ? "Checking course materials…"
+      : "Đang kiểm tra học liệu của lớp học…"
     : sourceReadiness.totalSourceCount === 0
-      ? "Thêm tài liệu để Studio có thể tạo học liệu dựa trên nội dung lớp học."
-      : `Đang lập chỉ mục ${sourceReadiness.pendingSourceCount || sourceReadiness.totalSourceCount} tài liệu. Studio sẽ sẵn sàng khi có ít nhất một tài liệu hoàn tất.`;
+      ? en
+        ? "Add sources so Studio can generate learning materials grounded in your course."
+        : "Thêm tài liệu để Studio có thể tạo học liệu dựa trên nội dung lớp học."
+      : en
+        ? `Indexing ${sourceReadiness.pendingSourceCount || sourceReadiness.totalSourceCount} source(s). Studio will unlock as soon as at least one source is ready.`
+        : `Đang lập chỉ mục ${sourceReadiness.pendingSourceCount || sourceReadiness.totalSourceCount} tài liệu. Studio sẽ sẵn sàng khi có ít nhất một tài liệu hoàn tất.`;
 
   const generate = trpc.studio.generate.useMutation({
     onSuccess: () => {
@@ -266,7 +319,7 @@ export function StudioPanel({
               <span className="material-symbols-outlined text-[12px]">
                 {KIND_ICONS[selectedOutput.kind] ?? "auto_awesome"}
               </span>
-              {KIND_LABELS[selectedOutput.kind] ?? selectedOutput.kind}
+              {kindLabels[selectedOutput.kind] ?? selectedOutput.kind}
             </span>
           </div>
           <div className="flex items-center justify-between mt-2">
@@ -277,8 +330,8 @@ export function StudioPanel({
               type="button"
               onClick={() => handleDelete(selectedOutput.id)}
               className="p-1 rounded-full hover:bg-red-100 dark:hover:bg-red-500/10 text-red-500 transition-colors shrink-0"
-              title="Xoá học liệu"
-              aria-label="Xoá học liệu"
+              title={en ? "Delete material" : "Xoá học liệu"}
+              aria-label={en ? "Delete material" : "Xoá học liệu"}
             >
               <span className="material-symbols-outlined text-[16px]">
                 delete
@@ -304,7 +357,9 @@ export function StudioPanel({
           <span className="material-symbols-outlined text-lg text-fg-accent">
             auto_awesome
           </span>
-          <h2 className="font-semibold text-fg-secondary">Studio học liệu</h2>
+          <h2 className="font-semibold text-fg-secondary">
+            {en ? "Learning studio" : "Studio học liệu"}
+          </h2>
         </div>
       </div>
 
@@ -321,10 +376,16 @@ export function StudioPanel({
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-fg-secondary">
                 {sourceReadiness.isLoading
-                  ? "Đang kiểm tra học liệu"
+                  ? en
+                    ? "Checking course materials"
+                    : "Đang kiểm tra học liệu"
                   : sourceReadiness.totalSourceCount === 0
-                    ? "Bắt đầu bằng một tài liệu"
-                    : "Học liệu đang được xử lý"}
+                    ? en
+                      ? "Start with a source"
+                      : "Bắt đầu bằng một tài liệu"
+                    : en
+                      ? "Processing course materials"
+                      : "Học liệu đang được xử lý"}
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-fg-muted">
                 {sourceReadinessMessage}
@@ -338,7 +399,7 @@ export function StudioPanel({
                   <span className="material-symbols-outlined text-[15px]">
                     add
                   </span>
-                  Thêm tài liệu
+                  {en ? "Add sources" : "Thêm tài liệu"}
                 </button>
               )}
             </div>
@@ -358,14 +419,16 @@ export function StudioPanel({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <h3 className="font-bold text-sm tracking-tight text-white">
-                      Video bài giảng
+                      {en ? "Video lesson" : "Video bài giảng"}
                     </h3>
                     <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-white/20 text-white shrink-0">
                       Lip-sync AI
                     </span>
                   </div>
                   <p className="text-white/85 text-xs leading-snug mt-0.5">
-                    Tạo video giảng viên AI kèm slide và phụ đề WebVTT/SRT
+                    {en
+                      ? "Create an AI lecturer video with slides and WebVTT/SRT captions"
+                      : "Tạo video giảng viên AI kèm slide và phụ đề WebVTT/SRT"}
                   </p>
                 </div>
               </div>
@@ -381,7 +444,9 @@ export function StudioPanel({
                 <span className="material-symbols-outlined text-[16px]">
                   videocam
                 </span>
-                <span>Tạo video bài giảng</span>
+                <span>
+                  {en ? "Create video lesson" : "Tạo video bài giảng"}
+                </span>
               </button>
             </div>
           </div>
@@ -400,15 +465,16 @@ export function StudioPanel({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <h3 className="font-bold text-sm tracking-tight text-white">
-                      Ngân hàng câu hỏi
+                      {en ? "Question bank" : "Ngân hàng câu hỏi"}
                     </h3>
                     <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-white/20 text-white shrink-0">
-                      Chuẩn Bloom
+                      {en ? "Bloom Taxonomy" : "Chuẩn Bloom"}
                     </span>
                   </div>
                   <p className="text-white/85 text-xs leading-snug mt-0.5">
-                    Sinh câu hỏi theo 6 mức độ Bloom, tạo đề &amp; xuất Moodle
-                    XML
+                    {en
+                      ? "Generate questions across 6 Bloom levels, build exams & export Moodle XML"
+                      : "Sinh câu hỏi theo 6 mức độ Bloom, tạo đề & xuất Moodle XML"}
                   </p>
                 </div>
               </div>
@@ -424,7 +490,9 @@ export function StudioPanel({
                 <span className="material-symbols-outlined text-[16px]">
                   quiz
                 </span>
-                <span>Mở ngân hàng câu hỏi</span>
+                <span>
+                  {en ? "Open question bank" : "Mở ngân hàng câu hỏi"}
+                </span>
               </button>
             </div>
           </div>
@@ -442,10 +510,12 @@ export function StudioPanel({
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-white font-bold text-sm tracking-tight">
-                    Tóm tắt âm thanh
+                    {en ? "Audio overview" : "Tóm tắt âm thanh"}
                   </h3>
                   <p className="text-white/80 text-xs leading-snug mt-0.5">
-                    Bản thu hội thoại AI tổng hợp kiến thức từ tài liệu lớp học
+                    {en
+                      ? "AI-hosted discussion summarizing key insights from your course materials"
+                      : "Bản thu hội thoại AI tổng hợp kiến thức từ tài liệu lớp học"}
                   </p>
                 </div>
               </div>
@@ -461,7 +531,9 @@ export function StudioPanel({
                 <span className="material-symbols-outlined text-[16px]">
                   auto_awesome
                 </span>
-                <span>Tạo bản thu âm thanh</span>
+                <span>
+                  {en ? "Create audio overview" : "Tạo bản thu âm thanh"}
+                </span>
               </button>
             </div>
           </div>
@@ -474,7 +546,7 @@ export function StudioPanel({
               dashboard_customize
             </span>
             <span className="text-[10px] font-bold text-fg-muted uppercase tracking-[0.12em]">
-              Công cụ khởi tạo nhanh
+              {en ? "Quick creation tools" : "Công cụ khởi tạo nhanh"}
             </span>
           </div>
 
@@ -528,10 +600,10 @@ export function StudioPanel({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold text-fg-secondary leading-snug">
-                      {tool.label}
+                      {en ? tool.labelEn : tool.labelVi}
                     </p>
                     <p className="text-[11px] text-fg-muted leading-snug mt-0.5">
-                      {tool.description}
+                      {en ? tool.descriptionEn : tool.descriptionVi}
                     </p>
                   </div>
                 </button>
@@ -547,7 +619,7 @@ export function StudioPanel({
               inventory_2
             </span>
             <span className="text-[10px] font-bold text-fg-muted uppercase tracking-[0.12em]">
-              Học liệu đã tạo
+              {en ? "Created learning materials" : "Học liệu đã tạo"}
             </span>
             {outputs.length > 0 && (
               <span className="text-[10px] font-bold text-fg-accent bg-accent-soft px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
@@ -576,11 +648,14 @@ export function StudioPanel({
                 </span>
               </div>
               <p className="text-xs font-medium text-fg-muted">
-                Chưa có học liệu nào được tạo
+                {en
+                  ? "No learning materials created yet"
+                  : "Chưa có học liệu nào được tạo"}
               </p>
               <p className="text-[11px] text-fg-muted mt-1 leading-relaxed">
-                Chọn công cụ phía trên để tạo video bài giảng, câu hỏi Bloom, đề
-                kiểm tra hoặc tài liệu ôn tập.
+                {en
+                  ? "Choose a tool above to generate video lectures, Bloom questions, quizzes, or study guides."
+                  : "Chọn công cụ phía trên để tạo video bài giảng, câu hỏi Bloom, đề kiểm tra hoặc tài liệu ôn tập."}
               </p>
             </div>
           ) : (
@@ -600,8 +675,9 @@ export function StudioPanel({
                   } | null;
                   const subline =
                     p?.ttsTotal && p.ttsTotal > 0
-                      ? `Âm thanh ${p.ttsCompleted ?? 0}/${p.ttsTotal}`
-                      : (p?.message ?? "Đang khởi tạo...");
+                      ? `${en ? "Audio" : "Âm thanh"} ${p.ttsCompleted ?? 0}/${p.ttsTotal}`
+                      : (p?.message ??
+                        (en ? "Generating..." : "Đang khởi tạo..."));
                   const widthPct =
                     p?.ttsTotal && p.ttsTotal > 0
                       ? Math.round(((p.ttsCompleted ?? 0) / p.ttsTotal) * 100)
@@ -636,8 +712,10 @@ export function StudioPanel({
                         </div>
                         <button
                           type="button"
-                          aria-label="Huỷ quá trình tạo"
-                          title="Huỷ"
+                          aria-label={
+                            en ? "Cancel generation" : "Huỷ quá trình tạo"
+                          }
+                          title={en ? "Cancel" : "Huỷ"}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleCancel(output.id);
@@ -690,14 +768,14 @@ export function StudioPanel({
                           className="text-[10px] text-fg-muted"
                           suppressHydrationWarning
                         >
-                          {formatRelativeDate(output.createdAt)}
+                          {formatRelativeDate(output.createdAt, locale)}
                         </span>
                         {output.status === "error" && (
                           <span className="text-[10px] text-red-500 font-semibold flex items-center gap-0.5">
                             <span className="material-symbols-outlined text-[10px]">
                               error
                             </span>
-                            Lỗi
+                            {en ? "Error" : "Lỗi"}
                           </span>
                         )}
                         {output.status === "cancelled" && (
@@ -705,7 +783,7 @@ export function StudioPanel({
                             <span className="material-symbols-outlined text-[10px]">
                               cancel
                             </span>
-                            Đã huỷ
+                            {en ? "Cancelled" : "Đã huỷ"}
                           </span>
                         )}
                       </div>

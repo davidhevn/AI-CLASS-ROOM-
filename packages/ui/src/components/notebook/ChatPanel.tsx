@@ -12,6 +12,7 @@ import {
 } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useLocale } from "../../contexts";
 import { useTransport } from "../../contexts/transport";
 import { trpc } from "../../trpc/client";
 import { showToast } from "./Toast";
@@ -25,10 +26,16 @@ type CitationEntry = {
 type CitationLookup = Record<number, CitationEntry>;
 type CitationsMap = Map<string, CitationLookup>;
 
-const STARTER_QUESTIONS = [
+const STARTER_QUESTIONS_VI = [
   "Tóm tắt các nội dung cốt lõi của tài liệu",
   "Những khái niệm và thuật ngữ quan trọng nhất là gì?",
   "Lập kế hoạch ôn tập và câu hỏi kiểm tra trọng tâm",
+];
+
+const STARTER_QUESTIONS_EN = [
+  "Summarize the core topics of the course materials",
+  "What are the most important concepts and key terms?",
+  "Create a study plan and key review questions",
 ];
 
 /**
@@ -52,7 +59,7 @@ function preprocessMarkdown(text: string): string {
 }
 
 /* ── ChatErrorBanner ─────────────────────────────────────────── */
-function ChatErrorBanner({ err }: { err: unknown }) {
+function ChatErrorBanner({ err, en }: { err: unknown; en: boolean }) {
   const chain: { message: string; isWrapper: boolean }[] = [];
   // biome-ignore lint/suspicious/noExplicitAny: walking unknown error chain
   let cur: any = err;
@@ -85,21 +92,21 @@ function ChatErrorBanner({ err }: { err: unknown }) {
           error
         </span>
         <span className="text-xs font-bold uppercase tracking-widest text-danger">
-          Lỗi phản hồi AI
+          {en ? "AI response error" : "Lỗi phản hồi AI"}
         </span>
       </div>
       <p className="text-sm text-danger leading-relaxed break-words">
         {headline}
       </p>
       <p className="text-[11px] text-fg-muted mt-2">
-        Nếu lỗi tiếp diễn, vui lòng mở Cài đặt → Nhà cung cấp (Providers) để
-        kiểm tra kết nối AI hoặc Cài đặt → Mô hình (Models) để đồng bộ mô hình
-        nhúng.
+        {en
+          ? "If the error persists, open Settings → Providers to check your AI connection or Settings → Models to synchronize the embedding model."
+          : "Nếu lỗi tiếp diễn, vui lòng mở Cài đặt → Nhà cung cấp (Providers) để kiểm tra kết nối AI hoặc Cài đặt → Mô hình (Models) để đồng bộ mô hình nhúng."}
       </p>
       {diagnostics.length > 0 && (
         <details className="mt-2">
           <summary className="text-[11px] font-bold uppercase tracking-widest text-fg-muted cursor-pointer hover:text-fg-secondary">
-            Chi tiết kỹ thuật
+            {en ? "Technical details" : "Chi tiết kỹ thuật"}
           </summary>
           <pre className="mt-2 max-h-48 overflow-y-auto text-[10px] text-fg-muted whitespace-pre-wrap break-words font-mono leading-relaxed bg-elevated rounded-lg p-2 border border-border-subtle">
             {diagnostics.join("\n\n")}
@@ -116,12 +123,14 @@ function AssistantMessage({
   text,
   citationsMap,
   isStreaming,
+  en,
   children,
 }: {
   messageId: string;
   text: string;
   citationsMap: CitationsMap;
   isStreaming: boolean;
+  en: boolean;
   children?: ReactNode;
 }) {
   const [popover, setPopover] = useState<{
@@ -187,8 +196,16 @@ function AssistantMessage({
                       );
                     }}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[11px] font-mono font-bold mx-1 align-middle hover:bg-rose-200 dark:hover:bg-rose-900/50 transition-colors shadow-sm"
-                    title={`Nhảy tới mốc thời gian ${timeStr} trong video bài giảng`}
-                    aria-label={`Phát video tại mốc thời gian ${timeStr}`}
+                    title={
+                      en
+                        ? `Jump to timestamp ${timeStr} in video lecture`
+                        : `Nhảy tới mốc thời gian ${timeStr} trong video bài giảng`
+                    }
+                    aria-label={
+                      en
+                        ? `Play video at timestamp ${timeStr}`
+                        : `Phát video tại mốc thời gian ${timeStr}`
+                    }
                   >
                     <span className="material-symbols-outlined text-[13px] text-rose-600 dark:text-rose-400">
                       play_circle
@@ -212,10 +229,18 @@ function AssistantMessage({
                     }`}
                     title={
                       hasCitation
-                        ? `Nguồn trích dẫn ${n} — nhấn để xem đoạn gốc`
-                        : `Nguồn trích dẫn ${n}`
+                        ? en
+                          ? `Citation ${n} — click to view source excerpt`
+                          : `Nguồn trích dẫn ${n} — nhấn để xem đoạn gốc`
+                        : en
+                          ? `Citation ${n}`
+                          : `Nguồn trích dẫn ${n}`
                     }
-                    aria-label={`Xem nguồn trích dẫn số ${n}`}
+                    aria-label={
+                      en
+                        ? `View citation source ${n}`
+                        : `Xem nguồn trích dẫn số ${n}`
+                    }
                   >
                     {n}
                   </button>
@@ -237,7 +262,9 @@ function AssistantMessage({
       {popover && (
         <div
           role="dialog"
-          aria-label={`Trích dẫn nguồn ${popover.n}`}
+          aria-label={
+            en ? `Citation source ${popover.n}` : `Trích dẫn nguồn ${popover.n}`
+          }
           className="fixed z-[60] w-80 bg-elevated rounded-xl shadow-2xl border border-border-subtle overflow-hidden"
           style={{
             top: popover.rect.bottom + 8,
@@ -288,6 +315,9 @@ export function ChatPanel({
   externalPrompt,
   onExternalPromptConsumed,
 }: Props) {
+  const { locale } = useLocale();
+  const en = locale === "en";
+  const starterQuestions = en ? STARTER_QUESTIONS_EN : STARTER_QUESTIONS_VI;
   const utils = trpc.useUtils();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -414,12 +444,15 @@ export function ChatPanel({
     addFromText.mutate(
       {
         notebookId,
-        title: `Hội thoại: ${title}`,
+        title: `${en ? "Chat" : "Hội thoại"}: ${title}`,
         text,
         kind: "text",
       },
       {
-        onSuccess: () => showToast("Đã thêm vào nguồn tài liệu"),
+        onSuccess: () =>
+          showToast(
+            en ? "Added to course sources" : "Đã thêm vào nguồn tài liệu",
+          ),
         onError: (err) => showToast(err.message),
       },
     );
@@ -430,12 +463,13 @@ export function ChatPanel({
     addFromText.mutate(
       {
         notebookId,
-        title: `Ghi chú: ${title}`,
+        title: `${en ? "Note" : "Ghi chú"}: ${title}`,
         text,
         kind: "note",
       },
       {
-        onSuccess: () => showToast("Đã lưu thành ghi chú"),
+        onSuccess: () =>
+          showToast(en ? "Saved as note" : "Đã lưu thành ghi chú"),
         onError: (err) => showToast(err.message),
       },
     );
@@ -449,13 +483,17 @@ export function ChatPanel({
             forum
           </span>
           <h2 className="font-semibold text-fg-secondary">
-            Hỏi–đáp theo ngữ cảnh
+            {en ? "Contextual Q&A" : "Hỏi–đáp theo ngữ cảnh"}
           </h2>
         </div>
         <span className="text-xs text-fg-muted">
           {sourceIds.length > 0
-            ? `Đang chọn ${sourceIds.length}/${sourceCount} tài liệu`
-            : `${sourceCount} tài liệu`}
+            ? en
+              ? `${sourceIds.length}/${sourceCount} sources selected`
+              : `Đang chọn ${sourceIds.length}/${sourceCount} tài liệu`
+            : en
+              ? `${sourceCount} ${sourceCount === 1 ? "source" : "sources"}`
+              : `${sourceCount} tài liệu`}
         </span>
       </div>
 
@@ -470,18 +508,21 @@ export function ChatPanel({
               <span className="material-symbols-outlined">upload_file</span>
             </div>
             <h3 className="text-lg font-semibold mb-1.5 text-fg-secondary dark:text-white">
-              Thêm tài liệu để bắt đầu hỏi–đáp
+              {en
+                ? "Add sources to start Q&A"
+                : "Thêm tài liệu để bắt đầu hỏi–đáp"}
             </h3>
             <p className="text-xs text-fg-muted max-w-xs mb-4 leading-relaxed">
-              Tải lên giáo trình PDF, Word, Slide hoặc văn bản để trợ lý AI giải
-              đáp bám sát nội dung môn học.
+              {en
+                ? "Upload PDFs, Word docs, slides, or text so the AI assistant can answer grounded in your course materials."
+                : "Tải lên giáo trình PDF, Word, Slide hoặc văn bản để trợ lý AI giải đáp bám sát nội dung môn học."}
             </p>
             <button
               type="button"
               onClick={onOpenUpload}
               className="px-5 py-2.5 bg-elevated hover:bg-border-subtle dark:hover:bg-border-strong border border-border-subtle rounded-full text-sm font-semibold transition-colors text-fg-accent"
             >
-              Tải tài liệu lên
+              {en ? "Upload sources" : "Tải tài liệu lên"}
             </button>
           </div>
         )}
@@ -490,9 +531,12 @@ export function ChatPanel({
           <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8">
             <div className="w-full max-w-md rounded-2xl bg-accent-soft p-6 sm:p-8 text-center border border-fg-accent/20">
               {notebookTitle === "Untitled notebook" ||
-              notebookTitle === "Lớp học mới" ? (
+              notebookTitle === "Lớp học mới" ||
+              notebookTitle === "New course" ? (
                 <h3 className="text-xl font-semibold mb-3 text-fg-secondary dark:text-white">
-                  Sẵn sàng trao đổi về bài học
+                  {en
+                    ? "Ready to discuss your course"
+                    : "Sẵn sàng trao đổi về bài học"}
                 </h3>
               ) : (
                 <h3 className="text-xl sm:text-2xl font-semibold mb-3 text-fg-secondary dark:text-white">
@@ -505,12 +549,13 @@ export function ChatPanel({
                 </p>
               ) : (
                 <p className="text-xs text-fg-muted leading-relaxed mb-5">
-                  Chọn một câu hỏi gợi ý bên dưới hoặc nhập câu hỏi của bạn về
-                  nội dung học liệu.
+                  {en
+                    ? "Pick a suggested prompt below or ask your own question about the course materials."
+                    : "Chọn một câu hỏi gợi ý bên dưới hoặc nhập câu hỏi của bạn về nội dung học liệu."}
                 </p>
               )}
               <div className="flex flex-col gap-2">
-                {STARTER_QUESTIONS.map((question) => (
+                {starterQuestions.map((question) => (
                   <button
                     key={question}
                     type="button"
@@ -560,6 +605,7 @@ export function ChatPanel({
                   text={text}
                   citationsMap={citationsMap}
                   isStreaming={isStreamingThis}
+                  en={en}
                 />
               </div>
               {text && (
@@ -569,38 +615,42 @@ export function ChatPanel({
                     onClick={() => handleSaveAsNote(text)}
                     disabled={addFromText.isPending}
                     className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-fg-muted hover:bg-accent-soft dark:hover:bg-border-strong hover:text-fg-secondary transition-colors disabled:opacity-50"
-                    title="Lưu thành ghi chú"
+                    title={en ? "Save as note" : "Lưu thành ghi chú"}
                   >
                     <span className="material-symbols-outlined text-[14px]">
                       edit_note
                     </span>
-                    <span>Lưu ghi chú</span>
+                    <span>{en ? "Save note" : "Lưu ghi chú"}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleAddAsSource(text)}
                     disabled={addFromText.isPending}
                     className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-fg-muted hover:bg-accent-soft dark:hover:bg-border-strong hover:text-fg-secondary transition-colors disabled:opacity-50"
-                    title="Thêm vào tài liệu nguồn"
+                    title={en ? "Add as source" : "Thêm vào tài liệu nguồn"}
                   >
                     <span className="material-symbols-outlined text-[14px]">
                       add_circle
                     </span>
-                    <span>Thêm vào nguồn</span>
+                    <span>{en ? "Add as source" : "Thêm vào nguồn"}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       navigator.clipboard.writeText(text);
-                      showToast("Đã sao chép vào bộ nhớ tạm");
+                      showToast(
+                        en
+                          ? "Copied to clipboard"
+                          : "Đã sao chép vào bộ nhớ tạm",
+                      );
                     }}
                     className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-fg-muted hover:bg-accent-soft dark:hover:bg-border-strong hover:text-fg-secondary transition-colors"
-                    title="Sao chép câu trả lời"
+                    title={en ? "Copy answer" : "Sao chép câu trả lời"}
                   >
                     <span className="material-symbols-outlined text-[14px]">
                       content_copy
                     </span>
-                    <span>Sao chép</span>
+                    <span>{en ? "Copy" : "Sao chép"}</span>
                   </button>
                 </div>
               )}
@@ -634,7 +684,7 @@ export function ChatPanel({
             </div>
           )}
 
-        {error && !busy && <ChatErrorBanner err={error} />}
+        {error && !busy && <ChatErrorBanner err={error} en={en} />}
       </div>
 
       <form
@@ -643,21 +693,29 @@ export function ChatPanel({
       >
         <div className="bg-elevated rounded-2xl px-3.5 py-2.5 flex items-center gap-2 border border-border-subtle/70 focus-within:border-fg-accent transition-colors">
           <input
-            aria-label="Nhập câu hỏi về nội dung bài học"
+            aria-label={
+              en
+                ? "Ask a question about the course materials"
+                : "Nhập câu hỏi về nội dung bài học"
+            }
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={busy}
             className="flex-1 bg-transparent border-none p-1 text-sm text-fg placeholder:text-fg-muted focus:outline-none disabled:opacity-60"
             placeholder={
               sourceCount === 0
-                ? "Thêm tài liệu để bắt đầu trao đổi..."
-                : "Đặt câu hỏi về nội dung bài giảng, giáo trình..."
+                ? en
+                  ? "Add sources to start asking questions..."
+                  : "Thêm tài liệu để bắt đầu trao đổi..."
+                : en
+                  ? "Ask a question about your lectures, syllabus..."
+                  : "Đặt câu hỏi về nội dung bài giảng, giáo trình..."
             }
             type="text"
           />
           <button
             type="submit"
-            aria-label="Gửi câu hỏi"
+            aria-label={en ? "Send question" : "Gửi câu hỏi"}
             disabled={!input.trim() || busy}
             className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
               input.trim() && !busy
@@ -672,8 +730,9 @@ export function ChatPanel({
         </div>
         <div className="text-center mt-1.5">
           <p className="text-[10px] text-fg-muted">
-            AI Class Room tổng hợp từ tài liệu nguồn; vui lòng đối chiếu lại các
-            thông tin quan trọng.
+            {en
+              ? "AI Class Room synthesizes from your sources; please verify important details."
+              : "AI Class Room tổng hợp từ tài liệu nguồn; vui lòng đối chiếu lại các thông tin quan trọng."}
           </p>
         </div>
       </form>

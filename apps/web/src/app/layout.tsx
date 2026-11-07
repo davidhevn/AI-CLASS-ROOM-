@@ -5,6 +5,7 @@ import {
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { AuthBridge } from "@/providers/AuthBridge";
+import { LocaleBridge } from "@/providers/LocaleBridge";
 import { RouterBridge } from "@/providers/RouterBridge";
 import { TransportBridge } from "@/providers/TransportBridge";
 import "./globals.css";
@@ -62,7 +63,9 @@ export default function RootLayout({
         <ThemeProvider>
           <RouterBridge>
             <TransportBridge>
-              <AuthBridge>{children}</AuthBridge>
+              <AuthBridge>
+                <LocaleBridge>{children}</LocaleBridge>
+              </AuthBridge>
             </TransportBridge>
           </RouterBridge>
         </ThemeProvider>

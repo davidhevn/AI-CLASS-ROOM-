@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale } from "../../contexts";
 import { trpc } from "../../trpc/client";
 
 /* ------------------------------------------------------------------ */
@@ -53,44 +54,62 @@ type ScriptLine = {
 /* Helpers */
 /* ------------------------------------------------------------------ */
 function formatTime(secs: number) {
- if (!isFinite(secs) || isNaN(secs)) return "0:00";
+ if (!Number.isFinite(secs) || Number.isNaN(secs)) return "0:00";
  const m = Math.floor(secs / 60);
  const s = Math.floor(secs % 60);
  return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-const LENGTH_OPTIONS: { value: Length; label: string }[] = [
- { value: "short", label: "Short (~3 min)" },
- { value: "medium", label: "Medium (~8 min)" },
- { value: "long", label: "Long (~15 min)" },
+const LENGTH_OPTIONS: { value: Length; labelEn: string; labelVi: string }[] = [
+ { value: "short", labelEn: "Short (~3 min)", labelVi: "Ngắn (~3 phút)" },
+ { value: "medium", labelEn: "Medium (~8 min)", labelVi: "Vừa (~8 phút)" },
+ { value: "long", labelEn: "Long (~15 min)", labelVi: "Dài (~15 phút)" },
 ];
 
 const TTS_OPTIONS: {
  value: TtsProvider;
- label: string;
- hint: string;
+ labelEn: string;
+ labelVi: string;
+ hintEn: string;
+ hintVi: string;
  icon: string;
 }[] = [
  {
  value: "kokoro",
- label: "Kokoro (local)",
- hint: "Runs on your machine via Kokoro-FastAPI. Free, offline, no rate limits.",
+ labelEn: "Kokoro (local)",
+ labelVi: "Kokoro (cục bộ)",
+ hintEn:
+ "Runs on your machine via Kokoro-FastAPI. Free, offline, no rate limits.",
+ hintVi:
+ "Chạy trên máy của bạn qua Kokoro-FastAPI. Miễn phí, ngoại tuyến, không giới hạn.",
  icon: "home_storage",
  },
  {
  value: "deepgram",
- label: "Deepgram (cloud)",
- hint: "Polished Aura voices. Requires DEEPGRAM_API_KEY and an internet connection.",
+ labelEn: "Deepgram (cloud)",
+ labelVi: "Deepgram (đám mây)",
+ hintEn:
+ "Polished Aura voices. Requires DEEPGRAM_API_KEY and an internet connection.",
+ hintVi:
+ "Giọng đọc Aura tự nhiên. Cần DEEPGRAM_API_KEY và kết nối internet.",
  icon: "cloud",
  },
 ];
 
-const STAGE_LABELS: Record<string, string> = {
+const STAGE_LABELS_EN: Record<string, string> = {
  "generating-script": "Generating script...",
  "converting-tts": "Converting to audio...",
  combining: "Combining audio...",
  uploading: "Uploading...",
  done: "Done!",
+};
+
+const STAGE_LABELS_VI: Record<string, string> = {
+ "generating-script": "Đang tạo kịch bản...",
+ "converting-tts": "Đang chuyển văn bản thành âm thanh...",
+ combining: "Đang ghép tệp âm thanh...",
+ uploading: "Đang tải lên...",
+ done: "Hoàn tất!",
 };
 
 /* ------------------------------------------------------------------ */
@@ -104,19 +123,20 @@ function AudioPlayer({ src }: { src: string }) {
  const [duration, setDuration] = useState(0);
  const [currentTime, setCurrentTime] = useState(0);
 
+ // biome-ignore lint/correctness/useExhaustiveDependencies: re-attach listeners when src changes
  useEffect(() => {
  const audio = audioRef.current;
  if (!audio) return;
 
  const updateDuration = () => {
- if (audio.duration && isFinite(audio.duration)) {
+ if (audio.duration && Number.isFinite(audio.duration)) {
  setDuration(audio.duration);
  }
  };
  const onTimeUpdate = () => {
  setCurrentTime(audio.currentTime);
  updateDuration();
- if (audio.duration && isFinite(audio.duration)) {
+ if (audio.duration && Number.isFinite(audio.duration)) {
  setProgress(audio.currentTime / audio.duration);
  }
  };
@@ -164,6 +184,7 @@ function AudioPlayer({ src }: { src: string }) {
 
  return (
  <div className="relative rounded-2xl bg-[image:var(--ds-accent-gradient)] p-6 shadow-lg overflow-hidden">
+ {/* biome-ignore lint/a11y/useMediaCaption: transcript is rendered immediately below in ScriptView */}
  <audio ref={audioRef} src={src} preload="auto" />
  <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.1),transparent_60%)] pointer-events-none" />
 
@@ -183,7 +204,18 @@ function AudioPlayer({ src }: { src: string }) {
  {/* Seek bar */}
  <div
  ref={progressRef}
+ role="slider"
+ tabIndex={0}
+ aria-valuemin={0}
+ aria-valuemax={Math.round(duration || 100)}
+ aria-valuenow={Math.round(currentTime)}
  onClick={seek}
+ onKeyDown={(e) => {
+ const audio = audioRef.current;
+ if (!audio || !audio.duration) return;
+ if (e.key === "ArrowRight") audio.currentTime = Math.min(audio.duration, audio.currentTime + 5);
+ if (e.key === "ArrowLeft") audio.currentTime = Math.max(0, audio.currentTime - 5);
+ }}
  className="group relative w-full h-2 bg-white/20 rounded-full cursor-pointer"
  >
  <div
@@ -214,7 +246,7 @@ function AudioPlayer({ src }: { src: string }) {
 /* ------------------------------------------------------------------ */
 /* ScriptView */
 /* ------------------------------------------------------------------ */
-function ScriptView({ script }: { script: ScriptLine[] }) {
+function ScriptView({ script, en }: { script: ScriptLine[]; en: boolean }) {
  const [expanded, setExpanded] = useState(false);
 
  return (
@@ -230,14 +262,14 @@ function ScriptView({ script }: { script: ScriptLine[] }) {
  >
  expand_more
  </span>
- Podcast Script
+ {en ? "Audio Script" : "Kịch bản hội thoại"}
  </button>
  {expanded && (
  <div className="mt-3 space-y-3 max-h-[40vh] overflow-y-auto pr-1">
  {script.map((line, i) => {
  const isAlex = line.speaker.toLowerCase().includes("alex");
  return (
- <div key={i} className="flex gap-3">
+ <div key={`${i}-${line.speaker}`} className="flex gap-3">
  <div
  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
  isAlex
@@ -279,6 +311,9 @@ export function AudioOverviewModal({
  notebookId,
  reattachId = null,
 }: Props) {
+ const { locale } = useLocale();
+ const en = locale === "en";
+ const stageLabels = en ? STAGE_LABELS_EN : STAGE_LABELS_VI;
  const [length, setLength] = useState<Length>("medium");
  const [focus, setFocus] = useState("");
  // Default to Kokoro because it's local-first; the server falls back
@@ -434,7 +469,6 @@ export function AudioOverviewModal({
  // Always log the full response to the console so devtools shows
  // the actual server message even if the modal only renders a
  // short summary.
- // biome-ignore lint/suspicious/noConsole: error diagnostics
  console.error("[audio-overview] HTTP %d:", res.status, {
  statusText: res.statusText,
  body: rawBody,
@@ -608,11 +642,11 @@ export function AudioOverviewModal({
 
  // Stage steps for the indicator
  const stages: { key: Stage; label: string }[] = [
- { key: "generating-script", label: "Script" },
- { key: "converting-tts", label: "Audio" },
- { key: "combining", label: "Combine" },
- { key: "uploading", label: "Upload" },
- { key: "done", label: "Done" },
+ { key: "generating-script", label: en ? "Script" : "Kịch bản" },
+ { key: "converting-tts", label: en ? "Audio" : "Âm thanh" },
+ { key: "combining", label: en ? "Combine" : "Ghép nối" },
+ { key: "uploading", label: en ? "Upload" : "Tải lên" },
+ { key: "done", label: en ? "Done" : "Xong" },
  ];
  const stageOrder: Stage[] = stages.map((s) => s.key);
  const currentIdx = stageOrder.indexOf(stage);
@@ -621,16 +655,9 @@ export function AudioOverviewModal({
  <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
  <button
  type="button"
- aria-label="Close"
+ aria-label={en ? "Close" : "Đóng"}
  className="absolute inset-0 bg-canvas/60 backdrop-blur-sm"
  onClick={() => {
- // Aborting only severs the streaming response — the server-
- // side handler already ignores `req.signal` for the heavy
- // work (script + TTS), so the audio still finishes and the
- // studio_outputs row flips to "ready" in the background.
- // Invalidating the studio list here makes the panel re-poll
- // so the "Generating..." indicator becomes a playable item
- // as soon as the row updates.
  abortRef.current?.abort();
  utils.studio.list.invalidate({ notebookId });
  onClose();
@@ -650,15 +677,18 @@ export function AudioOverviewModal({
  </div>
  <div>
  <h2 className="text-lg font-semibold text-fg">
- Audio Overview
+ {en ? "Audio Overview" : "Tóm tắt âm thanh"}
  </h2>
  <p className="text-xs text-fg-muted">
- Deep dive conversation
+ {en
+ ? "Deep dive conversation"
+ : "Hội thoại tổng hợp kiến thức"}
  </p>
  </div>
  </div>
  <button
  type="button"
+ aria-label={en ? "Close" : "Đóng"}
  onClick={() => {
  abortRef.current?.abort();
  onClose();
@@ -676,9 +706,9 @@ export function AudioOverviewModal({
  <div className="space-y-5">
  {/* Length selector */}
  <div>
- <label className="text-sm font-medium text-fg-secondary mb-2 block">
- Length
- </label>
+ <span className="text-sm font-medium text-fg-secondary mb-2 block">
+ {en ? "Length" : "Thời lượng"}
+ </span>
  <div className="flex gap-2">
  {LENGTH_OPTIONS.map((opt) => (
  <button
@@ -691,7 +721,7 @@ export function AudioOverviewModal({
  : "bg-elevated border-border-subtle text-fg-muted hover:bg-accent-soft dark:hover:bg-border-strong"
  }`}
  >
- {opt.label}
+ {en ? opt.labelEn : opt.labelVi}
  </button>
  ))}
  </div>
@@ -699,9 +729,9 @@ export function AudioOverviewModal({
 
  {/* TTS provider selector */}
  <div>
- <label className="text-sm font-medium text-fg-secondary mb-2 block">
- Voice engine
- </label>
+ <span className="text-sm font-medium text-fg-secondary mb-2 block">
+ {en ? "Voice engine" : "Bộ tổng hợp giọng nói"}
+ </span>
  <div className="flex gap-2">
  {TTS_OPTIONS.map((opt) => {
  const active = ttsProvider === opt.value;
@@ -710,7 +740,7 @@ export function AudioOverviewModal({
  key={opt.value}
  type="button"
  onClick={() => setTtsProvider(opt.value)}
- title={opt.hint}
+ title={en ? opt.hintEn : opt.hintVi}
  className={`flex-1 px-3 py-2.5 rounded-xl text-sm font-medium transition-all border flex items-center justify-center gap-2 ${
  active
  ? "bg-accent-soft border-fg-accent/40 text-fg-accent shadow-sm"
@@ -720,27 +750,40 @@ export function AudioOverviewModal({
  <span className="material-symbols-outlined text-base">
  {opt.icon}
  </span>
- {opt.label}
+ {en ? opt.labelEn : opt.labelVi}
  </button>
  );
  })}
  </div>
  <p className="mt-1.5 text-[11px] text-fg-muted leading-snug">
- {TTS_OPTIONS.find((o) => o.value === ttsProvider)?.hint}
+ {(() => {
+ const found = TTS_OPTIONS.find((o) => o.value === ttsProvider);
+ return en ? found?.hintEn : found?.hintVi;
+ })()}
  </p>
  </div>
 
  {/* Custom focus */}
  <div>
- <label className="text-sm font-medium text-fg-secondary mb-2 block">
- Custom focus{" "}
- <span className="text-fg-muted font-normal">(optional)</span>
+ <label
+ htmlFor="audio-overview-focus"
+ className="text-sm font-medium text-fg-secondary mb-2 block"
+ >
+ {en ? "Custom focus " : "Trọng tâm tùy chỉnh "}
+ <span className="text-fg-muted font-normal">
+ {en ? "(optional)" : "(tùy chọn)"}
+ </span>
  </label>
  <input
+ id="audio-overview-focus"
  type="text"
  value={focus}
  onChange={(e) => setFocus(e.target.value)}
- placeholder="Focus on a specific topic (optional)"
+ placeholder={
+ en
+ ? "Focus on a specific topic (optional)"
+ : "Tập trung vào một chủ đề cụ thể (tùy chọn)"
+ }
  className="w-full px-4 py-3 rounded-xl border border-border-subtle bg-surface text-sm text-fg-secondary placeholder:text-fg-muted focus:ring-2 focus:ring-fg-accent/40 focus:border-fg-accent transition-shadow"
  />
  </div>
@@ -754,7 +797,7 @@ export function AudioOverviewModal({
  <span className="material-symbols-outlined text-lg">
  auto_awesome
  </span>
- Generate Audio Overview
+ {en ? "Generate Audio Overview" : "Tạo bản thu âm thanh"}
  </button>
  </div>
  )}
@@ -819,7 +862,7 @@ export function AudioOverviewModal({
  progress_activity
  </span>
  <span className="text-sm font-medium text-fg-muted">
- {stageMsg || STAGE_LABELS[stage] || "Processing..."}
+ {stageMsg || stageLabels[stage] || (en ? "Processing..." : "Đang xử lý...")}
  </span>
  </div>
 
@@ -833,15 +876,13 @@ export function AudioOverviewModal({
  />
  </div>
  <p className="text-xs text-center text-fg-muted">
- {ttsProgress.index} of {ttsProgress.total} segments
+ {en
+ ? `${ttsProgress.index} of ${ttsProgress.total} segments`
+ : `${ttsProgress.index}/${ttsProgress.total} đoạn`}
  </p>
  </div>
  )}
 
- {/* Cancel button — only available once the server has
- acknowledged the request with a row id. Closing the
- modal alone doesn't kill the work; this button does
- (cooperatively, between segments). */}
  {jobId && (
  <button
  type="button"
@@ -852,7 +893,13 @@ export function AudioOverviewModal({
  <span className="material-symbols-outlined text-base">
  {cancelling ? "progress_activity" : "stop_circle"}
  </span>
- {cancelling ? "Cancelling..." : "Cancel generation"}
+ {cancelling
+ ? en
+ ? "Cancelling..."
+ : "Đang huỷ..."
+ : en
+ ? "Cancel generation"
+ : "Huỷ quá trình tạo"}
  </button>
  )}
  </div>
@@ -866,7 +913,7 @@ export function AudioOverviewModal({
  cancel
  </span>
  <p className="text-sm text-fg-secondary text-center">
- Generation cancelled.
+ {en ? "Generation cancelled." : "Đã huỷ quá trình tạo."}
  </p>
  </div>
  <button
@@ -874,7 +921,7 @@ export function AudioOverviewModal({
  onClick={reset}
  className="w-full py-2.5 rounded-xl bg-border-subtle hover:bg-border-strong text-sm font-medium text-fg-secondary transition-colors"
  >
- Try Again
+ {en ? "Try Again" : "Thử lại"}
  </button>
  </div>
  )}
@@ -887,11 +934,16 @@ export function AudioOverviewModal({
  error
  </span>
  <p className="text-sm text-danger text-center max-w-full break-words whitespace-pre-wrap max-h-48 overflow-y-auto">
- {errMsg || "An error occurred during generation."}
+ {errMsg ||
+ (en
+ ? "An error occurred during generation."
+ : "Đã xảy ra lỗi khi tạo bản thu.")}
  </p>
  {errMsg && (
  <p className="text-[10px] text-fg-muted text-center">
- See the developer console for the full server response.
+ {en
+ ? "See the developer console for the full server response."
+ : "Xem console trình duyệt để biết chi tiết phản hồi từ máy chủ."}
  </p>
  )}
  </div>
@@ -900,7 +952,7 @@ export function AudioOverviewModal({
  onClick={reset}
  className="w-full py-2.5 rounded-xl bg-border-subtle hover:bg-border-strong text-sm font-medium text-fg-secondary transition-colors"
  >
- Try Again
+ {en ? "Try Again" : "Thử lại"}
  </button>
  </div>
  )}
@@ -914,7 +966,7 @@ export function AudioOverviewModal({
  check_circle
  </span>
  <span className="text-sm font-medium text-success">
- Audio overview generated!
+ {en ? "Audio overview generated!" : "Đã tạo xong bản thu âm thanh!"}
  </span>
  </div>
 
@@ -924,7 +976,7 @@ export function AudioOverviewModal({
  </div>
 
  {/* Script accordion */}
- {script.length > 0 && <ScriptView script={script} />}
+ {script.length > 0 && <ScriptView script={script} en={en} />}
 
  {/* Close button */}
  <button
@@ -932,7 +984,7 @@ export function AudioOverviewModal({
  onClick={onClose}
  className="w-full py-2.5 rounded-xl bg-border-subtle hover:bg-border-strong text-sm font-medium text-fg-secondary transition-colors mt-2"
  >
- Close
+ {en ? "Close" : "Đóng"}
  </button>
  </div>
  )}

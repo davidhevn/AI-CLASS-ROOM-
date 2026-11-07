@@ -1,13 +1,15 @@
 "use client";
 
 import { Button, Card, Input, Pill, Text } from "@notebooklm/ui";
-import { useAuth } from "@notebooklm/ui/contexts";
+import { useAuth, useLocale } from "@notebooklm/ui/contexts";
 import { useState } from "react";
-import { settingsCopy, translateSettingsError } from "../../i18n/settings";
+import { getSettingsCopy, translateSettingsError } from "../../i18n/settings";
 import { SettingsSection } from "./SettingsSection";
 
 export function ProfileView() {
   const auth = useAuth();
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const user = auth.user;
   const [name, setName] = useState(user?.name ?? "");
   const [saving, setSaving] = useState(false);
@@ -27,9 +29,9 @@ export function ProfileView() {
     const r = await auth.updateProfile({ name: name.trim() });
     setSaving(false);
     if (r.error) {
-      setMessage({ kind: "error", text: translateSettingsError(r.error) });
+      setMessage({ kind: "error", text: translateSettingsError(r.error, locale) });
     } else {
-      setMessage({ kind: "ok", text: settingsCopy.common.saved });
+      setMessage({ kind: "ok", text: copy.common.saved });
     }
   }
 
@@ -37,9 +39,9 @@ export function ProfileView() {
 
   return (
     <SettingsSection
-      tagline={settingsCopy.pages.profile.tagline}
-      title={settingsCopy.pages.profile.title}
-      description={settingsCopy.pages.profile.description}
+      tagline={copy.pages.profile.tagline}
+      title={copy.pages.profile.title}
+      description={copy.pages.profile.description}
     >
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6 lg:gap-10">
         {/* Avatar + summary */}
@@ -59,7 +61,7 @@ export function ProfileView() {
             )}
           </div>
           <p className="font-medium text-fg truncate w-full">
-            {user.name || "Chưa đặt tên"}
+            {user.name || copy.profile.unnamed}
           </p>
           <Text
             variant="meta"
@@ -74,33 +76,33 @@ export function ProfileView() {
               <span className="material-symbols-outlined text-[12px]">
                 verified
               </span>
-              Đã xác minh
+              {copy.profile.verified}
             </Pill>
           ) : (
             <Pill tone="warning" className="mt-3">
               <span className="material-symbols-outlined text-[12px]">
                 pending
               </span>
-              Chưa xác minh
+              {copy.profile.unverified}
             </Pill>
           )}
         </Card>
 
         {/* Editable fields */}
         <div className="space-y-6">
-          <Field label="Tên hiển thị">
+          <Field label={copy.profile.displayNameLabel}>
             <Input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={80}
-              placeholder="Bạn muốn được gọi là gì?"
+              placeholder={copy.profile.displayNamePlaceholder}
             />
           </Field>
 
           <Field
-            label="Email"
-            hint="Dùng để đăng nhập. Hiện chưa hỗ trợ đổi email; hãy liên hệ hỗ trợ nếu cần."
+            label={copy.profile.emailLabel}
+            hint={copy.profile.emailHint}
           >
             <Input
               type="email"
@@ -111,8 +113,8 @@ export function ProfileView() {
           </Field>
 
           <Field
-            label="Mã tài khoản"
-            hint="Mã định danh nội bộ khi cần hỗ trợ."
+            label={copy.profile.accountIdLabel}
+            hint={copy.profile.accountIdHint}
           >
             <Input
               type="text"
@@ -133,7 +135,7 @@ export function ProfileView() {
               <span className="material-symbols-outlined text-[14px]">
                 save
               </span>
-              {saving ? settingsCopy.common.saving : "Lưu thay đổi"}
+              {saving ? copy.common.saving : copy.profile.saveChanges}
             </Button>
             {message ? (
               <Text

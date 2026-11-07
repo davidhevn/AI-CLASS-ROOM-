@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "../../contexts";
 import { trpc } from "../../trpc/client";
 
 /**
@@ -26,11 +27,11 @@ type ProviderId = "tavily" | "exa" | "searxng";
 type ProviderSpec = {
  id: ProviderId;
  label: string;
- tagline: string;
+ tagline: { vi: string; en: string };
  inputKind: "api_key" | "base_url";
  placeholder: string;
  signupUrl: string;
- signupBlurb: string;
+ signupBlurb: { vi: string; en: string };
  recommended?: boolean;
  selfHosted?: boolean;
 };
@@ -39,30 +40,48 @@ const SPECS: ProviderSpec[] = [
  {
  id: "tavily",
  label: "Tavily",
- tagline: "1,000 searches / month free — recommended starting point",
+ tagline: {
+ vi: "Miễn phí 1.000 lượt tìm kiếm / tháng — khuyên dùng để bắt đầu",
+ en: "1,000 searches / month free — recommended starting point",
+ },
  inputKind: "api_key",
  placeholder: "tvly-...",
  signupUrl: "https://app.tavily.com/sign-in",
- signupBlurb: "Sign up free →",
+ signupBlurb: {
+ vi: "Đăng ký miễn phí →",
+ en: "Sign up free →",
+ },
  recommended: true,
  },
  {
  id: "exa",
  label: "Exa",
- tagline: "Paid — neural + keyword hybrid, best fallback quality",
+ tagline: {
+ vi: "Trả phí — tìm kiếm ngữ nghĩa kết hợp từ khoá chất lượng cao",
+ en: "Paid — neural + keyword hybrid, best fallback quality",
+ },
  inputKind: "api_key",
  placeholder: "exa-...",
  signupUrl: "https://dashboard.exa.ai/api-keys",
- signupBlurb: "Get a key →",
+ signupBlurb: {
+ vi: "Lấy khóa API →",
+ en: "Get a key →",
+ },
  },
  {
  id: "searxng",
  label: "SearxNG",
- tagline: "Self-hosted — no key, just point at your instance",
+ tagline: {
+ vi: "Tự lưu trữ — không cần khóa API, chỉ cần nhập địa chỉ máy chủ",
+ en: "Self-hosted — no key, just point at your instance",
+ },
  inputKind: "base_url",
  placeholder: "https://searxng.your-host.example",
  signupUrl: "https://docs.searxng.org/admin/installation.html",
- signupBlurb: "Self-host docs →",
+ signupBlurb: {
+ vi: "Tài liệu tự lưu trữ →",
+ en: "Self-host docs →",
+ },
  selfHosted: true,
  },
 ];
@@ -76,6 +95,8 @@ export function WebSearchStep({
  onContinue: () => void;
  onSkip: () => void;
 }) {
+ const { locale } = useLocale();
+ const en = locale === "en";
  const [fields, setFields] = useState<Record<ProviderId, Field>>({
  tavily: { kind: "api_key", value: "" },
  exa: { kind: "api_key", value: "" },
@@ -100,8 +121,6 @@ export function WebSearchStep({
  ...prev,
  [id]: { ...prev[id], value } as Field,
  }));
- // Invalidate any prior test result for this provider — the value
- // changed, so the previous "Verified" badge is no longer accurate.
  setTests((prev) => ({ ...prev, [id]: null }));
  }
 
@@ -135,9 +154,6 @@ export function WebSearchStep({
  setError(null);
  setSaving(true);
  try {
- // Save credentials + flip enabled for whichever providers the user
- // filled in. The order array tracks insertion order so the chain
- // is "what you typed first runs first".
  const order: ProviderId[] = [];
  for (const spec of SPECS) {
  const f = fields[spec.id];
@@ -153,9 +169,6 @@ export function WebSearchStep({
  await setEnabled.mutateAsync({ provider: spec.id, enabled: true });
  order.push(spec.id);
  }
- // Fall through any specs the user didn't fill in so they sit at
- // the end of the chain (disabled, but preserved if they later
- // add a key under Settings).
  for (const spec of SPECS) {
  if (!order.includes(spec.id)) order.push(spec.id);
  }
@@ -177,16 +190,15 @@ export function WebSearchStep({
  <div className="space-y-6">
  <div>
  <p className="text-[11px] font-bold uppercase tracking-widest text-fg-muted mb-3">
- Step 5 · Optional
+ {en ? "Step 5 · Optional" : "Bước 5 · Tuỳ chọn"}
  </p>
  <h1 className="text-3xl sm:text-4xl font-medium tracking-tighter mb-2">
- Wire up web search?
+ {en ? "Wire up web search?" : "Kết nối tìm kiếm web?"}
  </h1>
  <p className="text-fg-secondary text-sm leading-relaxed max-w-xl">
- Deep-research mode pulls fresh sources from the web to ground its
- answers. Configure as many providers as you want — the runtime
- calls them in the order you fill them in, falling back when one
- errors out.
+ {en
+ ? "Deep-research mode pulls fresh sources from the web to ground its answers. Configure as many providers as you want — the runtime calls them in the order you fill them in, falling back when one errors out."
+ : "Chế độ Nghiên cứu sâu giúp lấy nguồn tài liệu mới từ web để đối chiếu câu trả lời. Bạn có thể cấu hình một hoặc nhiều nhà cung cấp — hệ thống sẽ tự động chuyển sang nhà cung cấp dự phòng khi cần."}
  </p>
  </div>
 
@@ -205,11 +217,12 @@ export function WebSearchStep({
  </div>
 
  <div className="rounded-card border border-border-subtle p-3 bg-accent-soft text-[11px] text-fg-secondary leading-relaxed">
- <strong className="text-fg">How fallback works:</strong>{" "}
- with multiple providers configured, the app calls them in the
- order shown above. If one errors out (rate-limited, quota burnt,
- network blip) it tries the next. Only when every provider in the
- chain fails does the whole search fail.
+ <strong className="text-fg">
+ {en ? "How fallback works:" : "Cơ chế dự phòng:"}
+ </strong>{" "}
+ {en
+ ? "with multiple providers configured, the app calls them in the order shown above. If one errors out (rate-limited, quota burnt, network blip) it tries the next. Only when every provider in the chain fails does the whole search fail."
+ : "khi cấu hình nhiều nhà cung cấp, ứng dụng sẽ gọi theo thứ tự từ trên xuống. Nếu một nhà cung cấp gặp lỗi hoặc hết hạn mức, hệ thống sẽ tự động thử nhà cung cấp kế tiếp."}
  </div>
 
  {error && <div className="text-[11px] text-danger">{error}</div>}
@@ -222,10 +235,16 @@ export function WebSearchStep({
  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-fg text-fg-inverted font-medium text-sm hover:bg-fg-secondary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
  >
  {saving
+ ? en
  ? "Saving..."
+ : "Đang lưu..."
  : anyFilled
+ ? en
  ? "Save & continue"
- : "Continue without web search"}
+ : "Lưu & tiếp tục"
+ : en
+ ? "Continue without web search"
+ : "Tiếp tục không dùng tìm kiếm web"}
  <span className="material-symbols-outlined text-base">
  arrow_forward
  </span>
@@ -235,7 +254,9 @@ export function WebSearchStep({
  onClick={onSkip}
  className="text-[11px] font-bold uppercase tracking-widest text-fg-muted hover:text-fg transition-colors"
  >
- Skip — I don't need web search
+ {en
+ ? "Skip — I don't need web search"
+ : "Bỏ qua — Tôi chưa cần tìm kiếm web"}
  </button>
  </div>
  </div>
@@ -257,6 +278,8 @@ function ProviderField({
  testResult: TestResult;
  testing: boolean;
 }) {
+ const { locale } = useLocale();
+ const en = locale === "en";
  return (
  <div className="rounded-card border border-border-subtle p-4 bg-accent-soft space-y-3">
  <div className="flex items-start justify-between gap-2">
@@ -265,24 +288,24 @@ function ProviderField({
  <h3 className="text-sm font-medium">{spec.label}</h3>
  {spec.recommended && (
  <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded bg-success/15 text-success">
- Recommended
+ {en ? "Recommended" : "Khuyên dùng"}
  </span>
  )}
  {spec.selfHosted && (
  <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded bg-fg-accent/15 text-fg-accent">
- Self-hosted
+ {en ? "Self-hosted" : "Tự lưu trữ"}
  </span>
  )}
  </div>
  <p className="text-[11px] text-fg-muted mt-0.5">
- {spec.tagline} ·{" "}
+ {spec.tagline[locale]} ·{" "}
  <a
  href={spec.signupUrl}
  target="_blank"
  rel="noreferrer"
  className="underline hover:text-fg"
  >
- {spec.signupBlurb}
+ {spec.signupBlurb[locale]}
  </a>
  </p>
  </div>
@@ -302,7 +325,7 @@ function ProviderField({
  disabled={!field.value.trim() || testing}
  className="text-[10px] font-bold uppercase tracking-widest px-3 py-2 border border-border-subtle hover:border-fg text-fg-secondary hover:text-fg transition-colors disabled:opacity-50 disabled:cursor-not-allowed rounded-button"
  >
- Test
+ {en ? "Test" : "Kiểm tra"}
  </button>
  </div>
 
@@ -311,14 +334,14 @@ function ProviderField({
  <span className="material-symbols-outlined text-[14px]">
  check_circle
  </span>
- Verified
- {testResult.latencyMs ? ` · ${testResult.latencyMs}ms` : ""} —
- saving on Continue.
+ {en ? "Verified" : "Đã xác minh"}
+ {testResult.latencyMs ? ` · ${testResult.latencyMs}ms` : ""} —{" "}
+ {en ? "saving on Continue." : "sẽ lưu khi bấm Tiếp tục."}
  </div>
  )}
  {testResult && !testResult.ok && (
  <div className="text-[11px] text-danger">
- {testResult.msg ?? "Test failed."}
+ {testResult.msg ?? (en ? "Test failed." : "Kiểm tra thất bại.")}
  </div>
  )}
  </div>

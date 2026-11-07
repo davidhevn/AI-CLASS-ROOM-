@@ -1,17 +1,19 @@
 "use client";
 
 import type { AppRouter } from "@notebooklm/server";
-import { Link } from "@notebooklm/ui/contexts";
+import { Link, useLocale } from "@notebooklm/ui/contexts";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import type { inferRouterOutputs } from "@trpc/server";
 import { useEffect, useRef, useState } from "react";
-import { settingsCopy, translateSettingsError } from "../../i18n/settings";
+import { getSettingsCopy, translateSettingsError } from "../../i18n/settings";
 import { SettingsSection } from "./SettingsSection";
 
 type RouterOutputs = inferRouterOutputs<AppRouter>;
 type ProviderCatalog = RouterOutputs["provider"]["catalog"][number];
 
 export function ModelsView() {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const cfgQ = trpc.aiConfig.get.useQuery();
   const catalogQ = trpc.provider.catalog.useQuery();
   const listQ = trpc.provider.list.useQuery();
@@ -78,9 +80,9 @@ export function ModelsView() {
         embeddingDim: embedDim ?? null,
       });
       utils.aiConfig.get.invalidate();
-      setSaveMessage(settingsCopy.common.saved);
+      setSaveMessage(copy.common.saved);
     } catch (err) {
-      setSaveMessage(translateSettingsError(err));
+      setSaveMessage(translateSettingsError(err, locale));
     }
   }
 
@@ -97,32 +99,32 @@ export function ModelsView() {
 
   return (
     <SettingsSection
-      tagline={`${settingsCopy.pages.models.tagline}${ready ? " · Đã thiết lập" : ""}`}
-      title={settingsCopy.pages.models.title}
-      description={settingsCopy.pages.models.description}
+      tagline={`${copy.pages.models.tagline}${ready ? copy.models.onboardedSuffix : ""}`}
+      title={copy.pages.models.title}
+      description={copy.pages.models.description}
     >
       {cfgQ.isLoading || catalogQ.isLoading || listQ.isLoading ? (
         <div className="py-20 text-center text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-          {settingsCopy.common.loading}
+          {copy.common.loading}
         </div>
       ) : (
         <div className="space-y-6">
           {noCredentials ? (
             <div className="border border-warning/40 bg-warning/5 px-5 py-4 text-sm text-warning">
-              Bạn chưa thêm thông tin xác thực cho nhà cung cấp AI nào.{" "}
+              {copy.models.noCredentialsNotice}{" "}
               <Link
                 href="/settings/providers"
                 className="underline font-medium hover:opacity-80 transition-opacity"
               >
-                Thêm nhà cung cấp →
+                {copy.models.addProviderLink}
               </Link>
             </div>
           ) : null}
 
           <RoleBlock
-            tag="Trò chuyện"
-            title="Mô hình trò chuyện"
-            description="Dùng cho trả lời hội thoại, mở rộng truy vấn, xếp hạng lại, đặt tiêu đề tự động và mọi học liệu Studio."
+            tag={copy.models.chatTag}
+            title={copy.models.chatTitle}
+            description={copy.models.chatDescription}
           >
             <ProviderModelPicker
               providerOptions={chatOptions}
@@ -142,9 +144,9 @@ export function ModelsView() {
           </RoleBlock>
 
           <RoleBlock
-            tag="Embedding"
-            title="Mô hình embedding"
-            description="Dùng để vector hoá học liệu phục vụ truy xuất. Khi đổi mô hình, bạn cần embedding lại các nguồn hiện có một lần."
+            tag={copy.models.embedTag}
+            title={copy.models.embedTitle}
+            description={copy.models.embedDescription}
           >
             <ProviderModelPicker
               providerOptions={embedOptions}
@@ -166,7 +168,7 @@ export function ModelsView() {
                 <span className="material-symbols-outlined text-[12px]">
                   memory
                 </span>
-                Số chiều vector · {embedDim}
+                {copy.models.vectorDimensions(embedDim)}
               </p>
             ) : null}
             {currentEmbedDimChanged && cfgQ.data?.embeddingModel ? (
@@ -184,7 +186,7 @@ export function ModelsView() {
               <span className="material-symbols-outlined text-[14px]">
                 save
               </span>
-              {updateMut.isPending ? settingsCopy.common.saving : "Lưu lựa chọn"}
+              {updateMut.isPending ? copy.common.saving : copy.models.saveSelections}
             </button>
             {saveMessage ? (
               <span
@@ -252,18 +254,20 @@ function ProviderModelPicker({
   onModelChange: (v: string) => void;
   allowCustom: boolean;
 }) {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <label className="block">
         <span className="block text-[10px] font-bold uppercase tracking-widest text-fg-muted mb-2">
-          Nhà cung cấp
+          {copy.models.providerLabel}
         </span>
         <select
           value={providerValue}
           onChange={(e) => onProviderChange(e.target.value)}
           className="w-full h-11 bg-surface border border-border-subtle rounded-input px-4 text-sm text-fg focus:outline-none focus:border-fg-accent transition-colors"
         >
-          <option value="">— Chọn nhà cung cấp —</option>
+          <option value="">{copy.models.selectProviderOption}</option>
           {providerOptions.map((p) => (
             <option key={p.id} value={p.id}>
               {p.label}
@@ -274,7 +278,7 @@ function ProviderModelPicker({
       {/* biome-ignore lint/a11y/noLabelWithoutControl: input is a conditional child, biome can't statically see through it */}
       <label className="block">
         <span className="block text-[10px] font-bold uppercase tracking-widest text-fg-muted mb-2">
-          Mô hình
+          {copy.models.modelLabel}
         </span>
         {allowCustom ? (
           <input
@@ -292,11 +296,11 @@ function ProviderModelPicker({
             disabled={!providerValue}
             className="w-full h-11 bg-surface border border-border-subtle rounded-input px-4 text-sm text-fg focus:outline-none focus:border-fg-accent transition-colors disabled:opacity-50"
           >
-            <option value="">— Chọn mô hình —</option>
+            <option value="">{copy.models.selectModelOption}</option>
             {modelOptions.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}
-                {m.deprecated ? " (đã lỗi thời)" : ""}
+                {m.deprecated ? copy.models.deprecatedSuffix : ""}
               </option>
             ))}
           </select>
@@ -316,16 +320,14 @@ function ProviderModelPicker({
 }
 
 function ReembedNotice() {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   return (
     <div className="mt-4 border border-warning/40 bg-warning/5 p-3 text-xs text-warning flex items-start gap-2">
       <span className="material-symbols-outlined text-[14px] mt-px flex-shrink-0">
         sync
       </span>
-      <span>
-        Bạn đang đổi mô hình embedding. Sau khi lưu, hãy chạy embedding lại bên
-        dưới để truy xuất được các nguồn hiện có. Vector cũ vẫn được giữ để có
-        thể quay lại ngay.
-      </span>
+      <span>{copy.models.reembedNotice}</span>
     </div>
   );
 }
@@ -347,18 +349,15 @@ type ReembedEvent =
   | { type: "fatal"; error: string };
 
 function ReembedSection() {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const [running, setRunning] = useState(false);
   const [events, setEvents] = useState<{ id: number; ev: ReembedEvent }[]>([]);
   const nextId = useRef(0);
 
   async function start() {
     if (running) return;
-    if (
-      !confirm(
-        "Thao tác này sẽ embedding lại mọi nguồn trong mọi lớp học bằng mô hình hiện tại và có thể mất vài phút. Bạn có muốn tiếp tục không?",
-      )
-    )
-      return;
+    if (!confirm(copy.models.confirmReembed)) return;
     setRunning(true);
     setEvents([]);
     try {
@@ -409,17 +408,16 @@ function ReembedSection() {
     <section className="border border-border-subtle bg-accent-soft rounded-card p-5 mt-2">
       <div className="flex items-start gap-3 mb-1">
         <span className="text-[10px] font-bold uppercase tracking-widest text-fg-accent">
-          Bảo trì
+          {copy.models.maintenanceTag}
         </span>
       </div>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
         <div>
           <h3 className="text-lg font-medium text-fg tracking-tight">
-            Embedding lại toàn bộ nguồn
+            {copy.models.reembedTitle}
           </h3>
           <p className="mt-1 text-sm text-fg-muted font-light leading-relaxed">
-            Xử lý lại mọi nguồn hiện có bằng mô hình embedding hiện tại. Vector
-            cũ vẫn được giữ để bạn có thể quay lại ngay.
+            {copy.models.reembedDescription}
           </p>
         </div>
         <button
@@ -431,7 +429,7 @@ function ReembedSection() {
           <span className="material-symbols-outlined text-[14px]">
             {running ? "sync" : "play_arrow"}
           </span>
-          {running ? "Đang chạy" : "Bắt đầu"}
+          {running ? copy.models.runningBtn : copy.models.startBtn}
         </button>
       </div>
 
@@ -445,8 +443,7 @@ function ReembedSection() {
 
       {summary ? (
         <div className="mt-3 text-[10px] font-bold uppercase tracking-widest text-fg-secondary">
-          Hoàn tất · {summary.succeeded}/{summary.total} thành công
-          {summary.failed > 0 ? ` · ${summary.failed} thất bại` : ""}
+          {copy.models.summaryDone(summary.succeeded, summary.total, summary.failed)}
         </div>
       ) : null}
     </section>
@@ -454,13 +451,15 @@ function ReembedSection() {
 }
 
 function ReembedLine({ event }: { event: ReembedEvent }) {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   switch (event.type) {
     case "source-start":
       return <div className="text-fg-muted">↻ {event.title}</div>;
     case "source-done":
       return (
         <div className="text-success">
-          ✓ {event.sourceId.slice(0, 8)} · {event.chunkCount} đoạn
+          ✓ {event.sourceId.slice(0, 8)} · {copy.models.chunksCount(event.chunkCount)}
         </div>
       );
     case "source-error":
@@ -471,7 +470,7 @@ function ReembedLine({ event }: { event: ReembedEvent }) {
       );
     case "fatal":
       return (
-        <div className="text-danger font-bold">Lỗi nghiêm trọng: {event.error}</div>
+        <div className="text-danger font-bold">{copy.models.fatalErrorPrefix}: {event.error}</div>
       );
     case "summary":
       return null;

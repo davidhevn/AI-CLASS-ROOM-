@@ -1,3 +1,7 @@
+"use client";
+
+import { useLocale } from "../contexts";
+
 /**
  * Full-window loading state shown while the session resolves, the
  * onboarding gate runs its check, or any other blocking pre-render work.
@@ -6,12 +10,15 @@
  * when the wrapping layout hasn't mounted yet.
  */
 export function LoadingScreen({
-  message = "Đang tải…",
+  message,
   hint,
 }: {
   message?: string;
   hint?: string;
 }) {
+  const { locale } = useLocale();
+  const resolvedMessage =
+    message ?? (locale === "en" ? "Loading…" : "Đang tải…");
   return (
     <main
       id="main-content"
@@ -31,7 +38,7 @@ export function LoadingScreen({
         <span className="material-symbols-outlined text-[14px] animate-spin">
           progress_activity
         </span>
-        {message}
+        {resolvedMessage}
       </div>
       {hint ? (
         <p className="text-xs text-fg-muted max-w-xs text-center">{hint}</p>

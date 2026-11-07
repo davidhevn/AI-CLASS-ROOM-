@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatLocaleTag, useLocale } from "../../contexts";
 import { trpc } from "../../trpc/client";
 import { showToast } from "./Toast";
 
@@ -12,12 +13,20 @@ type Props = {
   setSelectedSourceIds: (ids: string[]) => void;
 };
 
-const STATUS_LABELS: Record<string, string> = {
+const STATUS_LABELS_VI: Record<string, string> = {
   ready: "Sẵn sàng",
   pending: "Đang chờ",
   parsing: "Đang đọc tệp",
   embedding: "Đang lập chỉ mục",
   error: "Lỗi xử lý",
+};
+
+const STATUS_LABELS_EN: Record<string, string> = {
+  ready: "Ready",
+  pending: "Pending",
+  parsing: "Parsing file",
+  embedding: "Indexing",
+  error: "Error",
 };
 
 export function SourcesPanel({
@@ -27,6 +36,9 @@ export function SourcesPanel({
   selectedSourceIds,
   setSelectedSourceIds,
 }: Props) {
+  const { locale } = useLocale();
+  const en = locale === "en";
+  const statusLabels = en ? STATUS_LABELS_EN : STATUS_LABELS_VI;
   const [expandedSourceId, setExpandedSourceId] = useState<string | null>(null);
   const [searchMode, setSearchMode] = useState<"local" | "web">("local");
   const [searchType, setSearchType] = useState<"fast" | "deep">("fast");
@@ -47,7 +59,9 @@ export function SourcesPanel({
   const addFromUrl = trpc.source.addFromUrl.useMutation({
     onSuccess: () => {
       utils.source.list.invalidate({ notebookId });
-      showToast("Đã thêm tài liệu vào lớp học");
+      showToast(
+        en ? "Source added to course" : "Đã thêm tài liệu vào lớp học",
+      );
     },
     onError: (e) => showToast(e.message),
   });
@@ -57,7 +71,9 @@ export function SourcesPanel({
   const retry = trpc.source.retry.useMutation({
     onSuccess: () => {
       utils.source.list.invalidate({ notebookId });
-      showToast("Đang thử xử lý lại tài liệu...");
+      showToast(
+        en ? "Retrying source processing..." : "Đang thử xử lý lại tài liệu...",
+      );
     },
     onError: (e) => showToast(e.message),
   });
@@ -88,7 +104,11 @@ export function SourcesPanel({
     );
     const succeeded = settled.filter((r) => r.status === "fulfilled").length;
     utils.source.list.invalidate({ notebookId });
-    showToast(`Đã thêm ${succeeded}/${results.length} tài liệu`);
+    showToast(
+      en
+        ? `Added ${succeeded}/${results.length} sources`
+        : `Đã thêm ${succeeded}/${results.length} tài liệu`,
+    );
   }
 
   function toggleSelected(id: string) {
@@ -110,10 +130,17 @@ export function SourcesPanel({
           <span className="material-symbols-outlined text-lg text-fg-accent">
             library_books
           </span>
-          <h2 className="font-semibold text-fg-secondary">Tài liệu học tập</h2>
+          <h2 className="font-semibold text-fg-secondary">
+            {en ? "Learning materials" : "Tài liệu học tập"}
+          </h2>
         </div>
         <span className="text-xs text-fg-muted font-medium">
-          {(list.data ?? []).length} nguồn
+          {(list.data ?? []).length.toLocaleString(formatLocaleTag(locale))}{" "}
+          {en
+            ? (list.data ?? []).length === 1
+              ? "source"
+              : "sources"
+            : "nguồn"}
         </span>
       </div>
 
@@ -124,7 +151,7 @@ export function SourcesPanel({
           className="w-full flex items-center justify-center gap-2 py-2.5 border border-border-subtle rounded-full text-sm font-semibold hover:bg-accent-soft dark:hover:bg-elevated transition-colors text-fg-accent"
         >
           <span className="material-symbols-outlined">add</span>
-          <span>Thêm tài liệu</span>
+          <span>{en ? "Add sources" : "Thêm tài liệu"}</span>
         </button>
 
         <button
@@ -137,10 +164,12 @@ export function SourcesPanel({
           </span>
           <div className="flex flex-col gap-0.5">
             <span className="text-xs font-semibold text-fg-accent">
-              Tìm kiếm học liệu chuyên sâu
+              {en ? "Deep academic research" : "Tìm kiếm học liệu chuyên sâu"}
             </span>
             <p className="text-[11px] text-fg-secondary leading-relaxed">
-              Mở rộng nguồn tham khảo và tổng hợp báo cáo học thuật
+              {en
+                ? "Expand reference sources and synthesize an academic report"
+                : "Mở rộng nguồn tham khảo và tổng hợp báo cáo học thuật"}
             </p>
           </div>
         </button>
@@ -152,8 +181,12 @@ export function SourcesPanel({
           <input
             aria-label={
               searchMode === "web"
-                ? "Tìm kiếm học liệu trên web"
-                : "Tìm kiếm trong tài liệu của lớp"
+                ? en
+                  ? "Search learning materials on the web"
+                  : "Tìm kiếm học liệu trên web"
+                : en
+                  ? "Search within course sources"
+                  : "Tìm kiếm trong tài liệu của lớp"
             }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -163,8 +196,12 @@ export function SourcesPanel({
             className="w-full bg-elevated border border-border-subtle/60 rounded-full py-2 pl-10 pr-4 text-sm placeholder:text-fg-muted text-fg-secondary"
             placeholder={
               searchMode === "web"
-                ? "Tìm kiếm trên web..."
-                : "Tìm trong tài liệu lớp học..."
+                ? en
+                  ? "Search the web..."
+                  : "Tìm kiếm trên web..."
+                : en
+                  ? "Filter course sources..."
+                  : "Tìm trong tài liệu lớp học..."
             }
             type="text"
           />
@@ -184,7 +221,7 @@ export function SourcesPanel({
             }`}
           >
             <span className="material-symbols-outlined text-sm">folder</span>
-            <span>Tài liệu lớp</span>
+            <span>{en ? "Course files" : "Tài liệu lớp"}</span>
           </button>
           <button
             type="button"
@@ -196,7 +233,7 @@ export function SourcesPanel({
             }`}
           >
             <span className="material-symbols-outlined text-sm">language</span>
-            <span>Tìm trên Web</span>
+            <span>{en ? "Web search" : "Tìm trên Web"}</span>
           </button>
         </div>
 
@@ -212,7 +249,7 @@ export function SourcesPanel({
               }`}
             >
               <span className="material-symbols-outlined text-xs">bolt</span>
-              <span>Nhanh</span>
+              <span>{en ? "Fast" : "Nhanh"}</span>
             </button>
             <button
               type="button"
@@ -224,7 +261,7 @@ export function SourcesPanel({
               }`}
             >
               <span className="material-symbols-outlined text-xs">science</span>
-              <span>Chuyên sâu</span>
+              <span>{en ? "Deep" : "Chuyên sâu"}</span>
             </button>
           </div>
         )}
@@ -238,8 +275,12 @@ export function SourcesPanel({
               <div className="flex items-center justify-between mb-2 shrink-0">
                 <span className="text-xs font-medium text-fg-secondary">
                   {searchWeb.isPending
-                    ? "Đang tìm kiếm..."
-                    : `${results.length} kết quả`}
+                    ? en
+                      ? "Searching..."
+                      : "Đang tìm kiếm..."
+                    : en
+                      ? `${results.length} results`
+                      : `${results.length} kết quả`}
                 </span>
                 {results.length > 0 && (
                   <button
@@ -248,7 +289,7 @@ export function SourcesPanel({
                     disabled={addFromUrl.isPending}
                     className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-full font-medium transition-colors disabled:opacity-50"
                   >
-                    Thêm tất cả
+                    {en ? "Add all" : "Thêm tất cả"}
                   </button>
                 )}
               </div>
@@ -282,14 +323,16 @@ export function SourcesPanel({
                               url: r.url,
                               title: r.title,
                             });
-                            showToast(`Đã thêm: ${r.title}`);
+                            showToast(
+                              en ? `Added: ${r.title}` : `Đã thêm: ${r.title}`,
+                            );
                           } catch (e) {
                             showToast((e as Error).message);
                           }
                         }}
                         className="text-xs px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-fg-accent hover:bg-blue-200 transition-colors"
                       >
-                        Thêm
+                        {en ? "Add" : "Thêm"}
                       </button>
                     </div>
                   </div>
@@ -319,11 +362,14 @@ export function SourcesPanel({
                 description
               </span>
               <p className="text-sm font-medium text-fg-secondary">
-                Tài liệu học tập sẽ hiển thị tại đây
+                {en
+                  ? "Course materials will appear here"
+                  : "Tài liệu học tập sẽ hiển thị tại đây"}
               </p>
               <p className="text-xs mt-1.5 text-fg-muted leading-relaxed">
-                Nhấn &ldquo;Thêm tài liệu&rdquo; phía trên để tải lên giáo trình
-                PDF, Word, Slide, văn bản hoặc liên kết web.
+                {en
+                  ? 'Click "Add sources" above to upload PDFs, Word docs, slides, text notes, or web links.'
+                  : 'Nhấn "Thêm tài liệu" phía trên để tải lên giáo trình PDF, Word, Slide, văn bản hoặc liên kết web.'}
               </p>
             </div>
           )}
@@ -338,7 +384,11 @@ export function SourcesPanel({
               >
                 <input
                   type="checkbox"
-                  aria-label={`Chọn tài liệu ${s.title}`}
+                  aria-label={
+                    en
+                      ? `Select source ${s.title}`
+                      : `Chọn tài liệu ${s.title}`
+                  }
                   checked={selectedSourceIds.includes(s.id)}
                   onChange={() => toggleSelected(s.id)}
                   className="shrink-0 cursor-pointer"
@@ -382,7 +432,7 @@ export function SourcesPanel({
                           : "text-fg-muted"
                       }`}
                     >
-                      {STATUS_LABELS[s.status] ?? s.status}
+                      {statusLabels[s.status] ?? s.status}
                       {s.error ? ` — ${s.error.slice(0, 60)}` : ""}
                     </p>
                   </div>
@@ -398,8 +448,12 @@ export function SourcesPanel({
                     onClick={() => retry.mutate({ id: s.id })}
                     disabled={retry.isPending}
                     className="p-1 text-blue-500 hover:opacity-80 dark:text-fg-accent transition-opacity shrink-0"
-                    title="Thử lại"
-                    aria-label={`Thử xử lý lại tài liệu ${s.title}`}
+                    title={en ? "Retry" : "Thử lại"}
+                    aria-label={
+                      en
+                        ? `Retry processing source ${s.title}`
+                        : `Thử xử lý lại tài liệu ${s.title}`
+                    }
                   >
                     <span className="material-symbols-outlined text-base">
                       refresh
@@ -414,8 +468,10 @@ export function SourcesPanel({
                       ? "opacity-100 text-red-400 hover:text-red-600"
                       : "opacity-0 group-hover:opacity-100 focus:opacity-100 text-fg-muted hover:text-red-500"
                   }`}
-                  title="Xoá tài liệu"
-                  aria-label={`Xoá tài liệu ${s.title}`}
+                  title={en ? "Delete source" : "Xoá tài liệu"}
+                  aria-label={
+                    en ? `Delete source ${s.title}` : `Xoá tài liệu ${s.title}`
+                  }
                 >
                   <span className="material-symbols-outlined text-base">
                     {s.status === "error" ? "close" : "delete"}
@@ -428,7 +484,7 @@ export function SourcesPanel({
                 <div className="ml-7 mr-1 mb-2 p-3 rounded-xl bg-gray-50 dark:bg-elevated/50 border border-border-subtle max-h-[40vh] overflow-y-auto">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-                      Nội dung trích xuất
+                      {en ? "Extracted content" : "Nội dung trích xuất"}
                     </span>
                     {s.uri && (
                       <a
@@ -440,7 +496,7 @@ export function SourcesPanel({
                         <span className="material-symbols-outlined text-[12px]">
                           open_in_new
                         </span>
-                        Mở gốc
+                        {en ? "Open original" : "Mở gốc"}
                       </a>
                     )}
                   </div>
@@ -449,8 +505,9 @@ export function SourcesPanel({
                     {s.content.length > 5000 && (
                       <span className="text-fg-muted italic">
                         {" "}
-                        ... (tổng {s.content.length.toLocaleString("vi-VN")} ký
-                        tự)
+                        {en
+                          ? `... (${s.content.length.toLocaleString(formatLocaleTag(locale))} characters total)`
+                          : `... (tổng ${s.content.length.toLocaleString(formatLocaleTag(locale))} ký tự)`}
                       </span>
                     )}
                   </div>
@@ -462,12 +519,18 @@ export function SourcesPanel({
                 <div className="ml-7 mr-1 mb-2 p-3 rounded-xl bg-gray-50 dark:bg-elevated/50 border border-border-subtle">
                   <p className="text-xs text-fg-muted italic">
                     {s.status === "error"
-                      ? "Không thể đọc nội dung (tài liệu gặp lỗi khi xử lý)"
+                      ? en
+                        ? "Unable to read content (processing failed)"
+                        : "Không thể đọc nội dung (tài liệu gặp lỗi khi xử lý)"
                       : s.status === "pending" ||
                           s.status === "parsing" ||
                           s.status === "embedding"
-                        ? "Tài liệu đang được xử lý và lập chỉ mục..."
-                        : "Chưa có nội dung hiển thị"}
+                        ? en
+                          ? "Source is being parsed and indexed..."
+                          : "Tài liệu đang được xử lý và lập chỉ mục..."
+                        : en
+                          ? "No content available"
+                          : "Chưa có nội dung hiển thị"}
                   </p>
                 </div>
               )}

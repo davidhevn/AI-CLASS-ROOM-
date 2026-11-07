@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useLocale } from "../../contexts";
 import { trpc } from "../../trpc/client";
 import { showToast } from "./Toast";
 
@@ -29,6 +30,8 @@ export function UploadModal({
  notebookId,
  defaultTab = "research",
 }: Props) {
+ const { locale } = useLocale();
+ const en = locale === "en";
  const [tab, setTab] = useState<Tab>(defaultTab);
  const [pending, setPending] = useState<PendingFile[]>([]);
  const [link, setLink] = useState("");
@@ -51,14 +54,14 @@ export function UploadModal({
  const addLink = trpc.source.addLink.useMutation({
  onSuccess: () => {
  utils.source.list.invalidate({ notebookId });
- showToast("Link added — parsing");
+ showToast(en ? "Link added — parsing" : "Đã thêm liên kết — đang đọc nội dung");
  setLink("");
  },
  onError: (e) => showToast(e.message),
  });
  const addFromUrl = trpc.source.addFromUrl.useMutation();
 
- const resetResearch = () => {
+ const resetResearch = useCallback(() => {
  setPlan([]);
  setLogs([]);
  setSources([]);
@@ -66,7 +69,7 @@ export function UploadModal({
  setStageMsg("");
  setErrMsg(null);
  addedAllRef.current = false;
- };
+ }, []);
 
  const runResearch = useCallback(async () => {
  const q = query.trim();
@@ -158,7 +161,11 @@ export function UploadModal({
  } catch {}
  }
  utils.source.list.invalidate({ notebookId });
- showToast(`${d.sources.length} sources added to notebook`);
+ showToast(
+ en
+ ? `${d.sources.length} sources added to course`
+ : `Đã thêm ${d.sources.length} nguồn vào lớp học`,
+ );
  })();
  }
  break;
@@ -168,7 +175,7 @@ export function UploadModal({
  break;
  }
  case "done": {
- setStageMsg("Research complete");
+ setStageMsg(en ? "Research complete" : "Hoàn tất nghiên cứu");
  break;
  }
  case "error": {
@@ -180,7 +187,7 @@ export function UploadModal({
  }
  }
  if (lastSources.length === 0 && !errMsg) {
- setErrMsg("No sources returned.");
+ setErrMsg(en ? "No sources returned." : "Không tìm thấy nguồn phù hợp.");
  }
  } catch (err) {
  if ((err as Error).name !== "AbortError") {
@@ -189,7 +196,7 @@ export function UploadModal({
  } finally {
  setRunning(false);
  }
- }, [query, mode, notebookId, addFromUrl, utils, errMsg]);
+ }, [query, mode, notebookId, addFromUrl, utils, errMsg, en, resetResearch]);
 
  async function uploadOne(p: PendingFile, idx: number) {
  setPending((prev) =>
@@ -227,30 +234,12 @@ export function UploadModal({
  file: f,
  status: "queued",
  }));
- // Side effects MUST live outside the setPending updater. React 19 may
- // invoke the updater twice (StrictMode in dev, plus concurrent-mode
- // replay in prod) and any non-pure work — like firing a fetch — runs
- // for each invocation. Symptom: the `/api/upload` POST fires twice per
- // file, the server ingests both, the notebook ends up with duplicate
- // sources. Capture the start index from the current `pending` length
- // and run uploads after enqueueing into state.
  const startIdx = pending.length;
  setPending((prev) => [...prev, ...added]);
- added.forEach((p, i) => uploadOne(p, startIdx + i));
+ added.forEach((p, i) => {
+ void uploadOne(p, startIdx + i);
+ });
  if (fileInputRef.current) fileInputRef.current.value = "";
- }
-
- function onDrop(e: React.DragEvent<HTMLDivElement>) {
- e.preventDefault();
- const files = Array.from(e.dataTransfer.files ?? []);
- if (!files.length) return;
- const added: PendingFile[] = files.map((f) => ({
- file: f,
- status: "queued",
- }));
- const startIdx = pending.length;
- setPending((prev) => [...prev, ...added]);
- added.forEach((p, i) => uploadOne(p, startIdx + i));
  }
 
  if (!open) return null;
@@ -259,7 +248,7 @@ export function UploadModal({
  <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-4">
  <button
  type="button"
- aria-label="Close"
+ aria-label={en ? "Close" : "Đóng"}
  className="absolute inset-0 bg-canvas/40 backdrop-blur-sm"
  onClick={() => {
  abortRef.current?.abort();
@@ -269,10 +258,11 @@ export function UploadModal({
  <div className="relative w-full max-w-5xl bg-surface sm:rounded-2xl rounded-none shadow-2xl flex flex-col max-h-full sm:max-h-[92vh] h-full sm:h-auto overflow-hidden">
  <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-border-subtle shrink-0">
  <h2 className="text-xl font-medium text-fg-secondary">
- Add & Manage Sources
+ {en ? "Add & Manage Sources" : "Thêm & quản lý tài liệu"}
  </h2>
  <button
  type="button"
+ aria-label={en ? "Close" : "Đóng"}
  onClick={() => {
  abortRef.current?.abort();
  onClose();
@@ -285,9 +275,21 @@ export function UploadModal({
  <div className="flex px-4 sm:px-6 pt-2 border-b border-gray-100 dark:border-border-subtle shrink-0 gap-4 sm:gap-8 overflow-x-auto">
  {(
  [
- { id: "research", icon: "science", label: "Research" },
- { id: "files", icon: "upload_file", label: "Upload Files" },
- { id: "link", icon: "link", label: "Link" },
+ {
+ id: "research",
+ icon: "science",
+ label: en ? "Research" : "Nghiên cứu",
+ },
+ {
+ id: "files",
+ icon: "upload_file",
+ label: en ? "Upload Files" : "Tải tệp lên",
+ },
+ {
+ id: "link",
+ icon: "link",
+ label: en ? "Link" : "Liên kết",
+ },
  { id: "drive", icon: "add_to_drive", label: "Google Drive" },
  ] as const
  ).map((t) => (
@@ -317,13 +319,15 @@ export function UploadModal({
  science
  </span>
  <h3 className="text-sm font-semibold text-fg-secondary">
- Let the agent find your sources
+ {en
+ ? "Let the agent find your sources"
+ : "Để trợ lý AI tìm kiếm tài liệu cho bạn"}
  </h3>
  </div>
  <p className="text-xs text-fg-muted mb-4 leading-relaxed">
- Describe what you want to research. The agent plans
- sub-questions, searches the web, reads the top pages, writes a
- report, and adds everything it used as sources.
+ {en
+ ? "Describe what you want to research. The agent plans sub-questions, searches the web, reads the top pages, writes a report, and adds everything it used as sources."
+ : "Mô tả chủ đề bạn muốn tìm hiểu. Trợ lý sẽ lập kế hoạch câu hỏi phụ, tìm kiếm trên web, đọc các trang phù hợp nhất, viết báo cáo tổng hợp và tự động thêm vào danh sách tài liệu."}
  </p>
 
  <div className="flex flex-col sm:flex-row gap-2">
@@ -339,7 +343,11 @@ export function UploadModal({
  onKeyDown={(e) => {
  if (e.key === "Enter" && !running) runResearch();
  }}
- placeholder="What do you want to research?"
+ placeholder={
+ en
+ ? "What do you want to research?"
+ : "Bạn muốn tìm hiểu chủ đề gì?"
+ }
  className="flex-1 bg-transparent py-3 pr-4 text-sm text-fg placeholder:text-fg-muted outline-none"
  />
  </div>
@@ -357,7 +365,7 @@ export function UploadModal({
  <span className="material-symbols-outlined text-sm">
  bolt
  </span>
- Fast
+ {en ? "Fast" : "Nhanh"}
  </button>
  <button
  type="button"
@@ -372,7 +380,7 @@ export function UploadModal({
  <span className="material-symbols-outlined text-sm">
  science
  </span>
- Deep
+ {en ? "Deep" : "Chuyên sâu"}
  </button>
  </div>
  <button
@@ -387,7 +395,13 @@ export function UploadModal({
  : "bg-fg-accent hover:bg-accent-hover text-fg-on-accent"
  }`}
  >
- {running ? "Stop" : "Research"}
+ {running
+ ? en
+ ? "Stop"
+ : "Dừng"
+ : en
+ ? "Research"
+ : "Tìm kiếm"}
  </button>
  </div>
 
@@ -411,7 +425,7 @@ export function UploadModal({
  {plan.length > 0 && (
  <div>
  <h4 className="text-[10px] uppercase tracking-widest font-semibold text-fg-muted mb-3">
- Plan
+ {en ? "Plan" : "Kế hoạch"}
  </h4>
  <div className="space-y-2">
  {plan.map((p, i) => (
@@ -431,7 +445,7 @@ export function UploadModal({
  {logs.length > 0 && (
  <div>
  <h4 className="text-[10px] uppercase tracking-widest font-semibold text-fg-muted mb-3">
- Activity
+ {en ? "Activity" : "Hoạt động"}
  </h4>
  <div className="rounded-lg bg-accent-soft/80 dark:bg-black/20 p-3 max-h-52 overflow-y-auto space-y-1.5">
  {logs.map((l, i) => {
@@ -473,7 +487,7 @@ export function UploadModal({
  progress_activity
  </span>
  <span className="text-[10px] font-medium text-fg-accent">
- Working...
+ {en ? "Working..." : "Đang xử lý..."}
  </span>
  </div>
  )}
@@ -485,7 +499,9 @@ export function UploadModal({
  {/* Right: Report */}
  <div className="rounded-xl border border-border-subtle p-5 max-h-[50vh] overflow-y-auto">
  <h4 className="text-[10px] uppercase tracking-widest font-semibold text-fg-muted mb-3">
- Report (auto-added to notebook)
+ {en
+ ? "Report (auto-added to course)"
+ : "Báo cáo (tự động thêm vào lớp học)"}
  </h4>
  {report ? (
  <div className="prose prose-sm dark:prose-invert max-w-none prose-p:my-2 prose-headings:my-3 prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5">
@@ -496,8 +512,12 @@ export function UploadModal({
  ) : (
  <p className="text-xs text-fg-muted">
  {running
+ ? en
  ? "Report will stream here as the agent writes..."
- : "Run a query to see the report here."}
+ : "Báo cáo sẽ hiển thị trực tiếp tại đây khi trợ lý tổng hợp..."
+ : en
+ ? "Run a query to see the report here."
+ : "Chạy tìm kiếm để xem báo cáo tại đây."}
  </p>
  )}
  </div>
@@ -507,7 +527,9 @@ export function UploadModal({
  {sources.length > 0 && (
  <div>
  <h4 className="text-[10px] uppercase tracking-widest text-fg-muted mb-2">
- Discovered sources ({sources.length}) — automatically added
+ {en
+ ? `Discovered sources (${sources.length}) — automatically added`
+ : `Tài liệu tìm thấy (${sources.length}) — đã tự động thêm`}
  </h4>
  <div className="grid sm:grid-cols-2 gap-2">
  {sources.map((s) => (
@@ -544,7 +566,7 @@ export function UploadModal({
  {pending.length > 0 && (
  <div className="mb-6">
  <h3 className="text-sm font-semibold text-fg-secondary mb-3">
- Uploading & Embedding
+ {en ? "Uploading & Embedding" : "Đang tải lên & lập chỉ mục"}
  </h3>
  <div className="space-y-2">
  {pending.map((p, i) => (
@@ -565,8 +587,14 @@ export function UploadModal({
  </div>
  <span className="text-xs text-fg-muted capitalize">
  {p.status === "error"
- ? `error: ${p.error?.slice(0, 40)}`
- : p.status}
+ ? `${en ? "error" : "lỗi"}: ${p.error?.slice(0, 40)}`
+ : en
+ ? p.status
+ : p.status === "queued"
+ ? "đang chờ"
+ : p.status === "uploading"
+ ? "đang tải lên"
+ : "hoàn tất"}
  </span>
  </div>
  ))}
@@ -574,11 +602,25 @@ export function UploadModal({
  </div>
  )}
 
- <div
+ <button
+ type="button"
  onClick={() => fileInputRef.current?.click()}
  onDragOver={(e) => e.preventDefault()}
- onDrop={onDrop}
- className="border-2 border-dashed border-border-subtle rounded-2xl p-10 flex flex-col items-center justify-center text-center bg-gray-50 dark:bg-elevated/50 hover:bg-blue-50 dark:hover:bg-blue-900/10 hover:border-blue-300 transition-all cursor-pointer group"
+ onDrop={(e) => {
+ e.preventDefault();
+ const files = Array.from(e.dataTransfer.files ?? []);
+ if (!files.length) return;
+ const added: PendingFile[] = files.map((f) => ({
+ file: f,
+ status: "queued",
+ }));
+ const startIdx = pending.length;
+ setPending((prev) => [...prev, ...added]);
+ added.forEach((p, i) => {
+ void uploadOne(p, startIdx + i);
+ });
+ }}
+ className="w-full border-2 border-dashed border-border-subtle rounded-2xl p-10 flex flex-col items-center justify-center text-center bg-gray-50 dark:bg-elevated/50 hover:bg-blue-50 dark:hover:bg-blue-900/10 hover:border-blue-300 transition-all cursor-pointer group"
  >
  <div className="w-14 h-14 rounded-full bg-surface shadow-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
  <span className="material-symbols-outlined text-3xl text-fg-accent">
@@ -586,14 +628,14 @@ export function UploadModal({
  </span>
  </div>
  <p className="text-base font-medium text-fg-secondary mb-1">
- Drag & drop or{" "}
+ {en ? "Drag & drop or " : "Kéo thả hoặc "}
  <span className="text-blue-600 hover:underline">
- choose files
- </span>{" "}
- to upload
+ {en ? "choose files" : "chọn tệp"}
+ </span>
+ {en ? " to upload" : " để tải lên"}
  </p>
  <p className="text-xs text-fg-muted">
- PDF, TXT, MD (Max 200MB)
+ {en ? "PDF, TXT, MD (Max 200MB)" : "PDF, TXT, MD (Tối đa 200MB)"}
  </p>
  <input
  ref={fileInputRef}
@@ -603,7 +645,7 @@ export function UploadModal({
  accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
  onChange={onFiles}
  />
- </div>
+ </button>
  </div>
  )}
 
@@ -613,7 +655,7 @@ export function UploadModal({
  htmlFor="linkInput"
  className="text-sm font-medium text-fg-secondary mb-2 block"
  >
- Enter URL
+ {en ? "Enter URL" : "Nhập địa chỉ URL"}
  </label>
  <input
  id="linkInput"
@@ -629,7 +671,13 @@ export function UploadModal({
  onClick={() => addLink.mutate({ notebookId, url: link })}
  className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50"
  >
- {addLink.isPending ? "Adding..." : "Add Link"}
+ {addLink.isPending
+ ? en
+ ? "Adding..."
+ : "Đang thêm..."
+ : en
+ ? "Add Link"
+ : "Thêm liên kết"}
  </button>
  </div>
  )}
@@ -643,19 +691,25 @@ export function UploadModal({
  </span>
  </div>
  <p className="text-base font-medium text-fg-secondary mb-2">
- Connect Google Drive
+ {en ? "Connect Google Drive" : "Kết nối Google Drive"}
  </p>
  <p className="text-sm text-fg-muted">
- Import files directly from your Google Drive
+ {en
+ ? "Import files directly from your Google Drive"
+ : "Nhập trực tiếp tài liệu từ Google Drive của bạn"}
  </p>
  <button
  type="button"
  onClick={() =>
- showToast("Google Drive integration coming soon!")
+ showToast(
+ en
+ ? "Google Drive integration coming soon!"
+ : "Tích hợp Google Drive sắp ra mắt!",
+ )
  }
  className="mt-4 px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-full font-medium transition-colors"
  >
- Connect Drive
+ {en ? "Connect Drive" : "Kết nối Drive"}
  </button>
  </div>
  </div>
@@ -674,12 +728,20 @@ export function UploadModal({
  )}
  <span>
  {tab === "files"
+ ? en
  ? `${pending.filter((p) => p.status === "done").length} of ${pending.length} uploaded`
+ : `Đã tải lên ${pending.filter((p) => p.status === "done").length}/${pending.length} tệp`
  : tab === "research"
  ? running
+ ? en
  ? "Researching..."
- : `${sources.length} sources from research`
- : "Ready"}
+ : "Đang nghiên cứu..."
+ : en
+ ? `${sources.length} sources from research`
+ : `${sources.length} nguồn từ nghiên cứu`
+ : en
+ ? "Ready"
+ : "Sẵn sàng"}
  </span>
  </div>
  <button
@@ -688,7 +750,7 @@ export function UploadModal({
  disabled={tab === "research" && running}
  className="px-5 py-2 text-sm font-medium rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed bg-border-subtle hover:bg-gray-300 dark:bg-border-strong dark:hover:bg-gray-600 text-fg-secondary"
  >
- Done
+ {en ? "Done" : "Xong"}
  </button>
  </div>
  </div>

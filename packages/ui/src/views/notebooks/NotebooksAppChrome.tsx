@@ -1,7 +1,7 @@
 "use client";
 
 import { ThemeToggle } from "@notebooklm/ui/components/ThemeToggle";
-import { Link, useAuth, useRouter } from "@notebooklm/ui/contexts";
+import { Link, useAuth, useLocale, useRouter } from "@notebooklm/ui/contexts";
 import { BrandLogo } from "../../components/BrandLogo";
 
 /**
@@ -15,6 +15,8 @@ import { BrandLogo } from "../../components/BrandLogo";
 export function NotebooksAppChrome() {
   const router = useRouter();
   const auth = useAuth();
+  const { locale } = useLocale();
+  const en = locale === "en";
   const user = auth.user;
   if (!user) return null;
 
@@ -34,8 +36,8 @@ export function NotebooksAppChrome() {
           </span>
           <Link
             href="/settings"
-            title="Cài đặt"
-            aria-label="Cài đặt"
+            title={en ? "Settings" : "Cài đặt"}
+            aria-label={en ? "Settings" : "Cài đặt"}
             className="text-fg-muted hover:text-fg transition-colors flex items-center"
           >
             <span className="material-symbols-outlined text-[20px]">
@@ -48,7 +50,7 @@ export function NotebooksAppChrome() {
             onClick={() => auth.signOut().then(() => router.push("/"))}
             className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-fg-muted hover:text-fg transition-colors whitespace-nowrap"
           >
-            Đăng xuất
+            {en ? "Sign out" : "Đăng xuất"}
           </button>
         </div>
       </div>

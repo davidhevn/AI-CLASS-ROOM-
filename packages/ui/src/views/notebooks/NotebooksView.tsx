@@ -2,7 +2,7 @@
 
 import { Button, cn, IconButton, Spinner, Text } from "@notebooklm/ui";
 import { LoadingScreen } from "@notebooklm/ui/components/LoadingScreen";
-import { Link, useAuth, useRouter } from "@notebooklm/ui/contexts";
+import { formatLocaleTag, Link, useAuth, useLocale, useRouter } from "@notebooklm/ui/contexts";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NotebookCard } from "./NotebookCard";
@@ -13,6 +13,9 @@ export function NotebooksView() {
   // ── Hooks (must run unconditionally on every render) ──
   const router = useRouter();
   const auth = useAuth();
+  const { locale } = useLocale();
+  const en = locale === "en";
+  const defaultNewClassTitle = en ? "New Class" : "Lớp học mới";
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"recent" | "alpha">("recent");
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -43,10 +46,10 @@ export function NotebooksView() {
   // Desktop menu bridge: Cmd/Ctrl-N (File > New Notebook).
   useEffect(() => {
     if (!auth.user) return;
-    const handler = () => create.mutate({ title: "Lớp học mới" });
+    const handler = () => create.mutate({ title: defaultNewClassTitle });
     window.addEventListener("notebooklm:new-notebook", handler);
     return () => window.removeEventListener("notebooklm:new-notebook", handler);
-  }, [auth.user, create]);
+  }, [auth.user, create, defaultNewClassTitle]);
 
   useEffect(() => {
     if (!listMenuOpenId) return;
@@ -84,7 +87,11 @@ export function NotebooksView() {
   }, [list.data, query, sort]);
 
   if (!auth.user) {
-    return <LoadingScreen message="Đang tải danh sách lớp học..." />;
+    return (
+      <LoadingScreen
+        message={en ? "Loading classes..." : "Đang tải danh sách lớp học..."}
+      />
+    );
   }
 
   function handleDelete(id: string) {
@@ -108,7 +115,7 @@ export function NotebooksView() {
           setSort={setSort}
           view={view}
           setView={setView}
-          onCreate={() => create.mutate({ title: "Lớp học mới" })}
+          onCreate={() => create.mutate({ title: defaultNewClassTitle })}
           creating={create.isPending}
         />
 
@@ -118,7 +125,7 @@ export function NotebooksView() {
               <div className="flex items-center gap-2 mb-4">
                 <Spinner size={14} className="text-fg-muted" />
                 <Text variant="caption" tone="muted">
-                  Đang tải danh sách lớp học...
+                  {en ? "Loading classes..." : "Đang tải danh sách lớp học..."}
                 </Text>
               </div>
               {view === "grid" ? (
@@ -134,20 +141,24 @@ export function NotebooksView() {
               </span>
               <Text variant="body" tone="secondary" className="text-sm mb-6">
                 {query
-                  ? "Không tìm thấy lớp học nào phù hợp."
-                  : "Chưa có lớp học nào. Hãy tạo ngay một lớp học để bắt đầu học tập và giảng dạy."}
+                  ? en
+                    ? "No matching classes found."
+                    : "Không tìm thấy lớp học nào phù hợp."
+                  : en
+                    ? "No classes yet. Create a class to start teaching and learning."
+                    : "Chưa có lớp học nào. Hãy tạo ngay một lớp học để bắt đầu học tập và giảng dạy."}
               </Text>
               <Button
                 variant="soft"
                 size="md"
-                onClick={() => create.mutate({ title: "Lớp học mới" })}
+                onClick={() => create.mutate({ title: defaultNewClassTitle })}
                 disabled={create.isPending}
                 className="uppercase tracking-widest text-[10px] font-bold"
               >
                 <span className="material-symbols-outlined text-[14px]">
                   add
                 </span>
-                Tạo lớp học mới
+                {en ? "Create new class" : "Tạo lớp học mới"}
               </Button>
             </div>
           ) : view === "grid" ? (
@@ -173,7 +184,7 @@ export function NotebooksView() {
                   <Link
                     href={`/notebooks/${n.id}`}
                     className="absolute inset-0 z-0"
-                    aria-label={`Mở lớp học ${n.title}`}
+                    aria-label={en ? `Open class ${n.title}` : `Mở lớp học ${n.title}`}
                   />
                   <div className="w-10 h-10 rounded-card bg-accent-soft border border-border-subtle flex items-center justify-center relative z-10">
                     <span className="material-symbols-outlined text-fg-accent text-lg">
@@ -189,7 +200,7 @@ export function NotebooksView() {
                       tone="muted"
                       className="text-xs line-clamp-1"
                     >
-                      {n.description ?? "Chưa có mô tả"}
+                      {n.description ?? (en ? "No description" : "Chưa có mô tả")}
                     </Text>
                   </div>
                   <Text
@@ -198,7 +209,7 @@ export function NotebooksView() {
                     as="span"
                     className="shrink-0 relative z-10"
                   >
-                    {new Date(n.createdAt).toLocaleDateString("vi-VN")}
+                    {new Date(n.createdAt).toLocaleDateString(formatLocaleTag(locale))}
                   </Text>
 
                   <div
@@ -209,8 +220,8 @@ export function NotebooksView() {
                       variant="ghost"
                       size="sm"
                       icon="more_vert"
-                      aria-label="Tuỳ chọn khác"
-                      title="Tuỳ chọn khác"
+                      aria-label={en ? "More options" : "Tuỳ chọn khác"}
+                      title={en ? "More options" : "Tuỳ chọn khác"}
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -239,7 +250,7 @@ export function NotebooksView() {
                           <span className="material-symbols-outlined text-[18px]">
                             delete
                           </span>
-                          Xoá lớp học
+                          {en ? "Delete class" : "Xoá lớp học"}
                         </button>
                       </div>
                     )}

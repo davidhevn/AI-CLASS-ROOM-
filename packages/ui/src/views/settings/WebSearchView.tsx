@@ -22,7 +22,8 @@ import { useEffect, useState } from "react";
 import type { AppRouter } from "@notebooklm/server";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import { SettingsSection } from "./SettingsSection";
-import { settingsCopy, translateSettingsError } from "../../i18n/settings";
+import { useLocale } from "@notebooklm/ui/contexts";
+import { getSettingsCopy, translateSettingsError } from "../../i18n/settings";
 
 /**
  * Settings → Web Search.
@@ -44,6 +45,8 @@ type ListResponse = RouterOutputs["searchConfig"]["list"];
 type ProviderRow = ListResponse["providers"][number];
 
 export function WebSearchView() {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const listQ = trpc.searchConfig.list.useQuery();
   const utils = trpc.useUtils();
 
@@ -97,9 +100,9 @@ export function WebSearchView() {
 
   return (
     <SettingsSection
-      tagline={settingsCopy.pages.search.tagline}
-      title={settingsCopy.pages.search.title}
-      description={settingsCopy.pages.search.description}
+      tagline={copy.pages.search.tagline}
+      title={copy.pages.search.title}
+      description={copy.pages.search.description}
     >
       {listQ.isLoading ? (
         <Loading />
@@ -145,6 +148,8 @@ function SortableProviderRow({
   row: ProviderRow;
   onToggleEnabled: (next: boolean) => void;
 }) {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: row.id });
 
@@ -155,6 +160,9 @@ function SortableProviderRow({
     transition,
     opacity: isDragging ? 0.6 : 1,
   };
+
+  const localizedDescription =
+    copy.search.providerDescriptions[row.id] ?? row.descriptor.description;
 
   return (
     <div
@@ -167,7 +175,7 @@ function SortableProviderRow({
           type="button"
           {...attributes}
           {...listeners}
-          aria-label={`Kéo ${row.descriptor.label} để đổi thứ tự`}
+          aria-label={copy.search.dragAriaLabel(row.descriptor.label)}
           className="cursor-grab active:cursor-grabbing text-fg-muted hover:text-fg-secondary"
         >
           <span className="material-symbols-outlined text-[18px]">
@@ -175,7 +183,11 @@ function SortableProviderRow({
           </span>
         </button>
 
-        <Toggle checked={row.enabled} onChange={onToggleEnabled} />
+        <Toggle
+          checked={row.enabled}
+          onChange={onToggleEnabled}
+          ariaLabel={copy.search.toggleAriaLabel(row.descriptor.label)}
+        />
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-0.5">
@@ -185,7 +197,7 @@ function SortableProviderRow({
             <ConfiguredBadge row={row} />
           </div>
           <p className="text-xs text-fg-muted truncate">
-            {row.descriptor.description}
+            {localizedDescription}
           </p>
         </div>
 
@@ -194,7 +206,7 @@ function SortableProviderRow({
           onClick={() => setOpen(!open)}
           className="text-[10px] font-bold uppercase tracking-widest text-fg-secondary hover:text-fg px-3 py-1.5 border border-border-subtle hover:border-border-strong rounded-button transition-colors"
         >
-          {open ? settingsCopy.common.close : row.configured ? "Chỉnh sửa" : "Cấu hình"}
+          {open ? copy.common.close : row.configured ? copy.common.edit : copy.common.configure}
         </button>
       </div>
 
@@ -204,13 +216,15 @@ function SortableProviderRow({
 }
 
 function ConfiguredBadge({ row }: { row: ProviderRow }) {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   if (row.configured?.hasKey || row.configured?.baseUrl) {
     return (
       <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-success">
         <span className="material-symbols-outlined text-[11px]">
           check_circle
         </span>
-        Đã lưu
+        {copy.search.badgeSaved}
       </span>
     );
   }
@@ -218,14 +232,14 @@ function ConfiguredBadge({ row }: { row: ProviderRow }) {
     return (
       <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-info">
         <span className="material-symbols-outlined text-[11px]">terminal</span>
-        Biến môi trường
+        {copy.search.badgeEnv}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-fg-muted">
       <span className="material-symbols-outlined text-[11px]">close</span>
-      Chưa cấu hình
+      {copy.search.badgeNotConfigured}
     </span>
   );
 }
@@ -241,6 +255,8 @@ function ProviderEditor({
   row: ProviderRow;
   onClose: () => void;
 }) {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const utils = trpc.useUtils();
   const [draft, setDraft] = useState<{ apiKey: string; baseUrl: string }>({
     apiKey: "",
@@ -270,30 +286,35 @@ function ProviderEditor({
 
   return (
     <div className="border-t border-border-subtle bg-accent-soft px-4 py-4 space-y-3">
-      {row.descriptor.fields.map((f) => (
-        <label key={f.key} className="block">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-fg-secondary mb-1">
-            {f.label}
-            {f.required ? <span className="text-danger ml-1">*</span> : null}
-          </div>
-          <input
-            type={f.type ?? "text"}
-            placeholder={
-              f.key === "apiKey" && row.configured?.hasKey
-                ? row.configured.maskedKey
-                : f.placeholder
-            }
-            value={f.key === "apiKey" ? draft.apiKey : draft.baseUrl}
-            onChange={(e) =>
-              setDraft((d) => ({ ...d, [f.key]: e.target.value }))
-            }
-            className="w-full bg-surface border border-border-subtle rounded-input px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-fg-accent focus:outline-none"
-          />
-          {f.hint ? (
-            <p className="text-[11px] text-fg-muted mt-1">{f.hint}</p>
-          ) : null}
-        </label>
-      ))}
+      {row.descriptor.fields.map((f) => {
+        const localizedLabel = copy.search.fieldLabels[f.key] ?? f.label;
+        const localizedHint =
+          copy.search.fieldHints[`${row.id}_${f.key}`] ?? f.hint;
+        return (
+          <label key={f.key} className="block">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-fg-secondary mb-1">
+              {localizedLabel}
+              {f.required ? <span className="text-danger ml-1">*</span> : null}
+            </div>
+            <input
+              type={f.type ?? "text"}
+              placeholder={
+                f.key === "apiKey" && row.configured?.hasKey
+                  ? row.configured.maskedKey
+                  : f.placeholder
+              }
+              value={f.key === "apiKey" ? draft.apiKey : draft.baseUrl}
+              onChange={(e) =>
+                setDraft((d) => ({ ...d, [f.key]: e.target.value }))
+              }
+              className="w-full bg-surface border border-border-subtle rounded-input px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-fg-accent focus:outline-none"
+            />
+            {localizedHint ? (
+              <p className="text-[11px] text-fg-muted mt-1">{localizedHint}</p>
+            ) : null}
+          </label>
+        );
+      })}
 
       {testResult ? (
         <div
@@ -305,15 +326,19 @@ function ProviderEditor({
         >
           {testResult.ok ? (
             <>
-              <div className="font-medium mb-1">✓ {testResult.latencyMs}ms — kết quả mẫu:</div>
+              <div className="font-medium mb-1">
+                {copy.search.sampleResultPrefix(testResult.latencyMs)}
+              </div>
               <div className="font-mono text-[11px] truncate">
                 {testResult.sample.title}
               </div>
             </>
           ) : (
             <>
-              <div className="font-medium mb-1">✗ Kiểm tra thất bại</div>
-              <div className="font-mono text-[11px]">{translateSettingsError(testResult.error)}</div>
+              <div className="font-medium mb-1">{copy.search.testFailedTitle}</div>
+              <div className="font-mono text-[11px]">
+                {translateSettingsError(testResult.error, locale)}
+              </div>
             </>
           )}
         </div>
@@ -332,7 +357,7 @@ function ProviderEditor({
           disabled={testMut.isPending}
           className="text-[10px] font-bold uppercase tracking-widest px-3 py-2 border border-border-subtle hover:border-border-strong text-fg-secondary hover:text-fg rounded-button transition-colors disabled:opacity-50"
         >
-          {testMut.isPending ? "Đang kiểm tra…" : "Kiểm tra kết nối"}
+          {testMut.isPending ? copy.search.testingBtn : copy.search.testConnectionBtn}
         </button>
         <button
           type="button"
@@ -346,26 +371,26 @@ function ProviderEditor({
           disabled={upsertMut.isPending}
           className="text-[10px] font-bold uppercase tracking-widest px-3 py-2 bg-fg text-fg-inverted hover:bg-fg-secondary rounded-button transition-colors disabled:opacity-50"
         >
-          {upsertMut.isPending ? "Đang lưu…" : settingsCopy.common.save}
+          {upsertMut.isPending ? copy.search.savingBtn : copy.common.save}
         </button>
         {row.configured ? (
           <button
             type="button"
             onClick={() => {
-              if (confirm(`Remove the saved credential for ${row.descriptor.label}?`)) {
+              if (confirm(copy.search.confirmDelete(row.descriptor.label))) {
                 deleteMut.mutate({ provider: row.id });
               }
             }}
             disabled={deleteMut.isPending}
             className="text-[10px] font-bold uppercase tracking-widest px-3 py-2 text-danger hover:underline ml-auto disabled:opacity-50"
           >
-            Xoá
+            {copy.common.delete}
           </button>
         ) : null}
       </div>
 
       <p className="text-[11px] text-fg-muted">
-        Cần trợ giúp?{" "}
+        {copy.search.needHelpPrefix}{" "}
         <a
           href={row.descriptor.homepage}
           target="_blank"
@@ -386,15 +411,18 @@ function ProviderEditor({
 function Toggle({
   checked,
   onChange,
+  ariaLabel,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
+  ariaLabel: string;
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={ariaLabel}
       onClick={() => onChange(!checked)}
       className={`shrink-0 relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
         checked ? "bg-success" : "bg-border-strong"
@@ -410,6 +438,8 @@ function Toggle({
 }
 
 function ZeroProvidersBanner() {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   return (
     <div className="mb-6 p-4 border border-warning/40 bg-warning/10 text-warning rounded-card">
       <div className="flex items-start gap-3">
@@ -418,12 +448,10 @@ function ZeroProvidersBanner() {
         </span>
         <div className="text-sm">
           <div className="font-medium mb-1">
-            Chưa có nhà cung cấp tìm kiếm web nào đang hoạt động
+            {copy.search.zeroProvidersTitle}
           </div>
           <p className="text-xs leading-relaxed">
-            Nghiên cứu sâu cần ít nhất một nhà cung cấp để lấy nguồn từ web. Hãy
-            bật một nhà cung cấp bên dưới và thêm khóa API, hoặc tự lưu trữ
-            SearxNG rồi nhập URL máy chủ.
+            {copy.search.zeroProvidersDescription}
           </p>
         </div>
       </div>
@@ -432,9 +460,11 @@ function ZeroProvidersBanner() {
 }
 
 function Loading() {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   return (
     <div className="py-20 text-center text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-      {settingsCopy.common.loading}
+      {copy.common.loading}
     </div>
   );
 }

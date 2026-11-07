@@ -1,5 +1,7 @@
+"use client";
+
 import { Heading, Text } from "@notebooklm/ui";
-import { Link } from "@notebooklm/ui/contexts";
+import { Link, useLocale } from "@notebooklm/ui/contexts";
 import { BrandLogo } from "../../components/BrandLogo";
 
 type Props = {
@@ -21,12 +23,22 @@ export function AuthShell({
   subtitle,
   altHref,
   altLabel,
-  quote = {
-    text: "Từ giáo trình PDF và slide bài giảng, giảng viên có thể tự động biên soạn video bài giảng có phụ đề, sinh ngân hàng câu hỏi theo thang Bloom và xuất đề chuẩn Moodle XML.",
-    author: "Không gian Lớp học AI",
-    role: "Video bài giảng · Câu hỏi Bloom · Hỏi–đáp có trích dẫn",
-  },
+  quote,
 }: Props) {
+  const { locale } = useLocale();
+  const en = locale === "en";
+  const defaultQuote = en
+    ? {
+        text: "From course PDFs and slides, lecturers can create captioned video lessons, Bloom-aligned question banks, and Moodle XML assessments.",
+        author: "AI Class Room",
+        role: "Video lessons · Bloom questions · Cited Q&A",
+      }
+    : {
+        text: "Từ giáo trình PDF và slide bài giảng, giảng viên có thể tự động biên soạn video bài giảng có phụ đề, sinh ngân hàng câu hỏi theo thang Bloom và xuất đề chuẩn Moodle XML.",
+        author: "Không gian Lớp học AI",
+        role: "Video bài giảng · Câu hỏi Bloom · Hỏi–đáp có trích dẫn",
+      };
+  const activeQuote = quote ?? defaultQuote;
   return (
     <div className="min-h-screen flex bg-canvas text-fg">
       {/* Left — form */}
@@ -81,7 +93,7 @@ export function AuthShell({
 
         <div className="relative flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-zinc-400">
           <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-          AI Class Room — Nền tảng học tập & giảng dạy thông minh
+          {en ? "AI Class Room — Intelligent teaching and learning" : "AI Class Room — Nền tảng học tập & giảng dạy thông minh"}
         </div>
 
         <div className="relative max-w-md">
@@ -89,26 +101,26 @@ export function AuthShell({
             format_quote
           </span>
           <blockquote className="text-2xl md:text-3xl font-medium leading-snug tracking-tight mb-8 text-balance">
-            {quote.text}
+            {activeQuote.text}
           </blockquote>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-accent flex items-center justify-center text-sm font-semibold text-fg-on-accent">
-              {quote.author
+              {activeQuote.author
                 .split(" ")
                 .map((p) => p[0])
                 .join("")
                 .slice(0, 2)}
             </div>
             <div>
-              <p className="font-semibold">{quote.author}</p>
-              <p className="text-sm text-zinc-400">{quote.role}</p>
+              <p className="font-semibold">{activeQuote.author}</p>
+              <p className="text-sm text-zinc-400">{activeQuote.role}</p>
             </div>
           </div>
         </div>
 
         <div className="relative flex items-center justify-between text-xs text-zinc-500">
           <span>© AI Class Room</span>
-          <span>Hỗ trợ giảng dạy & học tập đại học</span>
+          <span>{en ? "Supporting university teaching and learning" : "Hỗ trợ giảng dạy & học tập đại học"}</span>
         </div>
       </div>
     </div>

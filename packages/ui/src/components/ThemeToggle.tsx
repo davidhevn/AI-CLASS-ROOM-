@@ -1,19 +1,26 @@
 "use client";
 
 import { useTheme } from "@notebooklm/ui/components/ThemeProvider";
+import { useLocale } from "@notebooklm/ui/contexts";
 import { useEffect, useState } from "react";
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
+  const { locale } = useLocale();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
   const isDark = resolvedTheme === "dark";
   const icon = mounted ? (isDark ? "light_mode" : "dark_mode") : "dark_mode";
-  const label = isDark
-    ? "Chuyển sang giao diện sáng"
-    : "Chuyển sang giao diện tối";
+  const label =
+    locale === "en"
+      ? isDark
+        ? "Switch to light mode"
+        : "Switch to dark mode"
+      : isDark
+        ? "Chuyển sang giao diện sáng"
+        : "Chuyển sang giao diện tối";
 
   return (
     <button

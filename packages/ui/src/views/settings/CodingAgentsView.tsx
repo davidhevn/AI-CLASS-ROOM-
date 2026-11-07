@@ -1,57 +1,53 @@
 "use client";
 
 import { Button, Pill, Spinner, Text, cn } from "@notebooklm/ui";
+import { useLocale } from "@notebooklm/ui/contexts";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import { useState } from "react";
-import { settingsCopy, translateSettingsError } from "../../i18n/settings";
+import { getSettingsCopy, translateSettingsError } from "../../i18n/settings";
 import { SettingsSection } from "./SettingsSection";
 
-type CodingAgent = {
+type CodingAgentMeta = {
   id: "claude-agent-sdk" | "codex-cli" | "copilot-cli";
+  copyKey: "claude" | "codex" | "copilot";
   label: string;
-  tagline: string;
   detectKey: "claude" | "codex" | "ghCopilot";
   installUrl: string;
   installCommand?: string;
-  notes: string;
   /** True for runtimes that ship as a stub but aren't usable end-to-end yet. */
   stub?: boolean;
 };
 
-const AGENTS: CodingAgent[] = [
+const AGENTS: CodingAgentMeta[] = [
   {
     id: "claude-agent-sdk",
+    copyKey: "claude",
     label: "Claude Code",
-    tagline: "Tác nhân lập trình của Anthropic — dùng xác thực CLI hiện có",
     detectKey: "claude",
     installUrl: "https://claude.ai/code",
-    notes:
-      "Hỗ trợ đầy đủ trò chuyện, nghiên cứu và Studio qua Claude Agent SDK. Cần đăng nhập CLI `claude` trên máy này.",
   },
   {
     id: "codex-cli",
+    copyKey: "codex",
     label: "OpenAI Codex",
-    tagline: "Codex CLI qua @openai/codex-sdk — trò chuyện trong sandbox",
     detectKey: "codex",
     installUrl: "https://github.com/openai/codex",
     installCommand: "npm i -g @openai/codex",
-    notes:
-      "Truyền phản hồi qua Codex SDK chính thức, trong sandbox và không tương tác. Studio và nghiên cứu dùng AI SDK dự phòng.",
   },
   {
     id: "copilot-cli",
+    copyKey: "copilot",
     label: "GitHub Copilot CLI",
-    tagline: "`gh copilot` — sẽ có ở bản phát hành sau",
     detectKey: "ghCopilot",
     installUrl: "https://docs.github.com/en/copilot/github-copilot-in-the-cli",
     installCommand: "gh extension install github/gh-copilot",
-    notes:
-      "Chưa hỗ trợ. Hiện `gh copilot` chỉ gợi ý lệnh shell; trò chuyện sẽ được tích hợp khi `gh copilot chat` ổn định.",
     stub: true,
   },
 ];
 
 export function CodingAgentsView() {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const cfgQ = trpc.aiConfig.get.useQuery();
   const detectQ = trpc.runtimes.detectAvailable.useQuery(undefined, {
     staleTime: 30_000,
@@ -77,11 +73,11 @@ export function CodingAgentsView() {
     if (!Array.isArray(raw) || raw.length === 0) return null;
     const head = raw[0];
     return AGENTS.some((a) => a.id === head)
-      ? (head as CodingAgent["id"])
+      ? (head as CodingAgentMeta["id"])
       : null;
   })();
 
-  async function activate(id: CodingAgent["id"]) {
+  async function activate(id: CodingAgentMeta["id"]) {
     setError(null);
     setBusyId(id);
     try {
@@ -93,7 +89,7 @@ export function CodingAgentsView() {
       });
       await utils.aiConfig.get.invalidate();
     } catch (err) {
-    setError(translateSettingsError(err));
+      setError(translateSettingsError(err, locale));
     } finally {
       setBusyId(null);
     }
@@ -110,7 +106,7 @@ export function CodingAgentsView() {
       });
       await utils.aiConfig.get.invalidate();
     } catch (err) {
-    setError(translateSettingsError(err));
+      setError(translateSettingsError(err, locale));
     } finally {
       setBusyId(null);
     }
@@ -125,13 +121,13 @@ export function CodingAgentsView() {
     <SettingsSection
       tagline={
         activeAgentId
-          ? `${settingsCopy.pages.agents.tagline} · Đang dùng: ${
+          ? `${copy.pages.agents.tagline} · ${copy.agents.activeTaglinePrefix}: ${
               AGENTS.find((a) => a.id === activeAgentId)?.label
             }`
-          : settingsCopy.pages.agents.tagline
+          : copy.pages.agents.tagline
       }
-      title={settingsCopy.pages.agents.title}
-      description={settingsCopy.pages.agents.description}
+      title={copy.pages.agents.title}
+      description={copy.pages.agents.description}
     >
       {loading ? (
         <div className="py-20 text-center">
@@ -182,7 +178,7 @@ export function CodingAgentsView() {
               <span className="material-symbols-outlined text-[14px]">
                 {detectQ.isFetching ? "sync" : "refresh"}
               </span>
-              {detectQ.isFetching ? "Đang dò tìm" : "Dò tìm lại"}
+              {detectQ.isFetching ? copy.agents.recheckingBtn : copy.agents.recheckBtn}
             </Button>
             {error ? (
               <Text variant="caption" tone="danger">
@@ -203,10 +199,12 @@ function ActiveBanner({
   onClear,
   busy,
 }: {
-  agent: CodingAgent;
+  agent: CodingAgentMeta;
   onClear: () => void;
   busy: boolean;
 }) {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   return (
     <div className="flex items-start justify-between gap-4 p-4 rounded-card border border-fg-accent/40 bg-accent-soft">
       <div className="flex items-start gap-3">
@@ -215,15 +213,14 @@ function ActiveBanner({
         </span>
         <div>
           <p className="text-sm font-medium text-fg">
-            Đang dùng {agent.label} cho trò chuyện
+            {copy.agents.activeBannerTitle(agent.label)}
           </p>
           <Text
             variant="body"
             tone="secondary"
             className="text-xs leading-relaxed mt-1"
           >
-            Tin nhắn trò chuyện đi qua runtime cục bộ của {agent.label}. Học
-            liệu Studio và nghiên cứu sâu vẫn sử dụng nhà cung cấp AI đã lưu.
+            {copy.agents.activeBannerDescription(agent.label)}
           </Text>
         </div>
       </div>
@@ -234,7 +231,7 @@ function ActiveBanner({
         disabled={busy}
         className="uppercase tracking-widest text-[10px] font-bold shrink-0"
       >
-        {busy ? "Đang tắt" : "Dùng nhà cung cấp API"}
+        {busy ? copy.agents.disablingBtn : copy.agents.useApiProviderBtn}
       </Button>
     </div>
   );
@@ -250,7 +247,7 @@ function AgentCard({
   probeError,
   onActivate,
 }: {
-  agent: CodingAgent;
+  agent: CodingAgentMeta;
   detected: boolean;
   usable: boolean;
   active: boolean;
@@ -259,6 +256,9 @@ function AgentCard({
   probeError?: string;
   onActivate: () => void;
 }) {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
+  const itemCopy = copy.agents.items[agent.copyKey];
   return (
     <div
       className={cn(
@@ -274,7 +274,7 @@ function AgentCard({
         <div className="min-w-0">
           <h3 className="text-base font-medium text-fg">{agent.label}</h3>
           <Text variant="body" tone="muted" className="text-xs mt-0.5">
-            {agent.tagline}
+            {itemCopy.tagline}
           </Text>
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
@@ -283,24 +283,24 @@ function AgentCard({
               <span className="material-symbols-outlined text-[10px]">
                 check
               </span>
-              Đang dùng
+              {copy.agents.statusActive}
             </Pill>
           ) : detected ? (
             <Pill tone="success">
               <span className="material-symbols-outlined text-[10px]">
                 check_circle
               </span>
-              Đã phát hiện
+              {copy.agents.statusDetected}
             </Pill>
           ) : (
-            <Pill tone="neutral">Chưa cài đặt</Pill>
+            <Pill tone="neutral">{copy.agents.statusNotInstalled}</Pill>
           )}
-          {agent.stub ? <Pill tone="warning">Chưa hỗ trợ</Pill> : null}
+          {agent.stub ? <Pill tone="warning">{copy.agents.statusUnsupported}</Pill> : null}
         </div>
       </div>
 
       <Text variant="body" tone="secondary" className="text-xs leading-relaxed">
-        {agent.notes}
+        {itemCopy.notes}
       </Text>
 
       {probeVersion ? (
@@ -319,7 +319,7 @@ function AgentCard({
               rel="noreferrer"
               className="text-[10px] underline hover:text-fg"
             >
-              Hướng dẫn cài đặt →
+              {copy.agents.installGuideLink}
             </a>
             {agent.installCommand ? (
               <code className="text-[10px] font-mono bg-elevated px-1.5 py-0.5 rounded border border-border-subtle">
@@ -333,7 +333,7 @@ function AgentCard({
       <div className="mt-auto pt-2">
         {active ? (
           <Text variant="caption" tone="accent">
-            Đang dùng cho trò chuyện
+            {copy.agents.activeForChatCaption}
           </Text>
         ) : (
           <Button
@@ -344,12 +344,12 @@ function AgentCard({
             className="uppercase tracking-widest text-[10px] font-bold"
           >
             {busy
-              ? "Đang kích hoạt"
+              ? copy.agents.activatingBtn
               : !detected
-                ? "Cài đặt trước"
+                ? copy.agents.installFirstBtn
                 : agent.stub
-                  ? "Sắp ra mắt"
-                  : "Dùng tác nhân này"}
+                  ? copy.agents.comingSoonBtn
+                  : copy.agents.useThisAgentBtn}
           </Button>
         )}
       </div>

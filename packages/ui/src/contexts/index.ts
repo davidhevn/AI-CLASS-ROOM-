@@ -12,3 +12,12 @@ export {
   useRouter,
 } from "./router";
 export { type Transport, TransportProvider, useTransport } from "./transport";
+export {
+  browserLocale,
+  formatLocaleTag,
+  isLocale,
+  LocaleProvider,
+  type Locale,
+  SUPPORTED_LOCALES,
+  useLocale,
+} from "./locale";

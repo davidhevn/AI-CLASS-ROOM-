@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "../../contexts";
 import { trpc } from "../../trpc/client";
 
 type Props = {
@@ -12,6 +13,8 @@ type Props = {
 const QUESTION_COUNTS = [5, 10, 15, 20, 25] as const;
 
 export function QuizConfigModal({ open, onClose, notebookId }: Props) {
+ const { locale } = useLocale();
+ const en = locale === "en";
  const [questionCount, setQuestionCount] = useState(10);
  const utils = trpc.useUtils();
 
@@ -31,7 +34,7 @@ export function QuizConfigModal({ open, onClose, notebookId }: Props) {
  {/* Backdrop */}
  <button
  type="button"
- aria-label="Close"
+ aria-label={en ? "Close" : "Đóng"}
  className="absolute inset-0 bg-canvas/60 backdrop-blur-sm"
  onClick={onClose}
  disabled={isLoading}
@@ -51,15 +54,16 @@ export function QuizConfigModal({ open, onClose, notebookId }: Props) {
  </div>
  <div>
  <h2 className="text-lg font-semibold text-fg">
- Quiz
+ {en ? "Quiz" : "Đề kiểm tra"}
  </h2>
  <p className="text-xs text-fg-muted">
- Test your knowledge
+ {en ? "Test your knowledge" : "Kiểm tra kiến thức của bạn"}
  </p>
  </div>
  </div>
  <button
  type="button"
+ aria-label={en ? "Close" : "Đóng"}
  onClick={onClose}
  disabled={isLoading}
  className="p-2 rounded-full hover:bg-accent-soft dark:hover:bg-border-strong text-fg-muted hover:text-fg-secondary transition-colors"
@@ -72,9 +76,9 @@ export function QuizConfigModal({ open, onClose, notebookId }: Props) {
  <div className="px-6 pb-6 space-y-5">
  {/* Question count selector */}
  <div>
- <label className="text-sm font-medium text-fg-secondary mb-2 block">
- Number of questions
- </label>
+ <span className="text-sm font-medium text-fg-secondary mb-2 block">
+ {en ? "Number of questions" : "Số lượng câu hỏi"}
+ </span>
  <div className="flex gap-2">
  {QUESTION_COUNTS.map((count) => (
  <button
@@ -99,7 +103,9 @@ export function QuizConfigModal({ open, onClose, notebookId }: Props) {
  <div className="flex items-center gap-2 text-sm text-danger">
  <span className="material-symbols-outlined text-lg">error</span>
  {generate.error?.message ||
- "An error occurred during generation."}
+ (en
+ ? "An error occurred during generation."
+ : "Đã xảy ra lỗi khi tạo đề kiểm tra.")}
  </div>
  )}
 
@@ -121,14 +127,14 @@ export function QuizConfigModal({ open, onClose, notebookId }: Props) {
  <span className="material-symbols-outlined text-lg animate-spin">
  progress_activity
  </span>
- Generating...
+ {en ? "Generating..." : "Đang tạo đề..."}
  </>
  ) : (
  <>
  <span className="material-symbols-outlined text-lg">
  auto_awesome
  </span>
- Generate Quiz
+ {en ? "Generate Quiz" : "Tạo đề kiểm tra"}
  </>
  )}
  </button>

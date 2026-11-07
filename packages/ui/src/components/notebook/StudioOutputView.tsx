@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useLocale } from "../../contexts";
 import { MindMapRenderer } from "./MindMapRenderer";
 import { VideoLecturePlayer } from "./VideoLecturePlayer";
 
@@ -41,6 +42,8 @@ function FlashcardsContent({
 }: {
  cards: { front: string; back: string }[];
 }) {
+ const { locale } = useLocale();
+ const en = locale === "en";
  const [current, setCurrent] = useState(0);
  const [isFlipped, setIsFlipped] = useState(false);
  const containerRef = useRef<HTMLDivElement>(null);
@@ -93,7 +96,6 @@ function FlashcardsContent({
  return (
  <div
  ref={containerRef}
- tabIndex={0}
  className="flex flex-col items-center outline-none select-none"
  >
  {/* Progress bar */}
@@ -110,7 +112,11 @@ function FlashcardsContent({
  </div>
 
  {/* Card with flip */}
- <div className="w-full perspective-[800px] cursor-pointer" onClick={flip}>
+ <button
+ type="button"
+ className="w-full perspective-[800px] cursor-pointer text-center"
+ onClick={flip}
+ >
  <div
  className={`relative w-full min-h-[260px] transition-transform duration-500 transform-style-3d ${
  isFlipped ? "[transform:rotateY(180deg)]" : ""
@@ -123,7 +129,7 @@ function FlashcardsContent({
  style={{ backfaceVisibility: "hidden" }}
  >
  <span className="text-[10px] font-bold uppercase tracking-widest text-fg-accent mb-4">
- Question
+ {en ? "Question" : "Câu hỏi"}
  </span>
  <p className="text-lg font-medium text-fg leading-relaxed">
  {card.front}
@@ -132,7 +138,7 @@ function FlashcardsContent({
  <span className="material-symbols-outlined text-sm">
  touch_app
  </span>
- Tap to reveal answer
+ {en ? "Tap to reveal answer" : "Chạm để xem đáp án"}
  </span>
  </div>
 
@@ -142,7 +148,7 @@ function FlashcardsContent({
  style={{ backfaceVisibility: "hidden" }}
  >
  <span className="text-[10px] font-bold uppercase tracking-widest text-success dark:text-emerald-500 mb-4">
- Answer
+ {en ? "Answer" : "Đáp án"}
  </span>
  <p className="text-base text-fg leading-relaxed">
  {card.back}
@@ -151,16 +157,17 @@ function FlashcardsContent({
  <span className="material-symbols-outlined text-sm">
  touch_app
  </span>
- Tap to see question
+ {en ? "Tap to see question" : "Chạm để xem câu hỏi"}
  </span>
  </div>
  </div>
- </div>
+ </button>
 
  {/* Navigation arrows */}
  <div className="flex items-center gap-4 mt-6">
  <button
  type="button"
+ aria-label={en ? "Previous card" : "Thẻ trước"}
  onClick={(e) => {
  e.stopPropagation();
  goPrev();
@@ -181,11 +188,12 @@ function FlashcardsContent({
  }}
  className="px-4 py-2 rounded-full bg-indigo-100 dark:bg-accent-soft0/20 text-fg-accent text-xs font-medium hover:bg-indigo-200 dark:hover:bg-accent-soft0/30 transition-colors"
  >
- Flip card
+ {en ? "Flip card" : "Lật thẻ"}
  </button>
 
  <button
  type="button"
+ aria-label={en ? "Next card" : "Thẻ tiếp theo"}
  onClick={(e) => {
  e.stopPropagation();
  goNext();
@@ -201,7 +209,9 @@ function FlashcardsContent({
 
  {/* Keyboard hint */}
  <p className="mt-3 text-[10px] text-fg-muted">
- Use ← → arrow keys to navigate, Space to flip
+ {en
+ ? "Use ← → arrow keys to navigate, Space to flip"
+ : "Dùng phím ← → để chuyển thẻ, Space để lật"}
  </p>
  </div>
  );
@@ -215,6 +225,8 @@ function QuizContent({
 }: {
  questions: { question: string; options: string[]; answer: number }[];
 }) {
+ const { locale } = useLocale();
+ const en = locale === "en";
  const [current, setCurrent] = useState(0);
  const [answers, setAnswers] = useState<Record<number, number>>({});
  const [showResults, setShowResults] = useState(false);
@@ -270,9 +282,17 @@ function QuizContent({
  });
  if (!res.ok) throw new Error("Failed to generate summary");
  const data = await res.json();
- setSummary(data.summary ?? data.text ?? "No summary returned.");
+ setSummary(
+ data.summary ??
+ data.text ??
+ (en ? "No summary returned." : "Không có bản tóm tắt."),
+ );
  } catch {
- setSummary("Failed to generate summary. Please try again.");
+ setSummary(
+ en
+ ? "Failed to generate summary. Please try again."
+ : "Không thể tạo bản tóm tắt. Vui lòng thử lại.",
+ );
  } finally {
  setLoadingSummary(false);
  }
@@ -329,21 +349,30 @@ function QuizContent({
  : "border-red-300 dark:border-danger/30";
  const encouragement =
  pct === 100
+ ? en
  ? "Perfect score! Outstanding work!"
+ : "Điểm tuyệt đối! Xuất sắc!"
  : pct >= 90
+ ? en
  ? "Excellent! You really know this material!"
+ : "Rất tốt! Bạn nắm vững kiến thức này!"
  : pct >= 70
+ ? en
  ? "Great job! You have a solid understanding."
+ : "Làm tốt lắm! Bạn đã hiểu chắc nội dung."
  : pct >= 50
+ ? en
  ? "Good effort! Review the topics you missed."
- : "Keep studying! You'll get there with practice.";
+ : "Cố gắng tốt! Hãy ôn lại các phần chưa chính xác."
+ : en
+ ? "Keep studying! You'll get there with practice."
+ : "Hãy tiếp tục ôn tập để nắm vững hơn nhé.";
 
  /* ---- Results mode ---- */
  if (showResults) {
  return (
  <div
  ref={containerRef}
- tabIndex={0}
  className="flex flex-col outline-none select-none space-y-5"
  >
  {/* Score card */}
@@ -368,7 +397,7 @@ function QuizContent({
  <div className="rounded-xl border border-border-subtle bg-elevated overflow-hidden">
  <div className="px-4 py-2.5 border-b border-border-subtle">
  <p className="text-xs font-semibold text-fg-muted uppercase tracking-wider">
- Question Review
+ {en ? "Question Review" : "Xem lại câu trả lời"}
  </p>
  </div>
  <div className="divide-y divide-border-light dark:divide-border-dark">
@@ -377,10 +406,10 @@ function QuizContent({
  const isCorrect = userAnswer === question.answer;
  const questionPreview =
  question.question.length > 60
- ? question.question.slice(0, 60) + "..."
+ ? `${question.question.slice(0, 60)}...`
  : question.question;
  return (
- <div key={qIdx} className="flex items-start gap-3 px-4 py-2.5">
+ <div key={`${qIdx}-${question.question.slice(0, 12)}`} className="flex items-start gap-3 px-4 py-2.5">
  <span
  className={`material-symbols-outlined text-base mt-0.5 shrink-0 ${isCorrect ? "text-emerald-500" : "text-red-500"}`}
  >
@@ -395,11 +424,11 @@ function QuizContent({
  </p>
  {!isCorrect && userAnswer !== undefined && (
  <p className="text-[11px] text-fg-muted mt-0.5">
- Your answer:{" "}
+ {en ? "Your answer: " : "Bạn chọn: "}
  <span className="text-red-500">
  {question.options[userAnswer]}
  </span>{" "}
- &middot; Correct:{" "}
+ &middot; {en ? "Correct: " : "Đáp án đúng: "}
  <span className="text-emerald-500">
  {question.options[question.answer]}
  </span>
@@ -419,7 +448,7 @@ function QuizContent({
  auto_awesome
  </span>
  <p className="text-sm font-semibold text-fg-secondary">
- AI Study Summary
+ {en ? "AI Study Summary" : "Tổng kết ôn tập AI"}
  </p>
  </div>
 
@@ -429,7 +458,7 @@ function QuizContent({
  onClick={generateSummary}
  className="w-full py-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-medium hover:from-amber-600 hover:to-orange-600 transition-all shadow-sm"
  >
- Generate Study Summary
+ {en ? "Generate Study Summary" : "Tạo tổng kết ôn tập"}
  </button>
  )}
 
@@ -439,7 +468,7 @@ function QuizContent({
  progress_activity
  </span>
  <span className="text-sm text-fg-muted">
- Generating summary...
+ {en ? "Generating summary..." : "Đang tạo bản tổng kết..."}
  </span>
  </div>
  )}
@@ -460,7 +489,7 @@ function QuizContent({
  className="w-full py-3 rounded-xl border-2 border-amber-400 dark:border-warning/40 text-warning dark:text-amber-400 text-sm font-semibold hover:bg-amber-50 dark:hover:bg-warning/10 transition-colors flex items-center justify-center gap-2"
  >
  <span className="material-symbols-outlined text-lg">replay</span>
- Retake Quiz
+ {en ? "Retake Quiz" : "Làm lại đề kiểm tra"}
  </button>
  </div>
  );
@@ -470,7 +499,6 @@ function QuizContent({
  return (
  <div
  ref={containerRef}
- tabIndex={0}
  className="flex flex-col outline-none select-none"
  >
  {/* Progress bar */}
@@ -485,7 +513,9 @@ function QuizContent({
  />
  </div>
  <span className="text-[10px] text-fg-muted">
- {Object.keys(answers).length} answered
+ {en
+ ? `${Object.keys(answers).length} answered`
+ : `Đã trả lời ${Object.keys(answers).length}`}
  </span>
  </div>
 
@@ -538,7 +568,7 @@ function QuizContent({
 
  return (
  <button
- key={oIdx}
+ key={letter}
  type="button"
  onClick={() => selectAnswer(oIdx)}
  disabled={hasAnswered}
@@ -562,6 +592,7 @@ function QuizContent({
  <div className="flex items-center justify-between">
  <button
  type="button"
+ aria-label={en ? "Previous question" : "Câu trước"}
  onClick={goPrev}
  disabled={current === 0}
  className="w-10 h-10 rounded-full bg-elevated border border-border-subtle flex items-center justify-center transition-colors hover:bg-border-subtle dark:hover:bg-gray-600 disabled:opacity-30 disabled:cursor-not-allowed"
@@ -577,7 +608,7 @@ function QuizContent({
  onClick={() => setShowResults(true)}
  className="px-5 py-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-semibold hover:from-amber-600 hover:to-orange-600 transition-all shadow-sm"
  >
- Finish Quiz
+ {en ? "Finish Quiz" : "Hoàn thành bài kiểm tra"}
  </button>
  ) : Object.keys(answers).length > 0 ? (
  <button
@@ -585,12 +616,13 @@ function QuizContent({
  onClick={() => setShowResults(true)}
  className="px-4 py-2 rounded-full bg-elevated border border-border-subtle text-xs font-medium text-fg-muted hover:bg-border-subtle dark:hover:bg-gray-600 transition-colors"
  >
- Skip to Results
+ {en ? "Skip to Results" : "Xem kết quả ngay"}
  </button>
  ) : null}
 
  <button
  type="button"
+ aria-label={en ? "Next question" : "Câu tiếp theo"}
  onClick={goNext}
  disabled={current === total - 1}
  className="w-10 h-10 rounded-full bg-elevated border border-border-subtle flex items-center justify-center transition-colors hover:bg-border-subtle dark:hover:bg-gray-600 disabled:opacity-30 disabled:cursor-not-allowed"
@@ -603,7 +635,9 @@ function QuizContent({
 
  {/* Keyboard hint */}
  <p className="mt-3 text-[10px] text-fg-muted text-center">
- Use &larr; &rarr; arrow keys to navigate, 1-4 to select an answer
+ {en
+ ? "Use ← → arrow keys to navigate, 1-4 to select an answer"
+ : "Dùng phím ← → để chuyển câu, 1-4 để chọn đáp án"}
  </p>
  </div>
  );
@@ -613,7 +647,7 @@ function QuizContent({
 /* Audio Overview player */
 /* ------------------------------------------------------------------ */
 function formatAudioTime(secs: number) {
- if (!isFinite(secs) || isNaN(secs)) return "0:00";
+ if (!Number.isFinite(secs) || Number.isNaN(secs)) return "0:00";
  const m = Math.floor(secs / 60);
  const s = Math.floor(secs % 60);
  return `${m}:${s.toString().padStart(2, "0")}`;
@@ -628,6 +662,8 @@ function AudioOverviewPlayer({
  assetUrl: string;
  content: Record<string, unknown> | unknown[] | null;
 }) {
+ const { locale } = useLocale();
+ const en = locale === "en";
  const audioRef = useRef<HTMLAudioElement>(null);
  const barRef = useRef<HTMLDivElement>(null);
  const [playing, setPlaying] = useState(false);
@@ -636,18 +672,19 @@ function AudioOverviewPlayer({
  const [currentTime, setCurrentTime] = useState(0);
  const [showScript, setShowScript] = useState(false);
 
+ // biome-ignore lint/correctness/useExhaustiveDependencies: re-bind listeners when assetUrl changes
  useEffect(() => {
  const audio = audioRef.current;
  if (!audio) return;
  const updateDuration = () => {
- if (audio.duration && isFinite(audio.duration)) {
+ if (audio.duration && Number.isFinite(audio.duration)) {
  setDuration(audio.duration);
  }
  };
  const onTime = () => {
  setCurrentTime(audio.currentTime);
  updateDuration(); // duration can resolve late for concatenated MP3s
- if (audio.duration && isFinite(audio.duration)) {
+ if (audio.duration && Number.isFinite(audio.duration)) {
  setProgress(audio.currentTime / audio.duration);
  }
  };
@@ -700,10 +737,12 @@ function AudioOverviewPlayer({
  return (
  <div className="space-y-4">
  <div className="relative overflow-hidden rounded-2xl bg-[image:var(--ds-accent-gradient)] p-5 shadow-lg">
+ {/* biome-ignore lint/a11y/useMediaCaption: transcript is rendered immediately below */}
  <audio ref={audioRef} src={assetUrl} preload="auto" />
  <div className="relative z-10 flex flex-col items-center gap-3">
  <button
  type="button"
+ aria-label={playing ? (en ? "Pause" : "Tạm dừng") : (en ? "Play" : "Phát")}
  onClick={togglePlay}
  className="w-14 h-14 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors"
  >
@@ -714,7 +753,19 @@ function AudioOverviewPlayer({
  <div className="w-full">
  <div
  ref={barRef}
+ role="slider"
+ tabIndex={0}
+ aria-label={en ? "Audio progress" : "Thanh tiến trình âm thanh"}
+ aria-valuemin={0}
+ aria-valuemax={Math.round(duration || 100)}
+ aria-valuenow={Math.round(currentTime)}
  onClick={seek}
+ onKeyDown={(e) => {
+ const audio = audioRef.current;
+ if (!audio || !audio.duration) return;
+ if (e.key === "ArrowRight") audio.currentTime = Math.min(audio.duration, audio.currentTime + 5);
+ if (e.key === "ArrowLeft") audio.currentTime = Math.max(0, audio.currentTime - 5);
+ }}
  className="group relative w-full h-1.5 bg-white/20 rounded-full cursor-pointer"
  >
  <div
@@ -747,14 +798,14 @@ function AudioOverviewPlayer({
  >
  expand_more
  </span>
- Podcast Script
+ {en ? "Audio Script" : "Kịch bản hội thoại"}
  </button>
  {showScript && (
  <div className="space-y-2">
  {script.map((line, i) => {
  const isAlex = line.speaker.toLowerCase().includes("alex");
  return (
- <div key={i} className="flex gap-2">
+ <div key={`${i}-${line.speaker}`} className="flex gap-2">
  <div
  className={`w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 ${
  isAlex
@@ -802,6 +853,8 @@ function AudioOverviewPlayer({
 /* Main inline view (replaces the old modal) */
 /* ------------------------------------------------------------------ */
 export function StudioOutputView({ output, onNodeClick }: Props) {
+ const { locale } = useLocale();
+ const en = locale === "en";
  const content = output.content as Record<string, unknown> | unknown[] | null;
  const kind = output.kind;
 
@@ -812,7 +865,7 @@ export function StudioOutputView({ output, onNodeClick }: Props) {
  progress_activity
  </span>
  <p className="text-sm text-fg-muted">
- Generating content...
+ {en ? "Generating content..." : "Đang tạo nội dung..."}
  </p>
  </div>
  );
@@ -822,20 +875,26 @@ export function StudioOutputView({ output, onNodeClick }: Props) {
 		const errorMsg =
 			content && typeof content === "object" && "error" in content
 				? String((content as Record<string, unknown>).error)
-				: "Đã xảy ra lỗi trong quá trình tạo tài liệu học tập.";
+				: en
+					? "An error occurred while generating the learning material."
+					: "Đã xảy ra lỗi trong quá trình tạo tài liệu học tập.";
 		return (
 			<div className="flex flex-col items-center justify-center py-12 px-6 text-center max-w-md mx-auto">
 				<div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-500/10 text-red-500 flex items-center justify-center mb-3">
 					<span className="material-symbols-outlined text-2xl">error_outline</span>
 				</div>
 				<h4 className="font-semibold text-fg text-sm mb-1">
-					Không thể khởi tạo {output.title}
+					{en
+						? `Unable to generate ${output.title}`
+						: `Không thể khởi tạo ${output.title}`}
 				</h4>
 				<div className="text-xs text-red-600 dark:text-red-400 w-full my-3 bg-red-50 dark:bg-red-950/30 p-3 rounded-lg border border-red-200 dark:border-red-900/50 font-mono text-left break-words">
 					{errorMsg}
 				</div>
 				<p className="text-xs text-fg-muted">
-					Vui lòng kiểm tra lại cấu hình mô hình AI trong Cài đặt (Settings) hoặc thử lại với nguồn tài liệu khác.
+					{en
+						? "Please check your AI model configuration in Settings or try again with different sources."
+						: "Vui lòng kiểm tra lại cấu hình mô hình AI trong Cài đặt (Settings) hoặc thử lại với nguồn tài liệu khác."}
 				</p>
 			</div>
 		);
@@ -844,7 +903,7 @@ export function StudioOutputView({ output, onNodeClick }: Props) {
  if (!content) {
  return (
  <p className="text-sm text-fg-muted py-8 text-center">
- No content available.
+ {en ? "No content available." : "Chưa có nội dung hiển thị."}
  </p>
  );
  }

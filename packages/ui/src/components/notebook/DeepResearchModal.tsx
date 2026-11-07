@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useRouter } from "../../contexts";
+import { useLocale, useRouter } from "../../contexts";
 import { trpc } from "../../trpc/client";
 import { showToast } from "./Toast";
 
@@ -32,6 +32,8 @@ export function DeepResearchModal({
  initialQuery,
 }: Props) {
  const router = useRouter();
+ const { locale } = useLocale();
+ const en = locale === "en";
  const [query, setQuery] = useState(initialQuery ?? "");
  const [mode, setMode] = useState<"fast" | "deep">("deep");
  const [stage, setStage] = useState<Stage>("idle");
@@ -177,7 +179,7 @@ export function DeepResearchModal({
  }
  case "done": {
  setStage("done");
- setStageMsg("Research complete");
+ setStageMsg(en ? "Research complete" : "Hoàn tất nghiên cứu");
  break;
  }
  case "error": {
@@ -188,7 +190,7 @@ export function DeepResearchModal({
  }
  }
  }
- }, [query, mode, notebookId, reset]);
+ }, [query, mode, notebookId, reset, en]);
 
  async function addAll() {
  const results = await Promise.allSettled(
@@ -198,7 +200,11 @@ export function DeepResearchModal({
  );
  const succeeded = results.filter((r) => r.status === "fulfilled").length;
  utils.source.list.invalidate({ notebookId });
- showToast(`Added ${succeeded} of ${sources.length} sources`);
+ showToast(
+ en
+ ? `Added ${succeeded} of ${sources.length} sources`
+ : `Đã thêm ${succeeded}/${sources.length} tài liệu`,
+ );
  onClose();
  }
 
@@ -207,12 +213,16 @@ export function DeepResearchModal({
  try {
  await addFromText.mutateAsync({
  notebookId,
- title: `Research: ${query.slice(0, 50).trim()}`,
+ title: `${en ? "Research" : "Nghiên cứu"}: ${query.slice(0, 50).trim()}`,
  text: report,
  kind: "text",
  });
  utils.source.list.invalidate({ notebookId });
- showToast("Report added as source");
+ showToast(
+ en
+ ? "Report added as source"
+ : "Đã thêm báo cáo vào tài liệu nguồn",
+ );
  } catch (err) {
  showToast((err as Error).message);
  }
@@ -226,7 +236,7 @@ export function DeepResearchModal({
  title: s.title,
  });
  utils.source.list.invalidate({ notebookId });
- showToast(`Added ${s.title}`);
+ showToast(en ? `Added ${s.title}` : `Đã thêm ${s.title}`);
  } catch (err) {
  showToast((err as Error).message);
  }
@@ -239,7 +249,7 @@ export function DeepResearchModal({
  <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-4">
  <button
  type="button"
- aria-label="Close"
+ aria-label={en ? "Close" : "Đóng"}
  className="absolute inset-0 bg-canvas/60 backdrop-blur-sm"
  onClick={() => {
  abortRef.current?.abort();
@@ -259,15 +269,18 @@ export function DeepResearchModal({
  </div>
  <div>
  <h2 className="text-lg font-semibold text-fg">
- Deep Research
+ {en ? "Deep Research" : "Nghiên cứu chuyên sâu"}
  </h2>
  <p className="text-xs text-fg-muted">
- AI-powered web research and synthesis
+ {en
+ ? "AI-powered web research and synthesis"
+ : "Tìm kiếm và tổng hợp học liệu trên web bằng AI"}
  </p>
  </div>
  </div>
  <button
  type="button"
+ aria-label={en ? "Close" : "Đóng"}
  onClick={() => {
  abortRef.current?.abort();
  onClose();
@@ -289,12 +302,14 @@ export function DeepResearchModal({
  </span>
  <div className="flex-1 text-sm">
  <div className="font-medium mb-1">
- No web search providers active
+ {en
+ ? "No web search providers active"
+ : "Chưa có nhà cung cấp tìm kiếm web nào hoạt động"}
  </div>
  <p className="text-xs leading-relaxed mb-3">
- Deep research needs at least one provider (Exa, Tavily, or
- SearxNG) to fetch sources from the web. Add a key in
- Settings, or enable a provider you've already configured.
+ {en
+ ? "Deep research needs at least one provider (Exa, Tavily, or SearxNG) to fetch sources from the web. Add a key in Settings, or enable a provider you've already configured."
+ : "Nghiên cứu chuyên sâu cần ít nhất một nhà cung cấp (Exa, Tavily hoặc SearxNG) để tìm nguồn trên web. Hãy thêm khóa trong Cài đặt hoặc bật nhà cung cấp đã cấu hình."}
  </p>
  <button
  type="button"
@@ -307,7 +322,7 @@ export function DeepResearchModal({
  <span className="material-symbols-outlined text-[14px]">
  settings
  </span>
- Configure providers
+ {en ? "Configure providers" : "Cấu hình nhà cung cấp"}
  </button>
  </div>
  </div>
@@ -325,7 +340,11 @@ export function DeepResearchModal({
  value={query}
  onChange={(e) => setQuery(e.target.value)}
  disabled={running}
- placeholder="What do you want to research?"
+ placeholder={
+ en
+ ? "What do you want to research?"
+ : "Bạn muốn nghiên cứu chủ đề gì?"
+ }
  className="w-full pl-12 pr-4 py-3 rounded-xl border border-border-subtle bg-elevated focus:ring-2 focus:ring-fg-accent/40 focus:border-fg-accent text-sm shadow-sm transition-shadow"
  onKeyDown={(e) => {
  if (e.key === "Enter" && !running) run();
@@ -348,7 +367,7 @@ export function DeepResearchModal({
  <span className="material-symbols-outlined text-xs align-middle mr-1">
  bolt
  </span>
- Fast
+ {en ? "Fast" : "Nhanh"}
  </button>
  <button
  type="button"
@@ -363,7 +382,7 @@ export function DeepResearchModal({
  <span className="material-symbols-outlined text-xs align-middle mr-1">
  science
  </span>
- Deep
+ {en ? "Deep" : "Chuyên sâu"}
  </button>
  </div>
  <button
@@ -383,14 +402,14 @@ export function DeepResearchModal({
  <span className="material-symbols-outlined text-sm animate-spin">
  progress_activity
  </span>
- Stop
+ {en ? "Stop" : "Dừng"}
  </span>
  ) : (
  <span className="flex items-center gap-2">
  <span className="material-symbols-outlined text-sm">
  play_arrow
  </span>
- Research
+ {en ? "Research" : "Nghiên cứu"}
  </span>
  )}
  </button>
@@ -447,7 +466,7 @@ export function DeepResearchModal({
  <span className="material-symbols-outlined text-sm">
  checklist
  </span>
- Research Plan
+ {en ? "Research Plan" : "Kế hoạch nghiên cứu"}
  </h3>
  <div className="space-y-2">
  {plan.map((p, i) => (
@@ -472,7 +491,7 @@ export function DeepResearchModal({
  <span className="material-symbols-outlined text-sm">
  terminal
  </span>
- Activity
+ {en ? "Activity" : "Hoạt động"}
  </h3>
  <div className="text-[11px] font-mono text-fg-muted space-y-1 bg-accent-soft/70 dark:bg-elevated/50 rounded-lg p-3 border border-border-subtle/50 dark:border-border-strong/30">
  {logs.map((l, i) => (
@@ -491,7 +510,7 @@ export function DeepResearchModal({
  <span className="material-symbols-outlined text-sm animate-spin">
  progress_activity
  </span>
- <span>Working...</span>
+ <span>{en ? "Working..." : "Đang xử lý..."}</span>
  </div>
  )}
  {plan.length === 0 && logs.length === 0 && (
@@ -500,7 +519,9 @@ export function DeepResearchModal({
  format_list_numbered
  </span>
  <p className="text-xs text-fg-muted">
- Research plan will appear here
+ {en
+ ? "Research plan will appear here"
+ : "Kế hoạch nghiên cứu sẽ hiển thị tại đây"}
  </p>
  </div>
  )}
@@ -536,10 +557,12 @@ export function DeepResearchModal({
  </span>
  </div>
  <p className="text-sm font-medium text-fg-muted mb-1">
- No report yet
+ {en ? "No report yet" : "Chưa có báo cáo"}
  </p>
  <p className="text-xs text-fg-muted">
- Run a research query to generate an in-depth report
+ {en
+ ? "Run a research query to generate an in-depth report"
+ : "Chạy tìm kiếm để tổng hợp báo cáo chuyên sâu"}
  </p>
  </div>
  )}
@@ -550,7 +573,7 @@ export function DeepResearchModal({
  <div className="flex items-center justify-between mb-3">
  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted flex items-center gap-1.5">
  <span className="material-symbols-outlined text-sm">link</span>
- Sources ({sources.length})
+ {en ? `Sources (${sources.length})` : `Tài liệu (${sources.length})`}
  </h3>
  {sources.length > 0 && (
  <button
@@ -559,7 +582,7 @@ export function DeepResearchModal({
  disabled={addFromUrl.isPending}
  className="text-[11px] px-3 py-1 rounded-full bg-accent hover:from-indigo-700 hover:to-purple-700 text-white font-medium disabled:opacity-50 transition-all shadow-sm shadow-indigo-500/20"
  >
- Add all
+ {en ? "Add all" : "Thêm tất cả"}
  </button>
  )}
  </div>
@@ -591,7 +614,7 @@ export function DeepResearchModal({
  onClick={() => addOne(s)}
  className="text-[10px] px-2.5 py-1 rounded-full bg-accent-soft dark:bg-indigo-900/30 text-fg-accent hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-medium transition-colors shrink-0"
  >
- Add
+ {en ? "Add" : "Thêm"}
  </button>
  </div>
  </div>
@@ -602,7 +625,9 @@ export function DeepResearchModal({
  language
  </span>
  <p className="text-xs text-fg-muted">
- Discovered sources appear here
+ {en
+ ? "Discovered sources appear here"
+ : "Các nguồn tìm thấy sẽ hiển thị tại đây"}
  </p>
  </div>
  )}
@@ -614,8 +639,12 @@ export function DeepResearchModal({
  <div className="px-6 py-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-canvas/30 flex items-center justify-between shrink-0">
  <span className="text-xs text-fg-muted">
  {sources.length > 0
+ ? en
  ? `${sources.length} source${sources.length !== 1 ? "s" : ""} discovered`
- : "No sources yet"}
+ : `Đã tìm thấy ${sources.length} nguồn tài liệu`
+ : en
+ ? "No sources yet"
+ : "Chưa có nguồn nào"}
  </span>
  <div className="flex items-center gap-2">
  {report.trim() && stage === "done" && (
@@ -628,7 +657,7 @@ export function DeepResearchModal({
  <span className="material-symbols-outlined text-sm">
  add_circle
  </span>
- Add report as source
+ {en ? "Add report as source" : "Thêm báo cáo làm nguồn"}
  </button>
  )}
  <button
@@ -639,7 +668,7 @@ export function DeepResearchModal({
  }}
  className="px-5 py-2 rounded-lg text-sm font-medium bg-border-subtle hover:bg-border-strong text-fg-secondary transition-colors"
  >
- Done
+ {en ? "Done" : "Xong"}
  </button>
  </div>
  </div>

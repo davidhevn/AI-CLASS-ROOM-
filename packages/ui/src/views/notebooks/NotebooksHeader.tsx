@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, cn, Heading, IconButton, Input, Text } from "@notebooklm/ui";
+import { useLocale } from "@notebooklm/ui/contexts";
 
 type SortKey = "recent" | "alpha";
 
@@ -27,6 +28,8 @@ export function NotebooksHeader({
   onCreate,
   creating,
 }: Props) {
+  const { locale } = useLocale();
+  const en = locale === "en";
   return (
     <div className="relative z-10 max-w-[1400px] w-full mx-auto px-4 sm:px-6 md:px-10 pt-10 sm:pt-14">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-8 pb-6 sm:pb-8 border-b border-border-subtle">
@@ -34,7 +37,7 @@ export function NotebooksHeader({
           <div className="flex items-center gap-3 mb-3 sm:mb-4">
             <span className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
             <Text variant="caption" tone="muted">
-              Lớp học · {count} lớp học & bài giảng
+              {en ? `Classes · ${count} classes and lessons` : `Lớp học · ${count} lớp học & bài giảng`}
             </Text>
           </div>
           <Heading
@@ -42,15 +45,25 @@ export function NotebooksHeader({
             weight="medium"
             className="text-4xl sm:text-5xl md:text-6xl tracking-tighter"
           >
-            Lớp học &
+            {en ? "Your classes &" : "Lớp học &"}
             <br />
-            Khóa học của bạn
+            {en ? "courses" : "Khóa học của bạn"}
           </Heading>
         </div>
         <Text variant="lead" tone="secondary" className="max-w-md lg:text-left">
-          Không gian học tập AI với tài liệu, video bài giảng lip-sync và ngân
-          hàng câu hỏi Bloom riêng biệt.{" "}
-          <span className="text-fg">Tạo mới chỉ trong vài giây.</span>
+          {en ? (
+            <>
+              AI learning workspaces with course materials, lip-sync video
+              lectures, and dedicated Bloom question banks.{" "}
+              <span className="text-fg">Create a new one in seconds.</span>
+            </>
+          ) : (
+            <>
+              Không gian học tập AI với tài liệu, video bài giảng lip-sync và
+              ngân hàng câu hỏi Bloom riêng biệt.{" "}
+              <span className="text-fg">Tạo mới chỉ trong vài giây.</span>
+            </>
+          )}
         </Text>
       </div>
 
@@ -58,7 +71,7 @@ export function NotebooksHeader({
         <div className="flex items-stretch gap-2 w-full lg:w-auto">
           {(
             [
-              { id: "recent" as const, label: "Mới nhất" },
+              { id: "recent" as const, label: en ? "Recent" : "Mới nhất" },
               { id: "alpha" as const, label: "A–Z" },
             ] satisfies { id: SortKey; label: string }[]
           ).map((s) => (
@@ -80,17 +93,17 @@ export function NotebooksHeader({
             className="flex-1 sm:flex-none sm:min-w-[120px] uppercase tracking-widest text-[10px] font-bold"
           >
             <span className="material-symbols-outlined text-[14px]">add</span>
-            <span>{creating ? "Đang tạo..." : "Tạo lớp mới"}</span>
+            <span>{creating ? (en ? "Creating..." : "Đang tạo...") : en ? "New class" : "Tạo lớp mới"}</span>
           </Button>
         </div>
 
         <div className="flex items-stretch gap-2 w-full lg:w-auto">
           <div className="relative flex-1 lg:w-72 lg:flex-none">
             <Input
-              aria-label="Tìm kiếm lớp học"
+              aria-label={en ? "Search classes" : "Tìm kiếm lớp học"}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="TÌM KIẾM LỚP HỌC..."
+              placeholder={en ? "SEARCH CLASSES..." : "TÌM KIẾM LỚP HỌC..."}
               className="pr-10 text-xs font-bold uppercase tracking-wider placeholder:text-fg-muted"
             />
             <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted text-sm pointer-events-none">
@@ -102,8 +115,8 @@ export function NotebooksHeader({
               variant="ghost"
               size="md"
               icon="grid_view"
-              aria-label="Chế độ lưới"
-              title="Chế độ lưới"
+              aria-label={en ? "Grid view" : "Chế độ lưới"}
+              title={en ? "Grid view" : "Chế độ lưới"}
               onClick={() => setView("grid")}
               className={cn(
                 "w-10 rounded-none",
@@ -114,8 +127,8 @@ export function NotebooksHeader({
               variant="ghost"
               size="md"
               icon="view_list"
-              aria-label="Chế độ danh sách"
-              title="Chế độ danh sách"
+              aria-label={en ? "List view" : "Chế độ danh sách"}
+              title={en ? "List view" : "Chế độ danh sách"}
               onClick={() => setView("list")}
               className={cn(
                 "w-10 rounded-none",

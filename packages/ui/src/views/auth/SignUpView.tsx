@@ -1,13 +1,15 @@
 "use client";
 
 import { Button, Input, Text } from "@notebooklm/ui";
-import { Link, useAuth, useRouter } from "@notebooklm/ui/contexts";
+import { Link, useAuth, useLocale, useRouter } from "@notebooklm/ui/contexts";
 import { useEffect, useState } from "react";
 import { AuthShell } from "./AuthShell";
 
 export function SignUpView() {
   const router = useRouter();
   const auth = useAuth();
+  const { locale } = useLocale();
+  const en = locale === "en";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,8 +31,10 @@ export function SignUpView() {
     setLoading(false);
     if (res.error) {
       setErr(
-        res.error ??
-          "Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin.",
+        res.error ||
+          (en
+            ? "Couldn't create your account. Please check the information and try again."
+            : "Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin."),
       );
       return;
     }
@@ -39,10 +43,10 @@ export function SignUpView() {
 
   return (
     <AuthShell
-      title="Tạo tài khoản"
-      subtitle="Bắt đầu giảng dạy và học tập thông minh với AI Class Room."
+      title={en ? "Create an account" : "Tạo tài khoản"}
+      subtitle={en ? "Start teaching and learning smarter with AI Class Room." : "Bắt đầu giảng dạy và học tập thông minh với AI Class Room."}
       altHref="/auth/sign-in"
-      altLabel="Đăng nhập"
+      altLabel={en ? "Sign in" : "Đăng nhập"}
     >
       <form onSubmit={onSubmit} className="space-y-5">
         <div>
@@ -50,12 +54,12 @@ export function SignUpView() {
             htmlFor="name"
             className="block text-sm font-medium text-fg mb-1.5"
           >
-            Họ và tên
+            {en ? "Full name" : "Họ và tên"}
           </label>
           <Input
             id="name"
             required
-            placeholder="Nguyễn Văn A"
+              placeholder={en ? "Jane Doe" : "Nguyễn Văn A"}
             value={name}
             onChange={(e) => setName(e.target.value)}
             size="lg"
@@ -85,14 +89,14 @@ export function SignUpView() {
             htmlFor="password"
             className="block text-sm font-medium text-fg mb-1.5"
           >
-            Mật khẩu
+            {en ? "Password" : "Mật khẩu"}
           </label>
           <Input
             id="password"
             type="password"
             required
             minLength={8}
-            placeholder="Tối thiểu 8 ký tự"
+            placeholder={en ? "At least 8 characters" : "Tối thiểu 8 ký tự"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             size="lg"
@@ -112,12 +116,13 @@ export function SignUpView() {
           disabled={loading}
           className="w-full"
         >
-          {loading ? "Đang tạo tài khoản..." : "Đăng ký tài khoản"}
+          {loading ? (en ? "Creating account..." : "Đang tạo tài khoản...") : en ? "Create account" : "Đăng ký tài khoản"}
         </Button>
 
         <Text variant="body" tone="muted" className="text-xs text-center">
-          Bằng việc tiếp tục, bạn đồng ý tuân thủ quy định sử dụng và bảo mật dữ
-          liệu học tập của AI Class Room.
+          {en
+            ? "By continuing, you agree to the usage rules and learning-data privacy policy of AI Class Room."
+            : "Bằng việc tiếp tục, bạn đồng ý tuân thủ quy định sử dụng và bảo mật dữ liệu học tập của AI Class Room."}
         </Text>
       </form>
 
@@ -126,12 +131,12 @@ export function SignUpView() {
         tone="secondary"
         className="mt-10 text-center text-sm"
       >
-        Đã có tài khoản?{" "}
+        {en ? "Already have an account?" : "Đã có tài khoản?"}{" "}
         <Link
           href="/auth/sign-in"
           className="font-semibold text-fg-accent hover:opacity-80 transition-opacity"
         >
-          Đăng nhập ngay
+          {en ? "Sign in" : "Đăng nhập ngay"}
         </Link>
       </Text>
     </AuthShell>

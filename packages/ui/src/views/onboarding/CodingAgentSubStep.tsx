@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "../../contexts";
 import { trpc } from "../../trpc/client";
 
 /**
@@ -25,12 +26,12 @@ import { trpc } from "../../trpc/client";
 type CodingAgent = {
  id: "claude-agent-sdk" | "codex-cli" | "copilot-cli";
  label: string;
- tagline: string;
+ tagline: { vi: string; en: string };
  /** Where the user gets it. */
  installUrl: string;
  installCommand?: string;
  /** What this agent can do for chat in our app. */
- notes: string;
+ notes: { vi: string; en: string };
  /** Maps to which detection field on detectAvailable's payload. */
  detectKey: "claude" | "codex" | "ghCopilot";
 };
@@ -39,30 +40,45 @@ const AGENTS: CodingAgent[] = [
  {
  id: "claude-agent-sdk",
  label: "Claude Code",
- tagline: "Anthropic's coding agent — uses your existing CLI auth",
+ tagline: {
+ vi: "Tác nhân lập trình của Anthropic — dùng xác thực CLI hiện có",
+ en: "Anthropic's coding agent — uses your existing CLI auth",
+ },
  installUrl: "https://claude.ai/code",
- notes:
- "Full chat, research, and studio support via the Claude Agent SDK. Requires a logged-in `claude` CLI on this machine.",
+ notes: {
+ vi: "Hỗ trợ đầy đủ trò chuyện, nghiên cứu và Studio qua Claude Agent SDK. Cần đăng nhập CLI `claude` trên máy này.",
+ en: "Full chat, research, and studio support via the Claude Agent SDK. Requires a logged-in `claude` CLI on this machine.",
+ },
  detectKey: "claude",
  },
  {
  id: "codex-cli",
  label: "OpenAI Codex",
- tagline: "Codex CLI via @openai/codex-sdk — sandboxed chat",
+ tagline: {
+ vi: "Codex CLI qua @openai/codex-sdk — trò chuyện trong sandbox",
+ en: "Codex CLI via @openai/codex-sdk — sandboxed chat",
+ },
  installUrl: "https://github.com/openai/codex",
  installCommand: "npm i -g @openai/codex",
- notes:
- "Streams through the official Codex SDK (which spawns `codex` and reads JSONL events). Locked to read-only sandbox + non-interactive approval, so Codex behaves like a chat assistant rather than running commands on your machine. Studio + research fall back to the AI SDK.",
+ notes: {
+ vi: "Truyền phản hồi qua Codex SDK chính thức trong sandbox chỉ đọc và không tương tác. Studio và nghiên cứu dùng AI SDK dự phòng.",
+ en: "Streams through the official Codex SDK in a read-only sandbox. Studio and research fall back to the AI SDK.",
+ },
  detectKey: "codex",
  },
  {
  id: "copilot-cli",
  label: "GitHub Copilot CLI",
- tagline: "`gh copilot` — coming in a later release",
+ tagline: {
+ vi: "`gh copilot` — sẽ có ở bản phát hành sau",
+ en: "`gh copilot` — coming in a later release",
+ },
  installUrl: "https://docs.github.com/en/copilot/github-copilot-in-the-cli",
  installCommand: "gh extension install github/gh-copilot",
- notes:
- "Deferred. `gh copilot` today exposes shell-suggestion / explanation only — not freeform chat. We'll wire real chat once `gh copilot chat` stabilizes.",
+ notes: {
+ vi: "Chưa hỗ trợ. Hiện `gh copilot` chỉ gợi ý lệnh shell; trò chuyện sẽ được tích hợp khi `gh copilot chat` ổn định.",
+ en: "Deferred. `gh copilot` today exposes shell-suggestion / explanation only — not freeform chat. We'll wire real chat once `gh copilot chat` stabilizes.",
+ },
  detectKey: "ghCopilot",
  },
 ];
@@ -74,6 +90,8 @@ export function CodingAgentSubStep({
  onBack: () => void;
  onContinue: () => void;
 }) {
+ const { locale } = useLocale();
+ const en = locale === "en";
  const [selected, setSelected] = useState<CodingAgent["id"] | null>(null);
  const [error, setError] = useState<string | null>(null);
  const [saving, setSaving] = useState(false);
@@ -98,10 +116,6 @@ export function CodingAgentSubStep({
  setError(null);
  setSaving(true);
  try {
- // Save the chat preference. We deliberately keep "ai-sdk" as
- // the secondary so studio/research/rerank (which the coding
- // agents don't fully support yet) fall back automatically when
- // the user later configures a chat provider in Settings.
  await setAiConfig.mutateAsync({
  runtimePreferences: {
  chat: [agent.id, "ai-sdk"],
@@ -127,16 +141,15 @@ export function CodingAgentSubStep({
  <span className="material-symbols-outlined text-[14px]">
  arrow_back
  </span>
- Choose a different path
+ {en ? "Choose a different path" : "Chọn phương thức khác"}
  </button>
  <h1 className="text-3xl sm:text-4xl font-medium tracking-tighter mb-2">
- Pick your coding agent
+ {en ? "Pick your coding agent" : "Chọn tác nhân lập trình của bạn"}
  </h1>
  <p className="text-fg-secondary text-sm leading-relaxed max-w-xl">
- We'll route chat through the tool you already use — no API
- key on our side. Cards greyed out below aren't installed on
- this machine yet; click the install link to fix and hit
- Recheck.
+ {en
+ ? "We'll route chat through the tool you already use — no API key on our side. Cards greyed out below aren't installed on this machine yet; click the install link to fix and hit Recheck."
+ : "Trò chuyện sẽ đi qua công cụ CLI bạn đã cài đặt — không cần nhập khóa API. Các mục mờ bên dưới chưa được cài trên máy này; hãy xem hướng dẫn cài đặt rồi bấm Kiểm tra lại."}
  </p>
  </div>
 
@@ -145,7 +158,9 @@ export function CodingAgentSubStep({
  <span className="material-symbols-outlined text-[14px] animate-spin">
  progress_activity
  </span>
- Detecting installed coding agents...
+ {en
+ ? "Detecting installed coding agents..."
+ : "Đang dò tìm các tác nhân lập trình đã cài đặt..."}
  </div>
  )}
 
@@ -155,8 +170,6 @@ export function CodingAgentSubStep({
  const stub = a.id === "copilot-cli";
  const enabled = detected && !stub;
  const active = selected === a.id;
- // Pull the actual probe result for nicer UX (version string,
- // error message).
  const probe = detection?.[a.detectKey];
  return (
  <button
@@ -187,26 +200,26 @@ export function CodingAgentSubStep({
  <span className="material-symbols-outlined text-[10px]">
  check
  </span>
- Detected
+ {en ? "Detected" : "Đã phát hiện"}
  </span>
  ) : (
  <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded bg-border-subtle text-fg-secondary">
- Not installed
+ {en ? "Not installed" : "Chưa cài đặt"}
  </span>
  )}
  {stub && (
  <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded bg-warning/15 text-amber-800 dark:text-amber-300">
- Stub
+ {en ? "Coming soon" : "Sắp ra mắt"}
  </span>
  )}
  </div>
  <p className="text-[11px] text-fg-muted mt-0.5">
- {a.tagline}
+ {a.tagline[locale]}
  </p>
  </div>
  </div>
  <p className="text-[11px] text-fg-secondary leading-snug">
- {a.notes}
+ {a.notes[locale]}
  </p>
  {probe?.ok && probe.version && (
  <p className="text-[10px] text-success mt-2 font-mono truncate">
@@ -224,7 +237,7 @@ export function CodingAgentSubStep({
  onClick={(e) => e.stopPropagation()}
  className="text-[10px] underline hover:text-fg"
  >
- Install instructions →
+ {en ? "Install instructions →" : "Hướng dẫn cài đặt →"}
  </a>
  {a.installCommand && (
  <code className="text-[10px] font-mono bg-accent-soft px-1.5 py-0.5 rounded">
@@ -246,7 +259,17 @@ export function CodingAgentSubStep({
  disabled={!agent || saving}
  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-fg text-fg-inverted font-medium text-sm hover:bg-fg-secondary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
  >
- {saving ? "Saving..." : agent ? `Use ${agent.label}` : "Pick one above"}
+ {saving
+ ? en
+ ? "Saving..."
+ : "Đang lưu..."
+ : agent
+ ? en
+ ? `Use ${agent.label}`
+ : `Dùng ${agent.label}`
+ : en
+ ? "Pick one above"
+ : "Chọn một tác nhân ở trên"}
  {!saving && agent && (
  <span className="material-symbols-outlined text-base">
  arrow_forward
@@ -258,7 +281,7 @@ export function CodingAgentSubStep({
  onClick={() => detectQ.refetch()}
  className="text-[11px] font-bold uppercase tracking-widest text-fg-muted hover:text-fg transition-colors"
  >
- Recheck
+ {en ? "Recheck" : "Kiểm tra lại"}
  </button>
  </div>
 

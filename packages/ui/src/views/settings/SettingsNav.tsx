@@ -1,9 +1,9 @@
 "use client";
 
 import { Spinner, Text, cn } from "@notebooklm/ui";
-import { Link, useRouter } from "@notebooklm/ui/contexts";
+import { Link, useLocale, useRouter } from "@notebooklm/ui/contexts";
 import { trpc } from "@notebooklm/ui/trpc/client";
-import { settingsCopy } from "../../i18n/settings";
+import { getSettingsCopy } from "../../i18n/settings";
 
 /**
  * Nav for `/settings/*`. Two variants exported:
@@ -36,58 +36,60 @@ type SectionGroup = {
   sections: Section[];
 };
 
-const GROUPS: SectionGroup[] = [
+function settingsGroups(copy: ReturnType<typeof getSettingsCopy>): SectionGroup[] {
+  return [
   {
-    label: settingsCopy.nav.groups[0],
+    label: copy.nav.groups[0],
     sections: [
-      { href: "/settings/profile", label: settingsCopy.nav.sections[0], icon: "person" },
+      { href: "/settings/profile", label: copy.nav.sections[0], icon: "person" },
     ],
   },
   {
-    label: settingsCopy.nav.groups[1],
+    label: copy.nav.groups[1],
     sections: [
       {
         href: "/settings/providers",
-        label: settingsCopy.nav.sections[1],
+        label: copy.nav.sections[1],
         icon: "key",
         statusKey: "providers",
       },
       {
         href: "/settings/models",
-        label: settingsCopy.nav.sections[2],
+        label: copy.nav.sections[2],
         icon: "smart_toy",
         statusKey: "models",
       },
       {
         href: "/settings/coding-agents",
-        label: settingsCopy.nav.sections[3],
+        label: copy.nav.sections[3],
         icon: "terminal",
         statusKey: "agents",
       },
     ],
   },
   {
-    label: settingsCopy.nav.groups[2],
+    label: copy.nav.groups[2],
     sections: [
       {
         href: "/settings/web-search",
-        label: settingsCopy.nav.sections[4],
+        label: copy.nav.sections[4],
         icon: "travel_explore",
         statusKey: "search",
       },
     ],
   },
   {
-    label: settingsCopy.nav.groups[3],
+    label: copy.nav.groups[3],
     sections: [
       {
         href: "/settings/appearance",
-        label: settingsCopy.nav.sections[5],
+        label: copy.nav.sections[5],
         icon: "palette",
       },
     ],
   },
-];
+  ];
+}
 
 /**
  * Single source of truth for the per-section status dots. Both
@@ -112,11 +114,14 @@ function useSettingsStatus() {
 
 export function SettingsNav() {
   const { pathname } = useRouter();
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
+  const groups = settingsGroups(copy);
   const { status } = useSettingsStatus();
 
   return (
     <nav
-      aria-label={settingsCopy.nav.ariaLabel}
+      aria-label={copy.nav.ariaLabel}
       className={cn(
         // Mobile: horizontal scrollable strip pinned under chrome
         "lg:hidden sticky top-0 z-30 bg-canvas/90 backdrop-blur-md border-b border-border-subtle",
@@ -124,7 +129,7 @@ export function SettingsNav() {
       )}
     >
       <div className="flex items-stretch gap-2 overflow-x-auto no-scrollbar">
-        {GROUPS.flatMap((g) => g.sections).map((s) => {
+        {groups.flatMap((g) => g.sections).map((s) => {
           const active =
             pathname === s.href || pathname.startsWith(`${s.href}/`);
           const dot = s.statusKey ? status[s.statusKey] : undefined;
@@ -160,18 +165,21 @@ export function SettingsNav() {
  */
 export function SettingsSidebar() {
   const { pathname } = useRouter();
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
+  const groups = settingsGroups(copy);
   const { status, loading } = useSettingsStatus();
 
   return (
     <aside
-      aria-label={settingsCopy.nav.ariaLabel}
+      aria-label={copy.nav.ariaLabel}
       className="hidden lg:block w-[260px] shrink-0 border-r border-border-subtle"
     >
       <div className="sticky top-0 max-h-screen overflow-y-auto py-10 pr-6 pl-2">
         <div className="flex items-center gap-2 mb-6">
           <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
           <Text variant="caption" tone="muted">
-            {settingsCopy.nav.title}
+            {copy.nav.title}
           </Text>
           {loading ? (
             <Spinner size={12} className="text-fg-muted ml-auto" />
@@ -179,7 +187,7 @@ export function SettingsSidebar() {
         </div>
 
         <div className="space-y-6">
-          {GROUPS.map((group) => (
+          {groups.map((group) => (
             <div key={group.label}>
               <div className="px-3 mb-1.5">
                 <Text variant="caption" tone="muted">
@@ -230,6 +238,8 @@ export function SettingsSidebar() {
 type DotTone = "ok" | "warn" | "off" | "active";
 
 function StatusDot({ tone }: { tone: DotTone }) {
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const cls = {
     ok: "bg-success",
     warn: "bg-warning",
@@ -237,10 +247,10 @@ function StatusDot({ tone }: { tone: DotTone }) {
     active: "bg-fg-accent",
   }[tone];
   const label = {
-    ok: settingsCopy.nav.status.configured,
-    warn: settingsCopy.nav.status.needsAttention,
-    off: settingsCopy.nav.status.notConfigured,
-    active: settingsCopy.nav.status.active,
+    ok: copy.nav.status.configured,
+    warn: copy.nav.status.needsAttention,
+    off: copy.nav.status.notConfigured,
+    active: copy.nav.status.active,
   }[tone];
   return (
     <span

@@ -2,22 +2,27 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LectureSegment, LectureSubtitleCue, TeacherAvatar } from "@notebooklm/core/video-lecture";
+import { useLocale } from "../../contexts/locale";
 
 interface Props {
   content: Record<string, unknown> | null;
   assetUrl?: string | null;
 }
 
-export function VideoLecturePlayer({ content, assetUrl }: Props) {
+export function VideoLecturePlayer({ content }: Props) {
+  const { locale } = useLocale();
+  const en = locale === "en";
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Dữ liệu bài giảng
-  const topic = (content?.topic as string) || "Bài giảng học phần";
+  const topic = (content?.topic as string) || (en ? "Course lecture" : "Bài giảng học phần");
   const teacher = (content?.teacher as TeacherAvatar) || {
     name: "Thầy Đại Hoàng",
-    title: "Giảng viên Trí tuệ nhân tạo",
+    title: en ? "AI Instructor" : "Giảng viên Trí tuệ nhân tạo",
     avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
-    bio: "Chuyên gia trí tuệ nhân tạo, phong thái trực quan và thực tế.",
+    bio: en
+      ? "Artificial intelligence specialist with a visual, practical teaching style."
+      : "Chuyên gia trí tuệ nhân tạo, phong thái trực quan và thực tế.",
   };
   const segments = useMemo(() => ((content?.segments as LectureSegment[]) || []), [content?.segments]);
   const subtitles = useMemo(() => ((content?.subtitles as LectureSubtitleCue[]) || []), [content?.subtitles]);
@@ -39,7 +44,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
       segments[segments.length - 1] || {
         order: 1,
         title: topic,
-        slideBullets: ["Đang chuẩn bị nội dung bài giảng..."],
+        slideBullets: [en ? "Preparing lecture content..." : "Đang chuẩn bị nội dung bài giảng..."],
         speechText: "",
         durationSeconds: 10,
         startSeconds: 0,
@@ -47,7 +52,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
         visualType: "avatar-focus",
       }
     );
-  }, [segments, currentTime, topic]);
+  }, [segments, currentTime, topic, en]);
 
   // Tìm phụ đề hiện tại
   const currentSubtitle = useMemo(() => {
@@ -132,7 +137,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
     return () => {
       window.speechSynthesis.cancel();
     };
-  }, [currentSegment.order, isPlaying, playbackRate]);
+  }, [currentSegment.speechText, isPlaying, playbackRate]);
 
   const togglePlay = () => {
     if (currentTime >= totalDuration) {
@@ -180,6 +185,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
           {/* Header Slide */}
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
             <div className="flex items-center gap-2">
+              {/* biome-ignore lint/performance/noImgElement: shared UI package */}
               <img src="/brand/logos/symbol.svg" alt="AI Class Room" className="w-5 h-5 object-contain pointer-events-none" />
               <span className="text-[11px] font-mono tracking-widest uppercase text-cyan-300/80 font-bold">
                 AI CLASS ROOM · VIDEO STUDIO
@@ -196,8 +202,8 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
               {currentSegment.title}
             </h2>
             <ul className="space-y-2.5">
-              {currentSegment.slideBullets.map((bullet: string, idx: number) => (
-                <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-base text-zinc-300 font-medium">
+              {currentSegment.slideBullets.map((bullet: string) => (
+                <li key={bullet} className="flex items-start gap-2.5 text-xs sm:text-base text-zinc-300 font-medium">
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-400 mt-2 shrink-0" />
                   <span>{bullet}</span>
                 </li>
@@ -205,9 +211,9 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
             </ul>
             {currentSegment.keywords && currentSegment.keywords.length > 0 && (
               <div className="flex items-center gap-1.5 pt-2">
-                {currentSegment.keywords.map((kw: string, i: number) => (
+                {currentSegment.keywords.map((kw: string) => (
                   <span
-                    key={i}
+                    key={kw}
                     className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-300 border border-rose-500/20"
                   >
                     #{kw}
@@ -220,7 +226,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
           {/* Subtitles Overlay Bar */}
           <div className="relative z-20 min-h-[44px] flex items-center justify-center text-center px-4 py-2 bg-black/60 backdrop-blur-md rounded-2xl border border-white/10">
             <p className="text-xs sm:text-sm font-semibold text-white drop-shadow">
-              {currentSubtitle || currentSegment.speechText.slice(0, 80) + "..."}
+              {currentSubtitle || `${currentSegment.speechText.slice(0, 80)}...`}
             </p>
           </div>
         </div>
@@ -235,6 +241,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
 
             {/* Avatar Frame */}
             <div className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden border-2 border-white/30 shadow-2xl bg-zinc-800">
+              {/* biome-ignore lint/performance/noImgElement: shared UI package */}
               <img
                 src={teacher.avatarUrl}
                 alt={teacher.name}
@@ -257,7 +264,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
                     isPlaying ? "bg-rose-600 animate-pulse" : "bg-black/60"
                   }`}
                 >
-                  {isPlaying ? "Speaking" : "Ready"}
+                  {isPlaying ? (en ? "Speaking" : "Đang giảng") : (en ? "Ready" : "Sẵn sàng")}
                 </span>
               </div>
             </div>
@@ -271,11 +278,21 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
         <div className="relative z-30 p-3 sm:p-4 bg-gradient-to-t from-black via-black/80 to-transparent flex flex-col gap-2">
           {/* Progress Timeline Slider */}
           <div
+            role="slider"
+            tabIndex={0}
+            aria-label={en ? "Video timeline" : "Thanh tiến trình video"}
+            aria-valuemin={0}
+            aria-valuemax={totalDuration}
+            aria-valuenow={Math.round(currentTime)}
             className="group relative w-full h-1.5 hover:h-2.5 bg-white/20 rounded-full cursor-pointer transition-all overflow-hidden"
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               const pos = (e.clientX - rect.left) / rect.width;
               seekTo(pos * totalDuration);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") seekTo(currentTime + 5);
+              if (e.key === "ArrowLeft") seekTo(currentTime - 5);
             }}
           >
             <div
@@ -290,6 +307,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
               <button
                 type="button"
                 onClick={togglePlay}
+                aria-label={isPlaying ? (en ? "Pause" : "Tạm dừng") : (en ? "Play" : "Phát")}
                 className="w-8 h-8 rounded-full bg-rose-600 hover:bg-rose-500 flex items-center justify-center shadow-lg transition-transform active:scale-95 text-white"
               >
                 <span className="material-symbols-outlined text-[20px]">
@@ -300,7 +318,8 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
               <button
                 type="button"
                 onClick={() => seekTo(currentTime - 5)}
-                title="Tua lùi 5s"
+                title={en ? "Rewind 5s" : "Tua lùi 5s"}
+                aria-label={en ? "Rewind 5s" : "Tua lùi 5s"}
                 className="text-white/70 hover:text-white transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px]">replay_5</span>
@@ -309,7 +328,8 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
               <button
                 type="button"
                 onClick={() => seekTo(currentTime + 5)}
-                title="Tua tới 5s"
+                title={en ? "Forward 5s" : "Tua tới 5s"}
+                aria-label={en ? "Forward 5s" : "Tua tới 5s"}
                 className="text-white/70 hover:text-white transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px]">forward_5</span>
@@ -341,7 +361,8 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
               <button
                 type="button"
                 onClick={() => downloadFile(vttContent, `${topic}-subtitles.vtt`, "text/vtt")}
-                title="Tải phụ đề WebVTT"
+                title={en ? "Download WebVTT subtitles" : "Tải phụ đề WebVTT"}
+                aria-label={en ? "Download WebVTT subtitles" : "Tải phụ đề WebVTT"}
                 className="text-white/70 hover:text-white transition-colors flex items-center gap-1 text-[11px]"
               >
                 <span className="material-symbols-outlined text-[16px]">subtitles</span>
@@ -355,44 +376,46 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
       {/* ── TABS & DETAILED BREAKDOWN ─────────────────────────────────── */}
       <div className="border border-border-subtle rounded-3xl bg-canvas overflow-hidden shadow-sm">
         {/* Navigation Tabs */}
-        <div className="flex border-b border-border-subtle bg-elevated/40 px-4">
+        <div className="flex border-b border-border-subtle bg-elevated/40 px-4 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab("timeline")}
-            className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-all ${
+            className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-all shrink-0 ${
               activeTab === "timeline"
                 ? "border-rose-500 text-rose-600 dark:text-rose-400 bg-canvas"
                 : "border-transparent text-fg-muted hover:text-fg"
             }`}
           >
             <span className="material-symbols-outlined text-[16px]">schedule</span>
-            Mốc thời gian & Kịch bản ({segments.length} slide)
+            {en
+              ? `Timeline & Script (${segments.length} slides)`
+              : `Mốc thời gian & Kịch bản (${segments.length} slide)`}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("subtitles")}
-            className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-all ${
+            className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-all shrink-0 ${
               activeTab === "subtitles"
                 ? "border-rose-500 text-rose-600 dark:text-rose-400 bg-canvas"
                 : "border-transparent text-fg-muted hover:text-fg"
             }`}
           >
             <span className="material-symbols-outlined text-[16px]">closed_caption</span>
-            Phụ đề đồng bộ (WebVTT / SRT)
+            {en ? "Synced Subtitles (WebVTT / SRT)" : "Phụ đề đồng bộ (WebVTT / SRT)"}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("teacher")}
-            className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-all ${
+            className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-all shrink-0 ${
               activeTab === "teacher"
                 ? "border-rose-500 text-rose-600 dark:text-rose-400 bg-canvas"
                 : "border-transparent text-fg-muted hover:text-fg"
             }`}
           >
             <span className="material-symbols-outlined text-[16px]">account_box</span>
-            Giảng viên Avatar
+            {en ? "Instructor Avatar" : "Giảng viên Avatar"}
           </button>
         </div>
 
@@ -400,23 +423,25 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
         {activeTab === "timeline" && (
           <div className="p-6 space-y-3">
             <p className="text-xs text-fg-muted mb-2">
-              💡 Bấm vào bất kỳ mốc thời gian nào để video tự động nhảy đến đúng thời điểm giáo viên giảng phần đó:
+              {en
+                ? "💡 Click any timestamp below to jump directly to that part of the lecture:"
+                : "💡 Bấm vào bất kỳ mốc thời gian nào để video tự động nhảy đến đúng thời điểm giáo viên giảng phần đó:"}
             </p>
             <div className="space-y-2">
               {segments.map((seg) => {
                 const isActive = currentTime >= seg.startSeconds && currentTime < seg.endSeconds;
                 return (
-                  <div
+                  <button
                     key={seg.id}
+                    type="button"
                     onClick={() => seekTo(seg.startSeconds)}
-                    className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 ${
+                    className={`w-full text-left p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 ${
                       isActive
                         ? "border-rose-500 bg-rose-50/40 dark:bg-rose-950/20 shadow-sm"
                         : "border-border-subtle hover:border-border-strong hover:bg-elevated/30"
                     }`}
                   >
-                    <button
-                      type="button"
+                    <span
                       className={`font-mono text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 flex items-center gap-1 ${
                         isActive
                           ? "bg-rose-500 text-white"
@@ -425,21 +450,21 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
                     >
                       <span className="material-symbols-outlined text-[14px]">play_circle</span>
                       [{formatSeconds(seg.startSeconds)}]
-                    </button>
+                    </span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <h4 className="text-xs font-bold text-fg truncate">
                           Slide {seg.order}: {seg.title}
                         </h4>
                         <span className="text-[10px] text-fg-muted font-mono">
-                          ({seg.durationSeconds} giây)
+                          ({seg.durationSeconds} {en ? "s" : "giây"})
                         </span>
                       </div>
                       <p className="text-xs text-fg-muted mt-1 leading-relaxed">
                         {seg.speechText}
                       </p>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -451,8 +476,14 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
           <div className="p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-xs font-bold text-fg">Tệp phụ đề chuẩn hóa</h4>
-                <p className="text-[11px] text-fg-muted">Hỗ trợ đầy đủ các trình phát LMS Moodle, YouTube và VLC</p>
+                <h4 className="text-xs font-bold text-fg">
+                  {en ? "Standardized subtitle files" : "Tệp phụ đề chuẩn hóa"}
+                </h4>
+                <p className="text-[11px] text-fg-muted">
+                  {en
+                    ? "Fully compatible with Moodle LMS, YouTube, and VLC media players"
+                    : "Hỗ trợ đầy đủ các trình phát LMS Moodle, YouTube và VLC"}
+                </p>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -461,7 +492,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
                   className="px-3 py-1.5 rounded-xl border border-border-subtle hover:border-border-strong text-xs font-semibold text-fg flex items-center gap-1.5 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[15px] text-rose-500">download</span>
-                  Tải WebVTT (.vtt)
+                  {en ? "Download WebVTT (.vtt)" : "Tải WebVTT (.vtt)"}
                 </button>
                 <button
                   type="button"
@@ -469,7 +500,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
                   className="px-3 py-1.5 rounded-xl border border-border-subtle hover:border-border-strong text-xs font-semibold text-fg flex items-center gap-1.5 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[15px] text-rose-500">download</span>
-                  Tải SubRip (.srt)
+                  {en ? "Download SubRip (.srt)" : "Tải SubRip (.srt)"}
                 </button>
               </div>
             </div>
@@ -483,6 +514,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
         {/* Tab 3: Giảng viên Avatar */}
         {activeTab === "teacher" && (
           <div className="p-6 flex flex-col sm:flex-row items-center sm:items-start gap-6">
+            {/* biome-ignore lint/performance/noImgElement: shared UI package */}
             <img
               src={teacher.avatarUrl}
               alt={teacher.name}
@@ -492,7 +524,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <h3 className="text-base font-bold text-fg">{teacher.name}</h3>
                 <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold">
-                  AI Synthesized Voice & Lip-sync
+                  {en ? "AI Synthesized Voice & Lip-sync" : "Giọng nói & Khẩu hình AI"}
                 </span>
               </div>
               <p className="text-xs font-semibold text-fg-secondary">{teacher.title}</p>

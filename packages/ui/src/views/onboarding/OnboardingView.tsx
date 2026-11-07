@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { BrandLogo } from "../../components/BrandLogo";
-import { useAuth, useRouter } from "../../contexts";
+import { type Locale, useAuth, useLocale, useRouter } from "../../contexts";
 import { trpc } from "../../trpc/client";
 import { AudioStep } from "./AudioStep";
 import { ChatProviderStep } from "./ChatProviderStep";
@@ -18,18 +18,19 @@ import { WelcomeStep } from "./WelcomeStep";
 
 type StepId = "welcome" | "chat" | "embedding" | "audio" | "search" | "done";
 
-const STEPS: { id: StepId; label: string }[] = [
-  { id: "welcome", label: "Welcome" },
-  { id: "chat", label: "AI provider" },
-  { id: "embedding", label: "Embeddings" },
-  { id: "audio", label: "Audio" },
-  { id: "search", label: "Web search" },
-  { id: "done", label: "Done" },
+const STEP_IDS: StepId[] = [
+  "welcome",
+  "chat",
+  "embedding",
+  "audio",
+  "search",
+  "done",
 ];
 
 export function OnboardingView() {
   const router = useRouter();
   const auth = useAuth();
+  const { locale } = useLocale();
   const aiConfigQ = trpc.aiConfig.get.useQuery(undefined, {
     enabled: auth.status === "authenticated",
   });
@@ -49,21 +50,21 @@ export function OnboardingView() {
   }, [auth.status, router]);
 
   const next = useCallback(() => {
-    setStepIdx((i) => Math.min(i + 1, STEPS.length - 1));
+    setStepIdx((i) => Math.min(i + 1, STEP_IDS.length - 1));
   }, []);
   const back = useCallback(() => {
     setStepIdx((i) => Math.max(i - 1, 0));
   }, []);
   const goto = useCallback((id: StepId) => {
-    const i = STEPS.findIndex((s) => s.id === id);
+    const i = STEP_IDS.indexOf(id);
     if (i >= 0) setStepIdx(i);
   }, []);
 
-  const currentStep = STEPS[stepIdx]?.id ?? "welcome";
+  const currentStep = STEP_IDS[stepIdx] ?? "welcome";
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-fg">
-      <Header stepIdx={stepIdx} totalSteps={STEPS.length} />
+      <Header stepIdx={stepIdx} totalSteps={STEP_IDS.length} locale={locale} />
 
       <main
         id="main-content"
@@ -81,9 +82,10 @@ export function OnboardingView() {
 
       <FooterNav
         stepIdx={stepIdx}
-        totalSteps={STEPS.length}
+        totalSteps={STEP_IDS.length}
         onBack={back}
         currentStep={currentStep}
+        locale={locale}
       />
     </div>
   );
@@ -92,22 +94,27 @@ export function OnboardingView() {
 function Header({
   stepIdx,
   totalSteps,
+  locale,
 }: {
   stepIdx: number;
   totalSteps: number;
+  locale: Locale;
 }) {
+  const en = locale === "en";
   return (
     <header className="border-b border-border-subtle px-4 sm:px-8 py-4 flex items-center justify-between">
       <div className="flex items-center gap-2.5">
         <BrandLogo variant="horizontal" size="sm" />
         <span className="hidden sm:inline-block h-4 w-px bg-border-subtle mx-1" />
         <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-          Setup
+          {en ? "Setup" : "Thiết lập"}
         </span>
       </div>
       <div className="flex items-center gap-2 text-[11px] text-fg-muted">
         <span>
-          Step {Math.min(stepIdx + 1, totalSteps)} of {totalSteps}
+          {en
+            ? `Step ${Math.min(stepIdx + 1, totalSteps)} of ${totalSteps}`
+            : `Bước ${Math.min(stepIdx + 1, totalSteps)} / ${totalSteps}`}
         </span>
         <div className="w-32 h-1 rounded-full bg-border-subtle overflow-hidden">
           <div
@@ -127,12 +134,15 @@ function FooterNav({
   totalSteps,
   onBack,
   currentStep,
+  locale,
 }: {
   stepIdx: number;
   totalSteps: number;
   onBack: () => void;
   currentStep: StepId;
+  locale: Locale;
 }) {
+  const en = locale === "en";
   const onLast = stepIdx === totalSteps - 1;
   if (onLast) return null;
   return (
@@ -143,12 +153,16 @@ function FooterNav({
         disabled={stepIdx === 0}
         className="text-[11px] font-bold uppercase tracking-widest text-fg-muted hover:text-fg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
       >
-        ← Back
+        {en ? "← Back" : "← Quay lại"}
       </button>
       <span className="text-[11px] text-fg-muted">
         {currentStep === "welcome"
-          ? "This takes about 90 seconds"
-          : "Use Settings to change anything later"}
+          ? en
+            ? "This takes about 90 seconds"
+            : "Chỉ mất khoảng 90 giây"
+          : en
+            ? "Use Settings to change anything later"
+            : "Bạn có thể thay đổi bất cứ lúc nào trong Cài đặt"}
       </span>
     </footer>
   );

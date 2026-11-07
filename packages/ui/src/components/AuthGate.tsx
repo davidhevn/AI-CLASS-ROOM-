@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect } from "react";
-import { useAuth, useRouter } from "../contexts";
+import { useAuth, useLocale, useRouter } from "../contexts";
 import { trpc } from "../trpc/client";
 import { LoadingScreen } from "./LoadingScreen";
 
@@ -32,6 +32,8 @@ export function AuthGate({
 }) {
   const auth = useAuth();
   const router = useRouter();
+  const { locale } = useLocale();
+  const en = locale === "en";
 
   // Pull the AI config only when we both need it AND have a session — keeps
   // the request count flat for unauth flows and the settings tree.
@@ -66,20 +68,38 @@ export function AuthGate({
 
   // Loading states. Order matters: check session first, then onboarding.
   if (auth.status === "loading") {
-    return <LoadingScreen message="Restoring session" />;
+    return (
+      <LoadingScreen
+        message={en ? "Restoring session" : "Đang khôi phục phiên đăng nhập"}
+      />
+    );
   }
   if (auth.status === "unauthenticated") {
-    return <LoadingScreen message="Redirecting to sign in" />;
+    return (
+      <LoadingScreen
+        message={
+          en ? "Redirecting to sign in" : "Đang chuyển đến trang đăng nhập"
+        }
+      />
+    );
   }
   if (requireOnboarding) {
     if (aiConfigQuery.isPending) {
-      return <LoadingScreen message="Checking your setup" />;
+      return (
+        <LoadingScreen
+          message={en ? "Checking your setup" : "Đang kiểm tra thiết lập"}
+        />
+      );
     }
     if (aiConfigQuery.data && !aiConfigQuery.data.isOnboarded) {
       return (
         <LoadingScreen
-          message="Setup required"
-          hint="Configuring your AI providers — redirecting to settings."
+          message={en ? "Setup required" : "Cần hoàn tất thiết lập"}
+          hint={
+            en
+              ? "Configuring your AI providers — redirecting to setup."
+              : "Đang chuyển đến trình hướng dẫn thiết lập AI."
+          }
         />
       );
     }

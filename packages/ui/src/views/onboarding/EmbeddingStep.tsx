@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "../../contexts";
 import { trpc } from "../../trpc/client";
 
 /**
@@ -65,6 +66,8 @@ const REUSE_DEFAULTS: Record<string, ProviderEmbedDefault> = {
 };
 
 export function EmbeddingStep({ onContinue }: { onContinue: () => void }) {
+ const { locale } = useLocale();
+ const en = locale === "en";
  const aiConfigQ = trpc.aiConfig.get.useQuery();
  const setAiConfig = trpc.aiConfig.update.useMutation();
  const utils = trpc.useUtils();
@@ -120,19 +123,31 @@ export function EmbeddingStep({ onContinue }: { onContinue: () => void }) {
  }
  }
 
+ const reuseTagline = reuseDefault
+ ? reuseDefault.label.startsWith("(")
+ ? en
+ ? reuseDefault.label
+ : `(${chatProvider} không hỗ trợ embedding — tự động dùng mô hình tích hợp)`
+ : reuseDefault.label
+ : en
+ ? "Pick a chat provider in step 2 first"
+ : "Hãy chọn nhà cung cấp trò chuyện ở bước 2 trước";
+
  return (
  <div className="space-y-6">
  <div>
  <p className="text-[11px] font-bold uppercase tracking-widest text-fg-muted mb-3">
- Step 3 · Required
+ {en ? "Step 3 · Required" : "Bước 3 · Bắt buộc"}
  </p>
  <h1 className="text-3xl sm:text-4xl font-medium tracking-tighter mb-2">
- How should we index your sources?
+ {en
+ ? "How should we index your sources?"
+ : "Bạn muốn đánh chỉ mục học liệu bằng cách nào?"}
  </h1>
  <p className="text-fg-secondary text-sm leading-relaxed max-w-xl">
- Embeddings are how the app finds relevant chunks of your
- documents when you ask questions. We need exactly one model
- for this — pick whichever you prefer.
+ {en
+ ? "Embeddings are how the app finds relevant chunks of your documents when you ask questions. We need exactly one model for this — pick whichever you prefer."
+ : "Embedding giúp ứng dụng tìm đúng đoạn nội dung liên quan trong tài liệu khi bạn đặt câu hỏi. Hãy chọn một mô hình phù hợp với nhu cầu của bạn."}
  </p>
  </div>
 
@@ -141,10 +156,22 @@ export function EmbeddingStep({ onContinue }: { onContinue: () => void }) {
  active={mode === "bundled"}
  onClick={() => setMode("bundled")}
  icon="package_2"
- label="Built-in BGE-Small (recommended)"
- tagline="Zero setup · 384 dims · CPU"
- body="Ships inside the app — works offline, no API key, ~50MB of RAM in use. Good enough for >90% of retrieval workloads. Switch to a higher-dim model in Settings any time."
- badge="Free"
+ label={
+ en
+ ? "Built-in BGE-Small (recommended)"
+ : "BGE-Small tích hợp sẵn (khuyên dùng)"
+ }
+ tagline={
+ en
+ ? "Zero setup · 384 dims · CPU"
+ : "Không cần thiết lập · 384 chiều · CPU"
+ }
+ body={
+ en
+ ? "Ships inside the app — works offline, no API key, ~50MB of RAM in use. Good enough for >90% of retrieval workloads. Switch to a higher-dim model in Settings any time."
+ : "Tích hợp ngay trong ứng dụng — hoạt động ngoại tuyến, không cần khóa API, chỉ tốn ~50MB RAM. Đáp ứng tốt hầu hết nhu cầu truy xuất. Bạn có thể đổi sang mô hình khác trong Cài đặt bất cứ lúc nào."
+ }
+ badge={en ? "Free" : "Miễn phí"}
  />
 
  <Option
@@ -154,18 +181,26 @@ export function EmbeddingStep({ onContinue }: { onContinue: () => void }) {
  icon="link"
  label={
  chatProvider
+ ? en
  ? `Reuse your ${chatProvider} key`
- : "Reuse your chat provider"
+ : `Dùng chung khóa ${chatProvider}`
+ : en
+ ? "Reuse your chat provider"
+ : "Dùng chung nhà cung cấp trò chuyện"
  }
- tagline={
- reuseDefault?.label ?? "Pick a chat provider in step 2 first"
- }
+ tagline={reuseTagline}
  body={
  reuseSupportsEmbed
+ ? en
  ? "Skip a second key — uses the same credential you saved for chat. Slightly higher quality embeddings at the cost of an API call per chunk."
+ : "Không cần thêm khóa thứ hai — dùng lại thông tin xác thực đã lưu cho trò chuyện. Chất lượng embedding cao hơn đôi chút và gọi API theo từng đoạn."
  : reuseDefault?.label.startsWith("(")
+ ? en
  ? `${chatProvider} doesn't offer embeddings, so the bundled model is the only path here unless you connect a third provider in Settings.`
- : "Available after step 2."
+ : `${chatProvider} chưa cung cấp mô hình embedding, nên ứng dụng sẽ dùng mô hình tích hợp sẵn trừ khi bạn kết nối nhà cung cấp khác trong Cài đặt.`
+ : en
+ ? "Available after step 2."
+ : "Khả dụng sau khi hoàn tất bước 2."
  }
  />
  </div>
@@ -181,7 +216,7 @@ export function EmbeddingStep({ onContinue }: { onContinue: () => void }) {
  disabled={saving}
  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-fg text-fg-inverted font-medium text-sm hover:bg-fg-secondary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
  >
- {saving ? "Saving..." : "Continue"}
+ {saving ? (en ? "Saving..." : "Đang lưu...") : en ? "Continue" : "Tiếp tục"}
  <span className="material-symbols-outlined text-base">
  arrow_forward
  </span>

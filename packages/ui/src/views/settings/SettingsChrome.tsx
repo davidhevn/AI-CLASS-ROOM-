@@ -1,9 +1,9 @@
 "use client";
 
 import { ThemeToggle } from "@notebooklm/ui/components/ThemeToggle";
-import { Link, useAuth, useRouter } from "@notebooklm/ui/contexts";
+import { Link, useAuth, useLocale, useRouter } from "@notebooklm/ui/contexts";
 import { BrandLogo } from "../../components/BrandLogo";
-import { settingsCopy } from "../../i18n/settings";
+import { getSettingsCopy } from "../../i18n/settings";
 
 /**
  * Top-bar chrome shared by every page under `/settings/*`. Mirrors the
@@ -13,6 +13,8 @@ import { settingsCopy } from "../../i18n/settings";
 export function SettingsChrome() {
   const router = useRouter();
   const auth = useAuth();
+  const { locale } = useLocale();
+  const copy = getSettingsCopy(locale);
   const user = auth.user;
   if (!user) return null;
 
@@ -31,7 +33,7 @@ export function SettingsChrome() {
             <span className="material-symbols-outlined text-[14px]">
               arrow_back
             </span>
-            {settingsCopy.chrome.library}
+            {copy.chrome.library}
           </Link>
         </div>
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -44,7 +46,7 @@ export function SettingsChrome() {
             onClick={() => auth.signOut().then(() => router.push("/"))}
             className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-fg-muted hover:text-fg transition-colors whitespace-nowrap"
           >
-            {settingsCopy.chrome.signOut}
+            {copy.chrome.signOut}
           </button>
         </div>
       </div>

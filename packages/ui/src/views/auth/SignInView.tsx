@@ -1,13 +1,15 @@
 "use client";
 
 import { Button, Input, Text } from "@notebooklm/ui";
-import { Link, useAuth, useRouter } from "@notebooklm/ui/contexts";
+import { Link, useAuth, useLocale, useRouter } from "@notebooklm/ui/contexts";
 import { useEffect, useState } from "react";
 import { AuthShell } from "./AuthShell";
 
 export function SignInView() {
   const router = useRouter();
   const auth = useAuth();
+  const { locale } = useLocale();
+  const en = locale === "en";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export function SignInView() {
     const res = await auth.signIn({ email, password });
     setLoading(false);
     if (res.error) {
-      setErr(res.error ?? "Email hoặc mật khẩu không chính xác.");
+      setErr(res.error ?? (en ? "Incorrect email or password." : "Email hoặc mật khẩu không chính xác."));
       return;
     }
     setSubmitted(true);
@@ -35,10 +37,10 @@ export function SignInView() {
 
   return (
     <AuthShell
-      title="Đăng nhập"
-      subtitle="Chào mừng bạn quay trở lại với AI Class Room."
+      title={en ? "Sign in" : "Đăng nhập"}
+      subtitle={en ? "Welcome back to AI Class Room." : "Chào mừng bạn quay trở lại với AI Class Room."}
       altHref="/auth/sign-up"
-      altLabel="Tạo tài khoản mới"
+      altLabel={en ? "Create an account" : "Tạo tài khoản mới"}
     >
       <form onSubmit={onSubmit} className="space-y-5">
         <div>
@@ -65,13 +67,13 @@ export function SignInView() {
               htmlFor="password"
               className="block text-sm font-medium text-fg"
             >
-              Mật khẩu
+              {en ? "Password" : "Mật khẩu"}
             </label>
             <Link
               href="/auth/forgot-password"
               className="text-sm font-medium text-fg-accent hover:opacity-80 transition-opacity"
             >
-              Quên mật khẩu?
+              {en ? "Forgot password?" : "Quên mật khẩu?"}
             </Link>
           </div>
           <Input
@@ -98,7 +100,7 @@ export function SignInView() {
           disabled={loading}
           className="w-full"
         >
-          {loading ? "Đang đăng nhập..." : "Đăng nhập"}
+          {loading ? (en ? "Signing in..." : "Đang đăng nhập...") : en ? "Sign in" : "Đăng nhập"}
         </Button>
       </form>
 
@@ -107,12 +109,12 @@ export function SignInView() {
         tone="secondary"
         className="mt-10 text-center text-sm"
       >
-        Chưa có tài khoản?{" "}
+        {en ? "New to AI Class Room?" : "Chưa có tài khoản?"}{" "}
         <Link
           href="/auth/sign-up"
           className="font-semibold text-fg-accent hover:opacity-80 transition-opacity"
         >
-          Đăng ký miễn phí
+          {en ? "Create a free account" : "Đăng ký miễn phí"}
         </Link>
       </Text>
     </AuthShell>
