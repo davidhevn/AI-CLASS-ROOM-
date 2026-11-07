@@ -22,18 +22,25 @@ export function AuthShell({
   altHref,
   altLabel,
   quote = {
-    text: "It replaced a week of reading with a single afternoon. Every answer is sourced — I can trace every claim back to the exact page.",
-    author: "Adaeze O.",
-    role: "PhD candidate, Computational Biology",
+    text: "Từ giáo trình PDF và slide bài giảng, giảng viên có thể tự động biên soạn video bài giảng có phụ đề, sinh ngân hàng câu hỏi theo thang Bloom và xuất đề chuẩn Moodle XML.",
+    author: "Không gian Lớp học AI",
+    role: "Video bài giảng · Câu hỏi Bloom · Hỏi–đáp có trích dẫn",
   },
 }: Props) {
   return (
     <div className="min-h-screen flex bg-canvas text-fg">
       {/* Left — form */}
-      <div className="flex-1 flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-16 xl:px-24">
+      <main
+        id="main-content"
+        className="flex-1 flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-16 xl:px-24"
+      >
         <div className="w-full max-w-md mx-auto">
           <div className="flex items-center justify-between mb-14">
-            <Link href="/" className="flex items-center gap-2.5 group" aria-label="AI Class Room">
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 group"
+              aria-label="AI Class Room"
+            >
               <BrandLogo variant="horizontal" size="sm" />
             </Link>
             <Link
@@ -55,7 +62,7 @@ export function AuthShell({
 
           {children}
         </div>
-      </div>
+      </main>
 
       {/* Right — quote panel. Pinned dark for dramatic split-screen,
           regardless of pack/tone. Token consumers inside can still
@@ -74,7 +81,7 @@ export function AuthShell({
 
         <div className="relative flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-zinc-400">
           <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-          v0.1 — preview
+          AI Class Room — Nền tảng học tập & giảng dạy thông minh
         </div>
 
         <div className="relative max-w-md">
@@ -101,14 +108,7 @@ export function AuthShell({
 
         <div className="relative flex items-center justify-between text-xs text-zinc-500">
           <span>© AI Class Room</span>
-          <a
-            href="https://github.com/hallelx2/notebooklm-web"
-            target="_blank"
-            rel="noreferrer"
-            className="hover:text-white"
-          >
-            GitHub ↗
-          </a>
+          <span>Hỗ trợ giảng dạy & học tập đại học</span>
         </div>
       </div>
     </div>

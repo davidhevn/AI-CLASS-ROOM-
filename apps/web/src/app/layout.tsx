@@ -10,20 +10,21 @@ import { TransportBridge } from "@/providers/TransportBridge";
 import "./globals.css";
 
 const inter = Inter({
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
   variable: "--font-inter",
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
   variable: "--font-jbm",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "AI Class Room",
-  description: "Nền tảng lớp học và nghiên cứu thông minh ứng dụng AI.",
+  description:
+    "Nền tảng lớp học thông minh: tạo bài giảng video, quản lý học liệu, sinh ngân hàng câu hỏi Bloom, chấm điểm tự động và xuất chuẩn Moodle.",
 };
 
 export default function RootLayout({
@@ -52,6 +53,12 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen antialiased" suppressHydrationWarning>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[300] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-sky-600 focus:text-white focus:text-sm focus:font-semibold focus:shadow-lg"
+        >
+          Chuyển đến nội dung chính
+        </a>
         <ThemeProvider>
           <RouterBridge>
             <TransportBridge>

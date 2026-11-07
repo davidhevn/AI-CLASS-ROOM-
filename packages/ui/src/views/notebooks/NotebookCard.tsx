@@ -1,7 +1,7 @@
 "use client";
 
+import { cn, IconButton, Pill, Text } from "@notebooklm/ui";
 import { cardVariants } from "@notebooklm/ui/components/primitives";
-import { IconButton, Pill, Text, cn } from "@notebooklm/ui";
 import { Link } from "@notebooklm/ui/contexts";
 import { useEffect, useRef, useState } from "react";
 
@@ -14,18 +14,18 @@ type Props = {
   onDelete?: (id: string) => void;
 };
 
-const STEP_LABELS = ["SOURCES", "EMBED", "CHAT", "STUDIO"];
+const STEP_LABELS = ["TÀI LIỆU", "CHỈ MỤC", "HỎI–ĐÁP", "STUDIO"];
 
 function formatDate(d: Date | string) {
   const date = typeof d === "string" ? new Date(d) : d;
   const now = Date.now();
   const diff = Math.floor((now - date.getTime()) / (1000 * 60 * 60 * 24));
-  if (diff <= 0) return "TODAY";
-  if (diff === 1) return "YESTERDAY";
-  if (diff < 7) return `${diff}D AGO`;
-  if (diff < 30) return `${Math.floor(diff / 7)}W AGO`;
+  if (diff <= 0) return "HÔM NAY";
+  if (diff === 1) return "HÔM QUA";
+  if (diff < 7) return `${diff} NGÀY TRƯỚC`;
+  if (diff < 30) return `${Math.floor(diff / 7)} TUẦN TRƯỚC`;
   return date
-    .toLocaleDateString(undefined, { month: "short", day: "2-digit" })
+    .toLocaleDateString("vi-VN", { month: "short", day: "2-digit" })
     .toUpperCase();
 }
 
@@ -73,7 +73,7 @@ export function NotebookCard({
             </Text>
             <span className="w-1 h-1 bg-fg-muted rounded-full" />
             <Text variant="meta" tone="muted" as="span">
-              {sourceCount} source{sourceCount === 1 ? "" : "s"}
+              {sourceCount} tài liệu
             </Text>
           </div>
         </div>
@@ -81,7 +81,7 @@ export function NotebookCard({
         <div className="flex items-center gap-2 shrink-0">
           <Pill tone="success">
             <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-            Active
+            Hoạt động
           </Pill>
 
           {onDelete && (
@@ -90,14 +90,14 @@ export function NotebookCard({
                 variant="ghost"
                 size="sm"
                 icon="more_vert"
-                aria-label="More options"
-                title="More options"
+                aria-label="Tuỳ chọn khác"
+                title="Tuỳ chọn khác"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   setMenuOpen((prev) => !prev);
                 }}
-                className="opacity-0 group-hover:opacity-100"
+                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
               />
 
               {menuOpen && (
@@ -115,7 +115,7 @@ export function NotebookCard({
                     <span className="material-symbols-outlined text-[18px]">
                       delete
                     </span>
-                    Delete
+                    Xoá lớp học
                   </button>
                 </div>
               )}
@@ -129,7 +129,7 @@ export function NotebookCard({
         tone="muted"
         className="text-xs leading-relaxed relative z-10 line-clamp-2 min-h-[2.4em]"
       >
-        {description ?? "No description yet."}
+        {description ?? "Chưa có mô tả cho lớp học này."}
       </Text>
 
       <div className="flex items-center gap-1 relative z-10 py-2 overflow-x-auto no-scrollbar">
@@ -170,14 +170,20 @@ export function NotebookCard({
       </div>
 
       <div className="flex flex-wrap gap-2 mt-auto relative z-10">
-        <Pill tone="neutral" className="group-hover:border-border-accent group-hover:text-fg-accent">
-          Private
+        <Pill
+          tone="neutral"
+          className="group-hover:border-border-accent group-hover:text-fg-accent"
+        >
+          Riêng tư
         </Pill>
-        <Pill tone="neutral" className="group-hover:border-border-accent group-hover:text-fg-accent">
+        <Pill
+          tone="neutral"
+          className="group-hover:border-border-accent group-hover:text-fg-accent"
+        >
           Gemini 2.5
         </Pill>
         <span className="ml-auto text-[10px] font-mono uppercase tracking-widest text-fg-muted group-hover:text-fg-accent transition-colors flex items-center gap-1">
-          Open
+          Mở lớp
           <span className="material-symbols-outlined text-[12px]">
             arrow_forward
           </span>

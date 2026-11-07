@@ -20,7 +20,9 @@ export default async function SettingsLayout({
       <SettingsNav />
       <div className="relative z-10 flex flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 md:px-10">
         <SettingsSidebar />
-        <main className="flex-1 min-w-0 lg:pl-10">{children}</main>
+        <main id="main-content" className="flex-1 min-w-0 lg:pl-10">
+          {children}
+        </main>
       </div>
     </div>
   );

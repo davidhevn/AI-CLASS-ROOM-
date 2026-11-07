@@ -1,15 +1,12 @@
 "use client";
 
-import { Button, IconButton, Spinner, Text, cn } from "@notebooklm/ui";
+import { Button, cn, IconButton, Spinner, Text } from "@notebooklm/ui";
 import { LoadingScreen } from "@notebooklm/ui/components/LoadingScreen";
 import { Link, useAuth, useRouter } from "@notebooklm/ui/contexts";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NotebookCard } from "./NotebookCard";
-import {
-  NotebookGridSkeleton,
-  NotebookListSkeleton,
-} from "./NotebookSkeleton";
+import { NotebookGridSkeleton, NotebookListSkeleton } from "./NotebookSkeleton";
 import { NotebooksHeader } from "./NotebooksHeader";
 
 export function NotebooksView() {
@@ -46,7 +43,7 @@ export function NotebooksView() {
   // Desktop menu bridge: Cmd/Ctrl-N (File > New Notebook).
   useEffect(() => {
     if (!auth.user) return;
-    const handler = () => create.mutate({ title: "Untitled notebook" });
+    const handler = () => create.mutate({ title: "Lớp học mới" });
     window.addEventListener("notebooklm:new-notebook", handler);
     return () => window.removeEventListener("notebooklm:new-notebook", handler);
   }, [auth.user, create]);
@@ -87,7 +84,7 @@ export function NotebooksView() {
   }, [list.data, query, sort]);
 
   if (!auth.user) {
-    return <LoadingScreen message="Loading your notebooks" />;
+    return <LoadingScreen message="Đang tải danh sách lớp học..." />;
   }
 
   function handleDelete(id: string) {
@@ -102,7 +99,7 @@ export function NotebooksView() {
         <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[45rem] h-[45rem] bg-accent-soft blur-[120px] rounded-full" />
       </div>
 
-      <main className="flex-grow flex flex-col relative z-10">
+      <main id="main-content" className="flex-grow flex flex-col relative z-10">
         <NotebooksHeader
           count={list.data?.length ?? 0}
           query={query}
@@ -111,7 +108,7 @@ export function NotebooksView() {
           setSort={setSort}
           view={view}
           setView={setView}
-          onCreate={() => create.mutate({ title: "Untitled notebook" })}
+          onCreate={() => create.mutate({ title: "Lớp học mới" })}
           creating={create.isPending}
         />
 
@@ -121,7 +118,7 @@ export function NotebooksView() {
               <div className="flex items-center gap-2 mb-4">
                 <Spinner size={14} className="text-fg-muted" />
                 <Text variant="caption" tone="muted">
-                  Loading notebooks
+                  Đang tải danh sách lớp học...
                 </Text>
               </div>
               {view === "grid" ? (
@@ -138,7 +135,7 @@ export function NotebooksView() {
               <Text variant="body" tone="secondary" className="text-sm mb-6">
                 {query
                   ? "Không tìm thấy lớp học nào phù hợp."
-                  : "Chưa có lớp học nào. Hãy tạo ngay một lớp học để bắt đầu học tập và nghiên cứu."}
+                  : "Chưa có lớp học nào. Hãy tạo ngay một lớp học để bắt đầu học tập và giảng dạy."}
               </Text>
               <Button
                 variant="soft"
@@ -176,6 +173,7 @@ export function NotebooksView() {
                   <Link
                     href={`/notebooks/${n.id}`}
                     className="absolute inset-0 z-0"
+                    aria-label={`Mở lớp học ${n.title}`}
                   />
                   <div className="w-10 h-10 rounded-card bg-accent-soft border border-border-subtle flex items-center justify-center relative z-10">
                     <span className="material-symbols-outlined text-fg-accent text-lg">
@@ -191,7 +189,7 @@ export function NotebooksView() {
                       tone="muted"
                       className="text-xs line-clamp-1"
                     >
-                      {n.description ?? "No description"}
+                      {n.description ?? "Chưa có mô tả"}
                     </Text>
                   </div>
                   <Text
@@ -200,7 +198,7 @@ export function NotebooksView() {
                     as="span"
                     className="shrink-0 relative z-10"
                   >
-                    {new Date(n.createdAt).toLocaleDateString()}
+                    {new Date(n.createdAt).toLocaleDateString("vi-VN")}
                   </Text>
 
                   <div
@@ -211,8 +209,8 @@ export function NotebooksView() {
                       variant="ghost"
                       size="sm"
                       icon="more_vert"
-                      aria-label="More options"
-                      title="More options"
+                      aria-label="Tuỳ chọn khác"
+                      title="Tuỳ chọn khác"
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -220,7 +218,7 @@ export function NotebooksView() {
                           listMenuOpenId === n.id ? null : n.id,
                         );
                       }}
-                      className="opacity-0 group-hover:opacity-100"
+                      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                     />
 
                     {listMenuOpenId === n.id && (
@@ -241,7 +239,7 @@ export function NotebooksView() {
                           <span className="material-symbols-outlined text-[18px]">
                             delete
                           </span>
-                          Delete
+                          Xoá lớp học
                         </button>
                       </div>
                     )}

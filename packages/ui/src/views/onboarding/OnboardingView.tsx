@@ -6,6 +6,7 @@
 
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
+import { BrandLogo } from "../../components/BrandLogo";
 import { useAuth, useRouter } from "../../contexts";
 import { trpc } from "../../trpc/client";
 import { AudioStep } from "./AudioStep";
@@ -14,15 +15,8 @@ import { DoneStep } from "./DoneStep";
 import { EmbeddingStep } from "./EmbeddingStep";
 import { WebSearchStep } from "./WebSearchStep";
 import { WelcomeStep } from "./WelcomeStep";
-import { BrandLogo } from "../../components/BrandLogo";
 
-type StepId =
-  | "welcome"
-  | "chat"
-  | "embedding"
-  | "audio"
-  | "search"
-  | "done";
+type StepId = "welcome" | "chat" | "embedding" | "audio" | "search" | "done";
 
 const STEPS: { id: StepId; label: string }[] = [
   { id: "welcome", label: "Welcome" },
@@ -71,7 +65,10 @@ export function OnboardingView() {
     <div className="min-h-screen flex flex-col bg-canvas text-fg">
       <Header stepIdx={stepIdx} totalSteps={STEPS.length} />
 
-      <main className="flex-1 flex items-start justify-center px-4 py-10 sm:py-14">
+      <main
+        id="main-content"
+        className="flex-1 flex items-start justify-center px-4 py-10 sm:py-14"
+      >
         <div className="w-full max-w-2xl">
           <StepBody
             step={currentStep}

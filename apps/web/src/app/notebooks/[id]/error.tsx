@@ -15,15 +15,18 @@ export default function NotebookError({
   }, [error]);
 
   return (
-    <main className="min-h-screen flex items-center justify-center flex-col gap-4 p-6 text-center">
+    <main
+      id="main-content"
+      className="min-h-screen flex items-center justify-center flex-col gap-4 p-6 text-center"
+    >
       <h2 className="text-xl font-semibold">
-        Something broke on this notebook.
+        Đã xảy ra lỗi khi tải lớp học này.
       </h2>
       <p className="text-sm text-slate-500 dark:text-zinc-400 max-w-xl break-words">
         {error.message}
         {error.digest ? (
           <span className="block text-xs opacity-60 mt-1">
-            digest: {error.digest}
+            Mã lỗi: {error.digest}
           </span>
         ) : null}
       </p>
@@ -33,13 +36,13 @@ export default function NotebookError({
           onClick={reset}
           className="px-4 py-2 rounded-full bg-blue-600 text-white text-sm hover:bg-blue-700"
         >
-          Try again
+          Thử lại
         </button>
         <Link
           href="/notebooks"
           className="px-4 py-2 rounded-full border border-slate-300 dark:border-white/20 text-sm hover:bg-slate-50 dark:hover:bg-white/5"
         >
-          Back to notebooks
+          Quay lại danh sách lớp học
         </Link>
       </div>
     </main>

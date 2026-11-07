@@ -64,6 +64,16 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 2px;
+  }
 }
 
 .material-symbols-outlined {
@@ -157,15 +167,15 @@
     max-width: 700px;
   }
 }
-body.resizing,
-body.resizing * {
-  cursor: col-resize !important;
-  user-select: none !important;
-  -webkit-user-select: none !important;
+html body.resizing,
+html body.resizing * {
+  cursor: col-resize;
+  user-select: none;
+  -webkit-user-select: none;
 }
-body.resizing iframe,
-body.resizing .overflow-y-auto {
-  pointer-events: none !important;
+html body.resizing iframe,
+html body.resizing .overflow-y-auto {
+  pointer-events: none;
 }
 
 .typing-indicator span {
@@ -190,9 +200,6 @@ body.resizing .overflow-y-auto {
 
 /* ------------------------------------------------------------------ */
 /* Markmap Mind Map – Custom Theme                                      */
-/* Phase D9 will deep-refactor this block to read --ds-* tokens. For
-   now, light-touch remap: container uses --ds-accent tints, node
-   text uses --ds-fg-primary, hover state uses --ds-accent.            */
 /* ------------------------------------------------------------------ */
 
 .mindmap-container {
@@ -210,7 +217,12 @@ body.resizing .overflow-y-auto {
     ),
     radial-gradient(
       circle at 80% 70%,
-      color-mix(in srgb, var(--ds-accent-secondary, var(--ds-accent)) 6%, transparent) 0%,
+      color-mix(
+          in srgb,
+          var(--ds-accent-secondary, var(--ds-accent)) 6%,
+          transparent
+        )
+        0%,
       transparent 50%
     );
   background-size:
@@ -333,12 +345,8 @@ body.resizing .overflow-y-auto {
 
 /* ------------------------------------------------------------------ */
 /* Landing Page Animations & Styles                                     */
-/* The --landing-* CSS variables now live in landing-saigon.css scoped
-   to [data-surface="landing"]. The animations + helper classes below
-   stay global because they reference --landing-* via cascade.          */
 /* ------------------------------------------------------------------ */
 
-/* Marquee scroll */
 @keyframes scrollL {
   0% {
     transform: translateX(0);
@@ -487,10 +495,11 @@ body.resizing .overflow-y-auto {
 .hero-rotate {
   display: inline-block;
   position: relative;
-  vertical-align: top;
+  vertical-align: bottom;
   overflow: hidden;
-  height: 0.95em;
-  line-height: 0.95;
+  height: 1.15em;
+  line-height: 1.1;
+  max-width: 100%;
   transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .hero-rotate .word {
@@ -511,6 +520,12 @@ body.resizing .overflow-y-auto {
 .hero-rotate .word.out {
   opacity: 0;
   transform: translateY(-100%);
+}
+
+@media (max-width: 639px) {
+  .hero-rotate {
+    display: none;
+  }
 }
 
 .marquee-row {
@@ -584,7 +599,8 @@ body.resizing .overflow-y-auto {
   animation: testScroll 35s linear infinite;
   padding: 0 8px;
 }
-.test-track:hover {
+.test-track:hover,
+.test-track:focus-within {
   animation-play-state: paused;
 }
 
@@ -641,4 +657,42 @@ body.resizing .overflow-y-auto {
   background-clip: text;
   user-select: none;
   animation: footGrad 8s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+
+  .marquee-row:first-child .inner,
+  .marquee-row:last-child .inner,
+  .test-track,
+  .wave-bar,
+  .d-cursor,
+  .mindmap-generating-card,
+  .foot-big {
+    animation: none;
+  }
+
+  .hero-rotate,
+  .hero-rotate .word {
+    transition: none;
+  }
+
+  .landing-reveal,
+  .rag-row {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .gantt-bar {
+    width: var(--w);
+    transition: none;
+  }
 }

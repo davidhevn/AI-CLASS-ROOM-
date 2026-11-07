@@ -21,9 +21,8 @@ export function WelcomeStep({ onContinue }: { onContinue: () => void }) {
           tone="secondary"
           className="text-base leading-relaxed max-w-xl"
         >
-          AI Class Room runs against your own files, your own keys, and
-          your own machine. Nothing leaves the device unless you point it
-          somewhere else.
+          AI Class Room runs against your own files, your own keys, and your own
+          machine. Nothing leaves the device unless you point it somewhere else.
         </Text>
       </div>
 
@@ -41,7 +40,7 @@ export function WelcomeStep({ onContinue }: { onContinue: () => void }) {
         <FeatureCard
           icon="headphones"
           title="Audio overviews"
-          body="Optional. Two-voice podcast summary of your sources via the bundled Kokoro model."
+          body="Optional. Two-voice audio lecture summary of your sources via the bundled Kokoro model."
         />
         <FeatureCard
           icon="travel_explore"

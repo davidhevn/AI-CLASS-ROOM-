@@ -1,37 +1,28 @@
-/* Landing-page tokens — pinned to monopo saigon dark regardless of the
- * user's saved pack. Selector-isolated so the rest of the app keeps the
- * pack the user picked.
- *
- * Wrap the LandingView root with <div data-surface="landing">. The local
- * --landing-* variables below are kept verbatim from the previous block
- * in apps/web/src/app/globals.css — LandingView still references them
- * directly. The semantic --ds-* overrides allow primitives used inside
- * the landing surface (Button, Pill, Heading) to also pick up saigon
- * looks. */
+/* Landing-page tokens — AI Class Room Brand Identity (Dark & Light modes).
+ * Selector-isolated to [data-surface="landing"]. */
 
 [data-surface="landing"] {
-  /* Force saigon-dark semantic tokens regardless of host pack/tone */
-  --ds-bg-canvas: #06060a;
-  --ds-bg-surface: rgba(255, 255, 255, 0.02);
-  --ds-bg-elevated: #0c0c12;
-  --ds-bg-overlay: rgba(6, 6, 10, 0.8);
-  --ds-bg-accent-soft: rgba(123, 143, 239, 0.1);
+  --ds-bg-canvas: #071326;
+  --ds-bg-surface: rgba(255, 255, 255, 0.03);
+  --ds-bg-elevated: #0b1c36;
+  --ds-bg-overlay: rgba(7, 19, 38, 0.85);
+  --ds-bg-accent-soft: rgba(14, 165, 255, 0.12);
 
-  --ds-fg-primary: #dddbd8;
-  --ds-fg-secondary: #b8b6b3;
-  --ds-fg-muted: #7a7672;
-  --ds-fg-inverted: #06060a;
-  --ds-fg-accent: #8b9cf8;
+  --ds-fg-primary: #f8fafc;
+  --ds-fg-secondary: #cbd5e1;
+  --ds-fg-muted: #94a3b8;
+  --ds-fg-inverted: #071326;
+  --ds-fg-accent: #38bdf8;
   --ds-fg-on-accent: #ffffff;
 
-  --ds-border-subtle: rgba(255, 255, 255, 0.06);
-  --ds-border-strong: rgba(255, 255, 255, 0.12);
-  --ds-border-accent: rgba(123, 143, 239, 0.45);
+  --ds-border-subtle: rgba(255, 255, 255, 0.08);
+  --ds-border-strong: rgba(255, 255, 255, 0.16);
+  --ds-border-accent: rgba(14, 165, 255, 0.45);
 
-  --ds-accent: #7b8fef;
-  --ds-accent-hover: #8b9cf8;
-  --ds-accent-active: #6b7ee0;
-  --ds-accent-secondary: #c084fc;
+  --ds-accent: #0ea5ff;
+  --ds-accent-hover: #38bdf8;
+  --ds-accent-active: #0284c7;
+  --ds-accent-secondary: #22d3ee;
 
   --ds-radius-button: 75.024px;
   --ds-radius-card: 10px;
@@ -42,79 +33,79 @@
   --landing-bg: #071326;
   --landing-bg2: #0b1c36;
   --landing-ink: #f8fafc;
-  --landing-mid: #94a3b8;
-  --landing-dim: #334155;
+  --landing-mid: #cbd5e1;
+  --landing-dim: #94a3b8;
   --landing-pop: #0ea5ff;
   --landing-pop-d: #0284c7;
   --landing-pop-vivid: #22d3ee;
   --landing-pop-glow: rgba(14, 165, 255, 0.14);
   --landing-pop-glow2: rgba(34, 211, 238, 0.22);
-  --landing-card: rgba(11, 28, 54, 0.6);
-  --landing-line: rgba(255, 255, 255, 0.08);
-  --landing-line-h: rgba(34, 211, 238, 0.3);
-  --landing-surface: rgba(17, 38, 70, 0.5);
+  --landing-card: rgba(11, 28, 54, 0.72);
+  --landing-line: rgba(255, 255, 255, 0.1);
+  --landing-line-h: rgba(34, 211, 238, 0.35);
+  --landing-surface: rgba(17, 38, 70, 0.65);
   --landing-dot-color: rgba(34, 211, 238, 0.04);
-  --landing-tag-bg: rgba(14, 165, 255, 0.12);
+  --landing-tag-bg: rgba(14, 165, 255, 0.14);
   --landing-tag-fg: #38bdf8;
   --landing-purple: #818cf8;
   --landing-teal: #22d3ee;
   --landing-rose: #f43f5e;
   --landing-amber: #f59e0b;
   --landing-blue: #2563eb;
-  --landing-nav-bg: rgba(7, 19, 38, 0.75);
-  --landing-nav-bg-s: rgba(7, 19, 38, 0.92);
+  --landing-nav-bg: rgba(7, 19, 38, 0.8);
+  --landing-nav-bg-s: rgba(7, 19, 38, 0.94);
 }
 
 .light [data-surface="landing"],
 html.light [data-surface="landing"],
 [data-surface="landing"][data-theme="light"],
 [data-theme="light"] [data-surface="landing"] {
-  --ds-bg-canvas: #f8f8fa;
+  --ds-bg-canvas: #f8fafc;
   --ds-bg-surface: #ffffff;
   --ds-bg-elevated: #ffffff;
-  --ds-bg-overlay: rgba(248, 248, 250, 0.88);
-  --ds-bg-accent-soft: rgba(79, 91, 213, 0.08);
+  --ds-bg-overlay: rgba(248, 250, 252, 0.9);
+  --ds-bg-accent-soft: rgba(2, 132, 199, 0.08);
 
-  --ds-fg-primary: #1a1a2e;
-  --ds-fg-secondary: #4a4a5e;
-  --ds-fg-muted: #6b6b80;
+  --ds-fg-primary: #0f172a;
+  --ds-fg-secondary: #334155;
+  --ds-fg-muted: #475569;
   --ds-fg-inverted: #ffffff;
-  --ds-fg-accent: #4f5bd5;
+  --ds-fg-accent: #0284c7;
   --ds-fg-on-accent: #ffffff;
 
-  --ds-border-subtle: rgba(0, 0, 0, 0.06);
-  --ds-border-strong: rgba(0, 0, 0, 0.12);
-  --ds-border-accent: rgba(79, 91, 213, 0.45);
+  --ds-border-subtle: rgba(15, 23, 42, 0.08);
+  --ds-border-strong: rgba(15, 23, 42, 0.16);
+  --ds-border-accent: rgba(2, 132, 199, 0.45);
 
-  --ds-accent: #4f5bd5;
-  --ds-accent-hover: #5c6ae0;
-  --ds-accent-active: #4452c7;
-  --ds-accent-secondary: #9333ea;
+  --ds-accent: #0284c7;
+  --ds-accent-hover: #0369a1;
+  --ds-accent-active: #075985;
+  --ds-accent-secondary: #0d9488;
 
   color-scheme: light;
 
-  --landing-bg: #f8f8fa;
+  --landing-bg: #f8fafc;
   --landing-bg2: #ffffff;
-  --landing-ink: #1a1a2e;
-  --landing-mid: #6b6b80;
-  --landing-dim: #a0a0b0;
-  --landing-pop: #4f5bd5;
-  --landing-pop-d: #4452c7;
-  --landing-pop-vivid: #5c6ae0;
-  --landing-pop-glow: rgba(79, 91, 213, 0.06);
-  --landing-pop-glow2: rgba(79, 91, 213, 0.12);
-  --landing-card: rgba(0, 0, 0, 0.015);
-  --landing-line: rgba(0, 0, 0, 0.06);
-  --landing-line-h: rgba(0, 0, 0, 0.12);
-  --landing-surface: rgba(0, 0, 0, 0.02);
-  --landing-dot-color: rgba(0, 0, 0, 0.03);
-  --landing-tag-bg: rgba(79, 91, 213, 0.08);
-  --landing-tag-fg: #4f5bd5;
-  --landing-purple: #9333ea;
+  --landing-ink: #0f172a;
+  --landing-mid: #334155;
+  --landing-dim: #475569;
+  --landing-pop: #0284c7;
+  --landing-pop-d: #0369a1;
+  --landing-pop-vivid: #0ea5ff;
+  --landing-pop-glow: rgba(2, 132, 199, 0.1);
+  --landing-pop-glow2: rgba(2, 132, 199, 0.16);
+  --landing-card: #ffffff;
+  --landing-line: rgba(15, 23, 42, 0.1);
+  --landing-line-h: rgba(2, 132, 199, 0.35);
+  --landing-surface: #f1f5f9;
+  --landing-dot-color: rgba(15, 23, 42, 0.04);
+  --landing-tag-bg: rgba(2, 132, 199, 0.09);
+  --landing-tag-fg: #0369a1;
+  --landing-purple: #6366f1;
   --landing-teal: #0d9488;
   --landing-rose: #e11d48;
   --landing-amber: #d97706;
   --landing-blue: #2563eb;
-  --landing-nav-bg: rgba(248, 248, 250, 0.7);
-  --landing-nav-bg-s: rgba(248, 248, 250, 0.88);
+  --landing-nav-bg: rgba(248, 250, 252, 0.82);
+  --landing-nav-bg-s: rgba(248, 250, 252, 0.95);
 }

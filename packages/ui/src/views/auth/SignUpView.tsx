@@ -28,7 +28,10 @@ export function SignUpView() {
     const res = await auth.signUp({ email, password, name });
     setLoading(false);
     if (res.error) {
-      setErr(res.error ?? "Could not create your account.");
+      setErr(
+        res.error ??
+          "Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin.",
+      );
       return;
     }
     setSubmitted(true);
@@ -37,14 +40,9 @@ export function SignUpView() {
   return (
     <AuthShell
       title="Tạo tài khoản"
-      subtitle="Bắt đầu học tập và nghiên cứu thông minh với AI Class Room."
+      subtitle="Bắt đầu giảng dạy và học tập thông minh với AI Class Room."
       altHref="/auth/sign-in"
       altLabel="Đăng nhập"
-      quote={{
-        text: "AI Class Room đã thay đổi hoàn toàn cách tôi chuẩn bị bài giảng và tương tác tài liệu học thuật cùng người học.",
-        author: "TS. Nguyễn Minh Hoàng",
-        role: "Giảng viên & Nhà nghiên cứu EdTech",
-      }}
     >
       <form onSubmit={onSubmit} className="space-y-5">
         <div>
@@ -118,15 +116,8 @@ export function SignUpView() {
         </Button>
 
         <Text variant="body" tone="muted" className="text-xs text-center">
-          Bằng việc tiếp tục, bạn đồng ý với{" "}
-          <Link href="/terms" className="underline underline-offset-2">
-            Điều khoản sử dụng
-          </Link>{" "}
-          và{" "}
-          <Link href="/privacy" className="underline underline-offset-2">
-            Chính sách bảo mật
-          </Link>{" "}
-          của AI Class Room.
+          Bằng việc tiếp tục, bạn đồng ý tuân thủ quy định sử dụng và bảo mật dữ
+          liệu học tập của AI Class Room.
         </Text>
       </form>
 

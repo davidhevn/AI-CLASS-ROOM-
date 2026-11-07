@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Button,
-  Heading,
-  IconButton,
-  Input,
-  Text,
-  cn,
-} from "@notebooklm/ui";
+import { Button, cn, Heading, IconButton, Input, Text } from "@notebooklm/ui";
 
 type SortKey = "recent" | "alpha";
 
@@ -54,12 +47,9 @@ export function NotebooksHeader({
             Khóa học của bạn
           </Heading>
         </div>
-        <Text
-          variant="lead"
-          tone="secondary"
-          className="max-w-md lg:text-left"
-        >
-          Không gian học tập AI với tài liệu, video bài giảng lip-sync và ngân hàng câu hỏi Bloom riêng biệt.{" "}
+        <Text variant="lead" tone="secondary" className="max-w-md lg:text-left">
+          Không gian học tập AI với tài liệu, video bài giảng lip-sync và ngân
+          hàng câu hỏi Bloom riêng biệt.{" "}
           <span className="text-fg">Tạo mới chỉ trong vài giây.</span>
         </Text>
       </div>
@@ -68,7 +58,7 @@ export function NotebooksHeader({
         <div className="flex items-stretch gap-2 w-full lg:w-auto">
           {(
             [
-              { id: "recent" as const, label: "Recent" },
+              { id: "recent" as const, label: "Mới nhất" },
               { id: "alpha" as const, label: "A–Z" },
             ] satisfies { id: SortKey; label: string }[]
           ).map((s) => (
@@ -87,19 +77,20 @@ export function NotebooksHeader({
             size="md"
             onClick={onCreate}
             disabled={creating}
-            className="flex-1 sm:flex-none sm:min-w-[104px] uppercase tracking-widest text-[10px] font-bold"
+            className="flex-1 sm:flex-none sm:min-w-[120px] uppercase tracking-widest text-[10px] font-bold"
           >
             <span className="material-symbols-outlined text-[14px]">add</span>
-            <span>{creating ? "Creating" : "New"}</span>
+            <span>{creating ? "Đang tạo..." : "Tạo lớp mới"}</span>
           </Button>
         </div>
 
         <div className="flex items-stretch gap-2 w-full lg:w-auto">
           <div className="relative flex-1 lg:w-72 lg:flex-none">
             <Input
+              aria-label="Tìm kiếm lớp học"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="SEARCH NOTEBOOKS..."
+              placeholder="TÌM KIẾM LỚP HỌC..."
               className="pr-10 text-xs font-bold uppercase tracking-wider placeholder:text-fg-muted"
             />
             <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted text-sm pointer-events-none">
@@ -111,7 +102,8 @@ export function NotebooksHeader({
               variant="ghost"
               size="md"
               icon="grid_view"
-              aria-label="Grid view"
+              aria-label="Chế độ lưới"
+              title="Chế độ lưới"
               onClick={() => setView("grid")}
               className={cn(
                 "w-10 rounded-none",
@@ -122,7 +114,8 @@ export function NotebooksHeader({
               variant="ghost"
               size="md"
               icon="view_list"
-              aria-label="List view"
+              aria-label="Chế độ danh sách"
+              title="Chế độ danh sách"
               onClick={() => setView("list")}
               className={cn(
                 "w-10 rounded-none",

@@ -1,11 +1,11 @@
 "use client";
 
-import { Link } from "@notebooklm/ui/contexts";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useTheme } from "@notebooklm/ui/components/ThemeProvider";
-import { ThemeToggle } from "@notebooklm/ui/components/ThemeToggle";
 import { ConstellationBackground } from "@notebooklm/ui/components/landing/ConstellationBackground";
 import { Footer } from "@notebooklm/ui/components/landing/Footer";
+import { useTheme } from "@notebooklm/ui/components/ThemeProvider";
+import { ThemeToggle } from "@notebooklm/ui/components/ThemeToggle";
+import { Link } from "@notebooklm/ui/contexts";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandLogo } from "../../components/BrandLogo";
 
 /* ------------------------------------------------------------------ */
@@ -21,59 +21,55 @@ const ROTATING_WORDS = [
 ];
 
 const MARQUEE_ROW_1 = [
-  "VIDEO LECTURE STUDIO",
-  "AI TEACHER LIP-SYNC",
-  "BLOOM TAXONOMY",
-  "AUTOMATED GRADING",
-  "CONTEXTUAL Q&A",
-  "TIMESTAMP CITATIONS",
+  "VIDEO BÀI GIẢNG AI",
+  "GIẢNG VIÊN LIP-SYNC",
+  "THANG NHẬN THỨC BLOOM",
+  "CHẤM ĐIỂM TỰ ĐỘNG",
+  "HỎI ĐÁP NGỮ CẢNH",
+  "TRÍCH DẪN MỐC VIDEO",
   "MOODLE XML EXPORT",
-  "WATERMARK SECURITY",
-  "STUDY GUIDES",
-  "MIND MAPS",
+  "ĐỊNH DẠNG GIFT",
+  "SƠ ĐỒ TƯ DUY",
+  "THẺ GHI NHỚ",
 ];
 
 const MARQUEE_ROW_2 = [
-  "ICTU RESEARCH",
-  "PGVECTOR HNSW",
-  "GEMINI 2.5 FLASH",
-  "NEON SERVERLESS",
-  "WEBVTT & SRT",
-  "AI RUBRIC EVALUATION",
-  "NEXT.JS 16",
-  "VERCEL PRODUCTION",
-  "TRPC BACKEND",
-  "TAILWIND CSS V4",
+  "QUẢN LÝ HỌC LIỆU",
+  "GIÁO TRÌNH PDF & DOCX",
+  "SLIDE BÀI GIẢNG",
+  "MA TRẬN ĐỀ KIỂM TRA",
+  "PHỤ ĐỀ WEBVTT & SRT",
+  "NHẬN XÉT TỰ LUẬN",
+  "BẢO MẬT WATERMARK",
+  "THEO DÕI TIẾN ĐỘ",
+  "HƯỚNG DẪN ÔN TẬP",
+  "LỚP HỌC THÔNG MINH",
 ];
 
-const STATS = [
+const PRODUCT_PILLARS = [
   {
-    target: 50000,
-    decimal: 0,
-    prefix: "",
-    label: "Sources embedded",
-    spark: "0,18 8,14 16,16 24,8 32,10 40,4 48,6",
+    icon: "library_books",
+    badge: "Đa định dạng",
+    title: "Quản lý học liệu tập trung",
+    desc: "Tải lên giáo trình PDF, tài liệu Word, bài giảng Slide, văn bản hoặc liên kết tham khảo cho từng môn học.",
   },
   {
-    target: 8000,
-    decimal: 0,
-    prefix: "",
-    label: "Notebooks created",
-    spark: "0,16 8,12 16,14 24,6 32,8 40,2 48,4",
+    icon: "smart_display",
+    badge: "WebVTT & SRT",
+    title: "Video bài giảng & Phụ đề",
+    desc: "Tự động chuyển đổi tài liệu thành kịch bản thuyết giảng, đồng bộ hình đại diện giảng viên và phụ đề.",
   },
   {
-    target: 99.2,
-    decimal: 1,
-    prefix: "",
-    label: "Citation accuracy %",
-    spark: "0,10 12,8 24,6 36,4 48,3",
+    icon: "school",
+    badge: "6 mức độ Bloom",
+    title: "Ngân hàng câu hỏi chuẩn hoá",
+    desc: "Sinh câu hỏi trắc nghiệm và tự luận phân bổ từ Nhớ, Hiểu đến Vận dụng, Phân tích, Đánh giá, Sáng tạo.",
   },
   {
-    target: 0.5,
-    decimal: 1,
-    prefix: "<",
-    label: "Retrieval latency (s)",
-    spark: "0,16 12,10 24,6 36,4 48,3",
+    icon: "extension",
+    badge: "Moodle XML & GIFT",
+    title: "Chấm điểm & Xuất chuẩn LMS",
+    desc: "Chấm tự động kèm giải thích chi tiết cho sinh viên và hỗ trợ xuất gói câu hỏi tương thích hệ thống Moodle.",
   },
 ];
 
@@ -82,138 +78,169 @@ const RAG_ROWS = [
     icon: "search",
     color: "var(--landing-pop)",
     tagClass: "t-pop",
-    tag: "QUERY",
-    text: '"biomarkers treatment response"',
+    tag: "CÂU HỎI",
+    text: '"Hãy giải thích chuẩn hoá dữ liệu cấp 3 (3NF)"',
     delay: 0,
   },
   {
     icon: "alt_route",
     color: "var(--landing-teal)",
     tagClass: "t-teal",
-    tag: "EXPAND",
-    text: "3 semantic variations",
+    tag: "ĐỐI CHIẾU",
+    text: "Tìm trong Chương 3 & Slide bài giảng",
     delay: 200,
   },
   {
     icon: "filter_alt",
     color: "var(--landing-amber)",
     tagClass: "t-amber",
-    tag: "RANK",
-    text: "24 chunks → top 8",
+    tag: "CHỌN LỌC",
+    text: "Xếp hạng các đoạn định nghĩa & ví dụ sát nhất",
     delay: 400,
   },
   {
     icon: "verified",
     color: "#34d399",
     tagClass: "t-green",
-    tag: "CITE",
-    text: "Every claim → exact source",
+    tag: "TRÍCH DẪN",
+    text: "Gắn kèm số thứ tự nguồn & mốc video [04:15]",
     delay: 600,
   },
 ];
 
 const GANTT_ROWS = [
-  { label: "PLAN", color: "var(--landing-teal)", w: "30%", time: "2s" },
-  { label: "SEARCH", color: "var(--landing-blue)", w: "55%", time: "8s" },
-  { label: "SCORE", color: "var(--landing-amber)", w: "25%", time: "3s" },
-  { label: "READ", color: "var(--landing-rose)", w: "70%", time: "15s" },
-  { label: "WRITE", color: "var(--landing-purple)", w: "85%", time: "25s" },
-  { label: "VERIFY", color: "#34d399", w: "40%", time: "6s" },
+  {
+    label: "TÀI LIỆU",
+    color: "var(--landing-teal)",
+    w: "40%",
+    note: "PDF/Word",
+  },
+  {
+    label: "KỊCH BẢN",
+    color: "var(--landing-blue)",
+    w: "65%",
+    note: "Slide/Audio",
+  },
+  {
+    label: "THANG BLOOM",
+    color: "var(--landing-amber)",
+    w: "80%",
+    note: "6 mức độ",
+  },
+  {
+    label: "KHỬ TRÙNG",
+    color: "var(--landing-rose)",
+    w: "55%",
+    note: "Ngữ nghĩa",
+  },
+  {
+    label: "CHẤM ĐIỂM",
+    color: "var(--landing-purple)",
+    w: "75%",
+    note: "Nhận xét",
+  },
+  { label: "XUẤT LMS", color: "#34d399", w: "90%", note: "Moodle XML" },
 ];
 
 const TOOLS = [
   {
-    icon: "account_tree",
-    label: "Mind Map",
-    color: "#818cf8",
-    preview: "Nodes · Branches\nClick to explore",
+    icon: "smart_display",
+    label: "Video bài giảng",
+    color: "#f43f5e",
+    preview: "Kịch bản · Giảng viên AI · Phụ đề",
+    span: false,
+  },
+  {
+    icon: "school",
+    label: "Ngân hàng câu hỏi Bloom",
+    color: "#10b981",
+    preview: "6 mức độ · Khử trùng lặp",
     span: false,
   },
   {
     icon: "quiz",
-    label: "Quiz",
+    label: "Đề kiểm tra & Chấm điểm",
     color: "#fb923c",
-    preview: "10 questions\nAI study summary",
-    span: false,
-  },
-  {
-    icon: "style",
-    label: "Flashcards",
-    color: "#f472b6",
-    preview: "Flip cards\nArrow key nav",
+    preview: "Trắc nghiệm & Tự luận · Phản hồi",
     span: false,
   },
   {
     icon: "menu_book",
-    label: "Study Guide",
+    label: "Hướng dẫn ôn tập",
     color: "var(--landing-blue)",
-    preview: "Key concepts\nReview questions",
+    preview: "Khái niệm trọng tâm · Câu hỏi ôn",
     span: false,
   },
   {
-    icon: "timeline",
-    label: "Timeline",
-    color: "var(--landing-teal)",
-    preview: "Chronological\nKey events",
+    icon: "account_tree",
+    label: "Sơ đồ tư duy",
+    color: "#818cf8",
+    preview: "Cây kiến thức · Bấm để khám phá",
     span: false,
   },
   {
-    icon: "help",
-    label: "FAQ",
-    color: "var(--landing-amber)",
-    preview: "15 questions\nDetailed answers",
+    icon: "style",
+    label: "Thẻ ghi nhớ (Flashcards)",
+    color: "#f472b6",
+    preview: "Lật thẻ · Ôn thuật ngữ",
     span: false,
   },
   {
     icon: "description",
-    label: "Briefing Document",
+    label: "Tài liệu tóm tắt & Xuất chuẩn Moodle XML",
     color: "#34d399",
-    preview: "Executive summary · Findings · Actions",
+    preview: "Tóm tắt chương · Định dạng Moodle XML & GIFT",
     span: true,
   },
 ];
 
-const TESTIMONIALS = [
+const FAQ_ITEMS = [
   {
-    q: "“It replaced a week of reading with a single afternoon. Every answer is sourced — I can trace every claim to the exact page.”",
-    name: "Adaeze O.",
-    initials: "AO",
-    role: "PhD, Computational Biology",
+    q: "Hệ thống hỗ trợ những định dạng tài liệu học tập nào?",
+    a: "Giảng viên và sinh viên có thể tải lên giáo trình PDF, tài liệu Word (DOCX), bài giảng PowerPoint (PPTX), tệp văn bản thuần túy, ghi chú trực tiếp hoặc thêm liên kết trang web học thuật vào từng lớp học.",
   },
   {
-    q: "“The audio overview is incredible. I listen to papers as podcasts on my commute. Sounds like experts, not robots.”",
-    name: "Marcus K.",
-    initials: "MK",
-    role: "Postdoc, Molecular Medicine",
+    q: "Video bài giảng AI và phụ đề được tạo ra như thế nào?",
+    a: "Từ tài liệu nguồn của lớp học, Video Lecture Studio tự động tổng hợp kịch bản theo từng phân đoạn slide, kết hợp giọng đọc AI, đồng bộ khẩu hình hình đại diện giảng viên (lip-sync) và xuất kèm phụ đề chuẩn WebVTT/SRT.",
   },
   {
-    q: "“Deep Research plans queries, finds papers, reads them, writes a cited report. Days of work in minutes.”",
-    name: "Sofia L.",
-    initials: "SL",
-    role: "Research Lead, Public Health",
+    q: "Ngân hàng câu hỏi phân loại theo thang nhận thức Bloom hoạt động ra sao?",
+    a: "Hệ thống cho phép cấu hình số lượng câu hỏi theo 6 mức độ của thang Bloom (Nhớ, Hiểu, Vận dụng, Phân tích, Đánh giá, Sáng tạo), đồng thời kiểm tra độ tương đồng ngữ nghĩa để hạn chế trùng lặp khi rút đề kiểm tra.",
   },
   {
-    q: "“The mind map feature transformed how I organize literature reviews. Click a node and it explains the concept.”",
-    name: "James W.",
-    initials: "JW",
-    role: "Professor, Neuroscience",
+    q: "Hệ thống hỗ trợ chấm điểm tự động cho những loại câu hỏi nào?",
+    a: "AI Class Room hỗ trợ chấm điểm tức thì cho cả câu hỏi trắc nghiệm nhiều lựa chọn và câu hỏi trả lời ngắn/tự luận cơ bản dựa trên đáp án chuẩn và rubric, kèm theo nhận xét chi tiết giúp người học hiểu rõ phần kiến thức còn thiếu.",
   },
   {
-    q: "“I generated a quiz and it caught gaps in my understanding I didn’t know I had. The AI study summary was spot-on.”",
-    name: "Riya P.",
-    initials: "RP",
-    role: "Medical Student, Year 3",
+    q: "Làm thế nào để đưa ngân hàng câu hỏi sang hệ thống LMS Moodle?",
+    a: "Trong giao diện Ngân hàng câu hỏi của từng lớp học, giảng viên có thể chọn xuất toàn bộ câu hỏi hoặc đề kiểm tra ra tệp định dạng Moodle XML hoặc GIFT để nhập (import) trực tiếp vào ngân hàng câu hỏi của Moodle.",
   },
 ];
 
 const DEMO_AI_HTML =
-  'The <strong>metabolome</strong> is the top predictor of the cervicovaginal microenvironment <span class="d-cite">1</span><span class="d-cite">6</span>. Key biomarkers include <strong>P16</strong> and <strong>Ki-67</strong> for early detection <span class="d-cite">2</span>, with novel markers from integrated genomic and proteomic data <span class="d-cite">3</span>.<span class="d-cursor"></span>';
+  'Một quan hệ đạt <strong>chuẩn 3NF</strong> khi đã ở dạng 2NF và mọi thuộc tính không khoá đều không phụ thuộc bắc cầu vào khoá chính <span class="d-cite">1</span><span class="d-cite">2</span>. Ví dụ: tách bảng <strong>SinhVien_Khoa</strong> để loại bỏ phụ thuộc bắc cầu giữa <em>Mã Khoa</em> và <em>Tên Khoa</em>, xem minh hoạ tại mốc video <strong>[04:15]</strong> <span class="d-cite">3</span>.<span class="d-cursor"></span>';
 
 const PIPELINE_STEPS = [
-  { text: "✓ Query expanded (3 variations)", cls: "done", delay: 800 },
-  { text: "✓ 24 chunks retrieved via HNSW", cls: "done", delay: 1400 },
-  { text: "✓ Reranked → top 8 by relevance", cls: "done", delay: 2000 },
-  { text: "● Streaming cited response...", cls: "active", delay: 2400 },
+  {
+    text: "✓ Phân tích câu hỏi & mở rộng thuật ngữ chuyên ngành",
+    cls: "done",
+    delay: 800,
+  },
+  {
+    text: "✓ Truy xuất đoạn học liệu từ Chương 3 — Cơ sở dữ liệu",
+    cls: "done",
+    delay: 1400,
+  },
+  {
+    text: "✓ Đối chiếu kịch bản video & slide bài giảng",
+    cls: "done",
+    delay: 2000,
+  },
+  {
+    text: "● Đang tổng hợp câu trả lời kèm trích dẫn nguồn...",
+    cls: "active",
+    delay: 2400,
+  },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -252,9 +279,6 @@ export function LandingView() {
   const waveTimeRef = useRef<HTMLSpanElement>(null);
   const waveIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Stat counters
-  const numbersRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => setMounted(true), []);
 
   /* --- Scroll handling --- */
@@ -271,44 +295,48 @@ export function LandingView() {
 
   /* --- Cursor glow --- */
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     function onMove(e: MouseEvent) {
       if (cursorGlowRef.current) {
-        cursorGlowRef.current.style.left = e.clientX + "px";
-        cursorGlowRef.current.style.top = e.clientY + "px";
+        cursorGlowRef.current.style.left = `${e.clientX}px`;
+        cursorGlowRef.current.style.top = `${e.clientY}px`;
       }
     }
     document.addEventListener("mousemove", onMove);
     return () => document.removeEventListener("mousemove", onMove);
   }, []);
 
-  /* --- Hero rotating words --- */
+  /* --- Hero rotating words (Desktop only, respects prefers-reduced-motion) --- */
   useEffect(() => {
-    // Set initial width
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
     if (rotateRef.current && wordRefs.current[0]) {
       const el = wordRefs.current[0];
       if (el) {
-        rotateRef.current.style.width = el.offsetWidth + "px";
+        rotateRef.current.style.width = `${el.offsetWidth}px`;
       }
     }
 
+    if (prefersReduced) return;
+
     const iv = setInterval(() => {
+      if (window.innerWidth < 640) return;
       setWordIndex((prev) => {
         setPrevWordIndex(prev);
         const next = (prev + 1) % ROTATING_WORDS.length;
-        // Set width for new word
         if (rotateRef.current && wordRefs.current[next]) {
           const el = wordRefs.current[next];
           if (el) {
-            // Temporarily measure
             const origStyle = el.style.cssText;
             el.style.cssText =
               "position:absolute;visibility:hidden;opacity:1;transform:none;white-space:nowrap";
             const width = el.offsetWidth;
             el.style.cssText = origStyle;
-            rotateRef.current.style.width = width + "px";
+            rotateRef.current.style.width = `${width}px`;
           }
         }
-        // Clear prevWordIndex after transition
         setTimeout(() => setPrevWordIndex(null), 1200);
         return next;
       });
@@ -322,7 +350,27 @@ export function LandingView() {
     const pipe = pipelineRef.current;
     if (!msg || !pipe) return;
 
-    // Pipeline steps
+    pipe.innerHTML = "";
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (prefersReduced) {
+      msg.innerHTML = DEMO_AI_HTML;
+      for (let i = 0; i < PIPELINE_STEPS.length; i++) {
+        const s = PIPELINE_STEPS[i];
+        const sp = document.createElement("span");
+        sp.className =
+          s.cls === "done"
+            ? "text-[var(--landing-pop)]"
+            : "text-[var(--landing-purple)]";
+        sp.textContent = s.text;
+        if (i > 0) pipe.appendChild(document.createElement("br"));
+        pipe.appendChild(sp);
+      }
+      return;
+    }
+
     const timeouts: ReturnType<typeof setTimeout>[] = [];
     PIPELINE_STEPS.forEach((s, i) => {
       timeouts.push(
@@ -341,7 +389,6 @@ export function LandingView() {
       );
     });
 
-    // Typing
     let charIdx = 0;
     const htmlStr = DEMO_AI_HTML;
     function typeChar() {
@@ -362,13 +409,18 @@ export function LandingView() {
     }
     timeouts.push(setTimeout(typeChar, 2800));
 
-    return () => timeouts.forEach(clearTimeout);
+    return () => {
+      for (const t of timeouts) {
+        clearTimeout(t);
+      }
+    };
   }, []);
 
   /* --- Waveform bars --- */
   useEffect(() => {
     const container = waveBarsRef.current;
     if (!container) return;
+    container.innerHTML = "";
     for (let i = 0; i < 60; i++) {
       const b = document.createElement("div");
       b.className = "wave-bar";
@@ -378,160 +430,105 @@ export function LandingView() {
     }
   }, []);
 
-  /* --- Stat counters via IntersectionObserver --- */
-  useEffect(() => {
-    const container = numbersRef.current;
-    if (!container) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const el = entry.target as HTMLElement;
-          const target = parseFloat(el.dataset.target || "0");
-          const decimal = parseInt(el.dataset.decimal || "0");
-          const prefix = el.dataset.prefix || "";
-          let current = 0;
-          const step = target / 60;
-
-          function tick() {
-            current += step;
-            if (current >= target) {
-              current = target;
-              if (target >= 1000)
-                el.textContent = prefix + (target / 1000).toFixed(0) + "K+";
-              else
-                el.textContent =
-                  prefix +
-                  current.toFixed(decimal) +
-                  (decimal && target > 1 ? "%" : "");
-              return;
-            }
-            if (target >= 1000)
-              el.textContent = prefix + Math.floor(current / 1000) + "K+";
-            else el.textContent = prefix + current.toFixed(decimal);
-            requestAnimationFrame(tick);
-          }
-          tick();
-          observer.unobserve(el);
-        });
-      },
-      { threshold: 0.5 },
-    );
-
-    container
-      .querySelectorAll("[data-target]")
-      .forEach((el) => observer.observe(el));
-
-    return () => observer.disconnect();
-  }, []);
-
   /* --- Scroll reveal IntersectionObserver --- */
   useEffect(() => {
+    if (!mounted) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
+        for (const entry of entries) {
           if (entry.isIntersecting) entry.target.classList.add("vis");
-        });
+        }
       },
       { threshold: 0.06, rootMargin: "0px 0px -40px 0px" },
     );
 
-    document
-      .querySelectorAll(".landing-reveal,.step-card,.rag-row")
-      .forEach((el) => observer.observe(el));
+    const els = document.querySelectorAll(
+      ".landing-reveal,.step-card,.rag-row",
+    );
+    for (const el of els) {
+      observer.observe(el);
+    }
 
     return () => observer.disconnect();
   }, [mounted]);
 
   /* --- Gantt bar animation --- */
   useEffect(() => {
+    if (!mounted) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
           entry.target.querySelectorAll(".gantt-bar-wrap").forEach((w, i) => {
             setTimeout(() => w.classList.add("vis"), i * 200);
           });
           observer.unobserve(entry.target);
-        });
+        }
       },
       { threshold: 0.3 },
     );
-    document
-      .querySelectorAll(".gantt-container")
-      .forEach((el) => observer.observe(el));
+    const els = document.querySelectorAll(".gantt-container");
+    for (const el of els) {
+      observer.observe(el);
+    }
     return () => observer.disconnect();
   }, [mounted]);
 
   /* --- RAG row animation --- */
   useEffect(() => {
+    if (!mounted) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.querySelectorAll(".rag-row").forEach((r) => {
-            const delay = parseInt((r as HTMLElement).dataset.delay || "0");
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          for (const r of entry.target.querySelectorAll(".rag-row")) {
+            const delay = Number.parseInt(
+              (r as HTMLElement).dataset.delay || "0",
+              10,
+            );
             setTimeout(() => r.classList.add("vis"), delay);
-          });
+          }
           observer.unobserve(entry.target);
-        });
+        }
       },
       { threshold: 0.3 },
     );
-    document.querySelectorAll(".rag-col").forEach((el) => observer.observe(el));
+    const els = document.querySelectorAll(".rag-col");
+    for (const el of els) {
+      observer.observe(el);
+    }
     return () => observer.disconnect();
   }, [mounted]);
-
-  /* --- Keyboard shortcut --- */
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (
-        (e.key === "s" || e.key === "S") &&
-        !(e.target instanceof HTMLInputElement)
-      ) {
-        window.location.href = "/auth/sign-up";
-      }
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
 
   /* --- Wave play toggle --- */
   const toggleWave = useCallback(() => {
     const playing = !waveIsPlaying;
     setWaveIsPlaying(playing);
-    waveBarsRef.current?.querySelectorAll(".wave-bar").forEach((b) => {
-      (b as HTMLElement).style.animationPlayState = playing
-        ? "running"
-        : "paused";
-    });
+    if (waveBarsRef.current) {
+      for (const b of waveBarsRef.current.querySelectorAll(".wave-bar")) {
+        (b as HTMLElement).style.animationPlayState = playing
+          ? "running"
+          : "paused";
+      }
+    }
     if (playing) {
       waveIntervalRef.current = setInterval(() => {
         waveProgressRef.current += 0.2;
         if (waveProgressRef.current > 100) waveProgressRef.current = 0;
         const p = waveProgressRef.current;
-        if (waveFillRef.current) waveFillRef.current.style.width = p + "%";
-        if (waveThumbRef.current) waveThumbRef.current.style.left = p + "%";
+        if (waveFillRef.current) waveFillRef.current.style.width = `${p}%`;
+        if (waveThumbRef.current) waveThumbRef.current.style.left = `${p}%`;
         const s = Math.floor((p / 100) * 527);
-        if (waveTimeRef.current)
-          waveTimeRef.current.textContent =
-            Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
+        if (waveTimeRef.current) {
+          const mins = Math.floor(s / 60);
+          const secs = s % 60;
+          waveTimeRef.current.textContent = `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+        }
       }, 200);
-    } else {
-      if (waveIntervalRef.current) clearInterval(waveIntervalRef.current);
+    } else if (waveIntervalRef.current) {
+      clearInterval(waveIntervalRef.current);
     }
   }, [waveIsPlaying]);
-
-  /* --- Ripple on button click --- */
-  const handleRipple = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
-    const btn = e.currentTarget;
-    const rect = btn.getBoundingClientRect();
-    const ripple = document.createElement("span");
-    ripple.style.cssText = `position:absolute;border-radius:50%;background:rgba(255,255,255,0.3);transform:scale(0);animation:ripple 0.6s ease-out forwards;pointer-events:none;left:${e.clientX - rect.left}px;top:${e.clientY - rect.top}px;width:${Math.max(rect.width, rect.height) * 2}px;height:${Math.max(rect.width, rect.height) * 2}px;`;
-    btn.appendChild(ripple);
-    setTimeout(() => ripple.remove(), 600);
-  }, []);
 
   const isDark = mounted ? resolvedTheme === "dark" : true;
 
@@ -543,8 +540,8 @@ export function LandingView() {
       style={{
         background: "var(--landing-bg)",
         color: "var(--landing-ink)",
-        fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-        transition: "background 0.3s, color 0.3s",
+        fontFamily: "'Inter', 'Plus Jakarta Sans', system-ui, sans-serif",
+        transition: "background-color 0.3s, color 0.3s",
       }}
     >
       <ConstellationBackground />
@@ -552,6 +549,7 @@ export function LandingView() {
       {/* Cursor glow */}
       <div
         ref={cursorGlowRef}
+        aria-hidden="true"
         className="fixed w-[500px] h-[500px] rounded-full pointer-events-none z-[2] opacity-0 hover-parent-glow"
         style={{
           background:
@@ -563,16 +561,17 @@ export function LandingView() {
 
       {/* Scroll progress bar */}
       <div
+        aria-hidden="true"
         className="fixed top-0 left-0 h-[2px] z-[200]"
         style={{
           background: "var(--landing-pop)",
-          width: scrollProgress + "%",
+          width: `${scrollProgress}%`,
         }}
       />
 
       {/* Nav */}
-      <nav
-        className="fixed top-0 left-0 right-0 z-[100] transition-all duration-300"
+      <header
+        className="fixed top-0 left-0 right-0 z-[100] transition-colors duration-300"
         style={{
           borderBottom: "1px solid var(--landing-line)",
           backdropFilter: scrolled ? "blur(20px) saturate(1.6)" : "blur(8px)",
@@ -581,54 +580,70 @@ export function LandingView() {
             : "var(--landing-nav-bg)",
         }}
       >
-        <div
-          className="mx-auto flex items-center justify-between"
-          style={{ maxWidth: 1400, padding: "0 24px sm:0 40px", height: 60 }}
+        <nav
+          aria-label="Điều hướng chính"
+          className="mx-auto flex items-center justify-between px-4 sm:px-6 md:px-10 h-[60px] max-w-[1400px]"
         >
           <Link
             href="/"
-            className="flex items-center gap-2 hover:opacity-90 transition-opacity"
-            aria-label="AI Class Room"
+            className="flex items-center gap-2 hover:opacity-90 transition-opacity rounded"
+            aria-label="Trang chủ AI Class Room"
           >
-            <BrandLogo variant="horizontal" theme="dark" size={32} />
+            <BrandLogo
+              variant="horizontal"
+              theme={isDark ? "dark" : "light"}
+              size={32}
+            />
           </Link>
-          
+
           {/* Desktop navigation */}
           <div className="hidden md:flex items-center gap-1">
             <Link
               href="/"
-              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors text-slate-300 hover:text-white"
+              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors font-medium hover:opacity-100 opacity-85"
+              style={{ color: "var(--landing-ink)" }}
             >
               Trang chủ
             </Link>
             <Link
               href="#features"
-              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors text-slate-300 hover:text-white"
+              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors font-medium hover:opacity-100 opacity-85"
+              style={{ color: "var(--landing-ink)" }}
             >
               Tính năng
             </Link>
             <Link
               href="#solutions"
-              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors text-slate-300 hover:text-white"
+              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors font-medium hover:opacity-100 opacity-85"
+              style={{ color: "var(--landing-ink)" }}
             >
               Giải pháp
             </Link>
             <Link
               href="#about"
-              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors text-slate-300 hover:text-white"
+              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors font-medium hover:opacity-100 opacity-85"
+              style={{ color: "var(--landing-ink)" }}
             >
-              Giới thiệu
+              Quy trình
+            </Link>
+            <Link
+              href="#faq"
+              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors font-medium hover:opacity-100 opacity-85"
+              style={{ color: "var(--landing-ink)" }}
+            >
+              Hỏi đáp
             </Link>
             <Link
               href="/auth/sign-in"
-              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors text-slate-300 hover:text-white font-medium"
+              className="text-[13px] px-3.5 py-[7px] rounded-[6px] transition-colors font-semibold hover:opacity-100 opacity-90"
+              style={{ color: "var(--landing-ink)" }}
             >
               Đăng nhập
             </Link>
             <ThemeToggle className="!w-8 !h-8 !rounded-[6px]" />
             <Link
               href="/auth/sign-up"
-              className="text-[13px] font-semibold px-4 py-2 rounded-xl transition-all shadow-md bg-gradient-to-r from-blue-600 via-cyan-500 to-teal-400 hover:from-blue-500 hover:to-teal-300 text-white cursor-pointer hover:shadow-cyan-500/25 ml-1"
+              className="text-[13px] font-semibold px-4 py-2 rounded-xl transition-colors shadow-md bg-gradient-to-r from-blue-600 via-cyan-500 to-teal-400 hover:from-blue-500 hover:to-teal-300 text-white ml-1"
             >
               Bắt đầu ngay
             </Link>
@@ -640,52 +655,80 @@ export function LandingView() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="p-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition-colors"
-              aria-label="Menu"
+              className="p-1.5 rounded-lg transition-colors"
+              style={{ color: "var(--landing-ink)" }}
+              aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu điều hướng"}
+              aria-expanded={mobileMenuOpen}
             >
               <span className="material-symbols-outlined text-[24px]">
                 {mobileMenuOpen ? "close" : "menu"}
               </span>
             </button>
           </div>
-        </div>
+        </nav>
 
         {/* Mobile menu dropdown */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-b border-border-subtle bg-[#07172f]/98 backdrop-blur-xl px-6 py-5 space-y-3 shadow-2xl animate-fadeIn">
+          <div
+            className="md:hidden border-b px-6 py-5 space-y-3 shadow-2xl"
+            style={{
+              background: "var(--landing-bg2)",
+              borderColor: "var(--landing-line)",
+            }}
+          >
             <Link
               href="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm font-medium text-slate-200 hover:text-cyan-400 py-1.5"
+              className="block text-sm font-medium py-1.5 transition-colors"
+              style={{ color: "var(--landing-ink)" }}
             >
               Trang chủ
             </Link>
             <Link
               href="#features"
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm font-medium text-slate-200 hover:text-cyan-400 py-1.5"
+              className="block text-sm font-medium py-1.5 transition-colors"
+              style={{ color: "var(--landing-ink)" }}
             >
               Tính năng
             </Link>
             <Link
               href="#solutions"
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm font-medium text-slate-200 hover:text-cyan-400 py-1.5"
+              className="block text-sm font-medium py-1.5 transition-colors"
+              style={{ color: "var(--landing-ink)" }}
             >
               Giải pháp
             </Link>
             <Link
               href="#about"
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm font-medium text-slate-200 hover:text-cyan-400 py-1.5"
+              className="block text-sm font-medium py-1.5 transition-colors"
+              style={{ color: "var(--landing-ink)" }}
             >
-              Giới thiệu
+              Quy trình
             </Link>
-            <div className="pt-2 border-t border-white/10 flex flex-col gap-2.5">
+            <Link
+              href="#faq"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-sm font-medium py-1.5 transition-colors"
+              style={{ color: "var(--landing-ink)" }}
+            >
+              Câu hỏi thường gặp
+            </Link>
+            <div
+              className="pt-3 border-t flex flex-col gap-2.5"
+              style={{ borderColor: "var(--landing-line)" }}
+            >
               <Link
                 href="/auth/sign-in"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center py-2 text-sm font-semibold text-slate-200 hover:text-white rounded-lg bg-white/5 hover:bg-white/10"
+                className="w-full text-center py-2.5 text-sm font-semibold rounded-lg border transition-colors"
+                style={{
+                  color: "var(--landing-ink)",
+                  borderColor: "var(--landing-line)",
+                  background: "var(--landing-surface)",
+                }}
               >
                 Đăng nhập
               </Link>
@@ -699,101 +742,103 @@ export function LandingView() {
             </div>
           </div>
         )}
-      </nav>
+      </header>
 
-      {/* ==================== HERO ==================== */}
-      <section
-        className="relative z-10 mx-auto"
-        style={{ maxWidth: 1400, padding: "130px 40px 0" }}
-      >
-        <div className="text-center mb-14">
-          {/* Tag */}
-          <div
-            className="inline-flex items-center gap-2 mb-8"
-            style={{
-              fontFamily: "'Azeret Mono', monospace",
-              fontSize: 10,
-              color: "var(--landing-mid)",
-              letterSpacing: "0.08em",
-              border: "1px solid var(--landing-line)",
-              borderRadius: 4,
-              padding: "5px 12px",
-              animation: "fadeIn 0.7s ease both",
-            }}
-          >
-            <span
-              className="w-[5px] h-[5px] rounded-full"
+      <main id="main-content">
+        {/* ==================== HERO ==================== */}
+        <section className="relative z-10 mx-auto max-w-[1400px] px-4 sm:px-6 md:px-10 pt-24 sm:pt-32">
+          <div className="text-center mb-12 sm:mb-14">
+            {/* Tag */}
+            <div
+              className="inline-flex items-center gap-2 mb-6 sm:mb-8 max-w-full"
               style={{
-                background: "var(--landing-pop)",
-                animation: "landingPulse 2s infinite",
+                fontFamily: "var(--font-jbm), monospace",
+                fontSize: 11,
+                color: "var(--landing-mid)",
+                letterSpacing: "0.06em",
+                border: "1px solid var(--landing-line)",
+                borderRadius: 6,
+                padding: "6px 12px",
+                animation: "fadeIn 0.7s ease both",
               }}
-            />
-            LỚP HỌC THÔNG MINH · CÔNG NGHỆ AI ĐỘT PHÁ
-          </div>
-
-          {/* H1 */}
-          <h1
-            style={{
-              fontFamily: "'Bricolage Grotesque', sans-serif",
-              fontWeight: 800,
-              fontSize: "clamp(44px, 6.5vw, 82px)",
-              lineHeight: 0.98,
-              letterSpacing: "-0.04em",
-              animation: "fadeIn 0.7s ease 0.1s both",
-            }}
-          >
-            AI Class Room —
-            <br />
-            Lớp học thông minh với{" "}
-            <span
-              ref={rotateRef}
-              className="hero-rotate"
-              style={{ color: "var(--landing-pop)" }}
             >
-              {ROTATING_WORDS.map((w, i) => (
-                <span
-                  key={w}
-                  ref={(el) => {
-                    wordRefs.current[i] = el;
-                  }}
-                  className={`word ${i === wordIndex ? "active" : ""} ${i === prevWordIndex ? "out" : ""}`}
-                >
-                  {w}
-                </span>
-              ))}
-            </span>
-          </h1>
-
-          {/* Sub */}
-          <p
-            className="mt-6 mx-auto"
-            style={{
-              fontSize: 16,
-              lineHeight: 1.75,
-              color: "var(--landing-mid)",
-              maxWidth: 520,
-              animation: "fadeIn 0.7s ease 0.2s both",
-            }}
-          >
-            Biến tài liệu thành bài giảng video, tự động tạo câu hỏi, hỗ trợ đánh giá kết quả và cá nhân hóa trải nghiệm học tập trên một nền tảng duy nhất.
-          </p>
-
-          {/* CTAs */}
-          <div
-            className="mt-8 flex items-center justify-center gap-2.5"
-            style={{ animation: "fadeIn 0.7s ease 0.3s both" }}
-          >
-            <Link href="/auth/sign-up">
-              <button
-                className="inline-flex items-center gap-2 px-[26px] py-3 rounded-lg text-sm font-semibold cursor-pointer relative overflow-hidden transition-all hover:-translate-y-0.5"
+              <span
+                className="w-[6px] h-[6px] rounded-full shrink-0"
                 style={{
                   background: "var(--landing-pop)",
-                  color: "white",
-                  border: "none",
-                  boxShadow:
-                    "0 0 28px var(--landing-pop-glow), 0 2px 8px rgba(0,0,0,0.3)",
+                  animation: "landingPulse 2s infinite",
                 }}
-                onClick={handleRipple}
+              />
+              <span className="truncate">
+                NỀN TẢNG GIẢNG DẠY &amp; HỌC TẬP THÔNG MINH
+              </span>
+            </div>
+
+            {/* H1 */}
+            <h1
+              className="text-[28px] sm:text-[44px] md:text-[56px] lg:text-[68px] font-extrabold tracking-tight leading-[1.15] sm:leading-[1.08] break-words"
+              style={{
+                animation: "fadeIn 0.7s ease 0.1s both",
+              }}
+            >
+              AI Class Room —
+              <br />
+              Lớp học thông minh với{" "}
+              {/* Static full-wrapping text on screens < 640px so nothing gets clipped */}
+              <span
+                className="sm:hidden"
+                style={{ color: "var(--landing-pop)" }}
+              >
+                video bài giảng, câu hỏi Bloom &amp; chấm điểm tự động.
+              </span>
+              {/* Rotating words on screens >= 640px */}
+              <span
+                ref={rotateRef}
+                className="hero-rotate hidden sm:inline-block"
+                style={{ color: "var(--landing-pop)" }}
+              >
+                {ROTATING_WORDS.map((w, i) => (
+                  <span
+                    key={w}
+                    ref={(el) => {
+                      wordRefs.current[i] = el;
+                    }}
+                    className={`word ${i === wordIndex ? "active" : ""} ${i === prevWordIndex ? "out" : ""}`}
+                  >
+                    {w}
+                  </span>
+                ))}
+              </span>
+            </h1>
+
+            {/* Sub */}
+            <p
+              className="mt-5 sm:mt-6 mx-auto text-sm sm:text-base leading-relaxed max-w-[580px] px-1"
+              style={{
+                color: "var(--landing-mid)",
+                animation: "fadeIn 0.7s ease 0.2s both",
+              }}
+            >
+              Hỗ trợ giảng viên và sinh viên chuyển đổi giáo trình thành video
+              bài giảng có phụ đề, xây dựng ngân hàng câu hỏi theo thang nhận
+              thức Bloom, chấm điểm tự động và xuất chuẩn Moodle trên một nền
+              tảng thống nhất.
+            </p>
+
+            {/* CTAs — Direct Link elements without nested <button> */}
+            <div
+              className="mt-7 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-md sm:max-w-none mx-auto"
+              style={{ animation: "fadeIn 0.7s ease 0.3s both" }}
+            >
+              <Link
+                href="/auth/sign-up"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold relative overflow-hidden transition-transform hover:-translate-y-0.5"
+                style={{
+                  background: "var(--landing-pop)",
+                  color: "#ffffff",
+                  boxShadow:
+                    "0 0 28px var(--landing-pop-glow), 0 2px 8px rgba(0,0,0,0.25)",
+                }}
               >
                 <span
                   className="material-symbols-outlined"
@@ -801,1262 +846,1016 @@ export function LandingView() {
                 >
                   arrow_forward
                 </span>
-                Trải nghiệm ngay
-              </button>
-            </Link>
-            <a
-              href="https://github.com/hallelx2/notebooklm-web"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 px-[26px] py-3 rounded-lg text-sm font-medium transition-colors"
-              style={{
-                border: "1px solid var(--landing-line)",
-                color: "var(--landing-ink)",
-                background: "transparent",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = "var(--landing-line-h)";
-                e.currentTarget.style.background = "var(--landing-card)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = "var(--landing-line)";
-                e.currentTarget.style.background = "transparent";
-              }}
-            >
-              Khám phá tính năng
-            </a>
-          </div>
-
-          {/* Kbd hint */}
-          <div
-            className="mt-4 hidden md:block"
-            style={{
-              fontFamily: "'Azeret Mono', monospace",
-              fontSize: 10,
-              color: "var(--landing-dim)",
-              animation: "fadeIn 0.7s ease 0.5s both",
-            }}
-          >
-            Press{" "}
-            <kbd
-              className="inline-block px-1.5 py-0.5 mx-0.5"
-              style={{
-                border: "1px solid var(--landing-line)",
-                borderRadius: 3,
-                background: "var(--landing-card)",
-                fontSize: 10,
-              }}
-            >
-              S
-            </kbd>{" "}
-            to start
-          </div>
-        </div>
-
-        {/* ==================== PRODUCT DEMO ==================== */}
-        <div
-          className="mx-auto"
-          style={{
-            maxWidth: 1100,
-            animation: "fadeIn 1s ease 0.5s both",
-            perspective: 1000,
-          }}
-        >
-          <div
-            className="relative z-[1] rounded-[14px] overflow-hidden transition-transform duration-500"
-            style={{
-              background: "var(--landing-bg2)",
-              border: "1px solid var(--landing-line)",
-              boxShadow: isDark
-                ? "0 60px 120px -20px rgba(0,0,0,0.7), 0 0 80px var(--landing-pop-glow)"
-                : "0 60px 120px -20px rgba(0,0,0,0.35), 0 0 60px var(--landing-pop-glow)",
-              transform: "rotateX(2deg)",
-            }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.transform = "rotateX(0) scale(1.003)")
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.transform = "rotateX(2deg)")
-            }
-          >
-            {/* Window bar */}
-            <div
-              className="flex items-center h-[34px] px-3.5 gap-1.5"
-              style={{
-                borderBottom: "1px solid var(--landing-line)",
-                background: "var(--landing-surface)",
-              }}
-            >
-              <div
-                className="w-2 h-2 rounded-full"
-                style={{ background: "#ff5f57" }}
-              />
-              <div
-                className="w-2 h-2 rounded-full"
-                style={{ background: "#febc2e" }}
-              />
-              <div
-                className="w-2 h-2 rounded-full"
-                style={{ background: "#28c840" }}
-              />
-              <div
-                className="flex-1 text-center"
+                <span>Trải nghiệm ngay</span>
+              </Link>
+              <Link
+                href="#features"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-medium transition-colors"
                 style={{
-                  fontFamily: "'Azeret Mono', monospace",
-                  fontSize: 10,
-                  color: "var(--landing-dim)",
+                  border: "1px solid var(--landing-line)",
+                  color: "var(--landing-ink)",
+                  background: "var(--landing-card)",
                 }}
               >
-                notebooklm-web.vercel.app/notebooks/multi-omics
-              </div>
+                <span>Khám phá tính năng</span>
+              </Link>
             </div>
+          </div>
 
-            {/* Demo body */}
-            <div className="grid grid-cols-1 md:grid-cols-[200px_1fr_200px] min-h-[400px]">
-              {/* Sources col */}
+          {/* ==================== PRODUCT DEMO ==================== */}
+          <div
+            className="mx-auto max-w-[1100px]"
+            style={{
+              animation: "fadeIn 1s ease 0.4s both",
+            }}
+          >
+            <div
+              className="relative z-[1] rounded-[14px] overflow-hidden transition-transform duration-500"
+              style={{
+                background: "var(--landing-bg2)",
+                border: "1px solid var(--landing-line)",
+                boxShadow: isDark
+                  ? "0 40px 100px -20px rgba(0,0,0,0.65), 0 0 60px var(--landing-pop-glow)"
+                  : "0 30px 80px -20px rgba(15,23,42,0.18), 0 0 40px var(--landing-pop-glow)",
+              }}
+            >
+              {/* Window bar */}
               <div
-                className="p-[18px] text-[12px] border-b md:border-b-0 md:border-r"
-                style={{ borderColor: "var(--landing-line)" }}
+                className="flex items-center h-[36px] px-3.5 gap-1.5"
+                style={{
+                  borderBottom: "1px solid var(--landing-line)",
+                  background: "var(--landing-surface)",
+                }}
               >
                 <div
-                  className="flex items-center gap-1.5 mb-3.5"
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ background: "#ff5f57" }}
+                />
+                <div
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ background: "#febc2e" }}
+                />
+                <div
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ background: "#28c840" }}
+                />
+                <div
+                  className="flex-1 text-center truncate px-2"
                   style={{
-                    fontFamily: "'Azeret Mono', monospace",
-                    fontSize: 9,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.15em",
+                    fontFamily: "var(--font-jbm), monospace",
+                    fontSize: 11,
                     color: "var(--landing-dim)",
                   }}
                 >
-                  Sources
-                  <span
-                    className="flex-1 h-px"
-                    style={{ background: "var(--landing-line)" }}
-                  />
+                  AI Class Room — Lớp học: Hệ Quản trị Cơ sở dữ liệu
                 </div>
-                {[
-                  {
-                    icon: "description",
-                    name: "Cervical_Cancer.pdf",
-                    hl: true,
-                    delay: "0.8s",
-                  },
-                  {
-                    icon: "link",
-                    name: "frontiersin.org",
-                    hl: false,
-                    delay: "1.0s",
-                  },
-                  {
-                    icon: "link",
-                    name: "pubmed.ncbi.nlm",
-                    hl: false,
-                    delay: "1.2s",
-                  },
-                  {
-                    icon: "description",
-                    name: "Multi-Omics.pdf",
-                    hl: false,
-                    delay: "1.4s",
-                  },
-                ].map((s) => (
+              </div>
+
+              {/* Demo body */}
+              <div className="grid grid-cols-1 md:grid-cols-[220px_1fr_220px] min-h-[380px]">
+                {/* Sources col */}
+                <div
+                  className="p-4 text-[12px] border-b md:border-b-0 md:border-r"
+                  style={{ borderColor: "var(--landing-line)" }}
+                >
                   <div
-                    key={s.name}
-                    className={`flex items-center gap-[7px] px-2 py-1.5 rounded-[6px] mb-[3px] text-[11px] transition-colors ${s.hl ? "" : ""}`}
+                    className="flex items-center gap-1.5 mb-3.5 font-semibold"
                     style={{
-                      color: "var(--landing-mid)",
-                      background: s.hl
-                        ? "var(--landing-tag-bg)"
-                        : "transparent",
-                      opacity: 0,
-                      transform: "translateX(-8px)",
-                      animation: `srcIn 0.3s ease ${s.delay} forwards`,
+                      fontFamily: "var(--font-jbm), monospace",
+                      fontSize: 10,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.1em",
+                      color: "var(--landing-dim)",
                     }}
                   >
+                    <span>Tài liệu học tập</span>
                     <span
-                      className="material-symbols-outlined"
-                      style={{ fontSize: 14, color: "var(--landing-pop)" }}
-                    >
-                      {s.icon}
-                    </span>
-                    <span>{s.name}</span>
+                      className="flex-1 h-px"
+                      style={{ background: "var(--landing-line)" }}
+                    />
                   </div>
-                ))}
-                <div
-                  className="mt-2.5 flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] text-[10px]"
-                  style={{
-                    border: "1px dashed rgba(45,212,191,0.2)",
-                    color: "var(--landing-teal)",
-                    opacity: 0,
-                    animation: "srcIn 0.3s ease 1.5s forwards",
-                  }}
-                >
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ fontSize: 14 }}
-                  >
-                    science
-                  </span>
-                  Deep Research
-                </div>
-              </div>
-
-              {/* Chat col */}
-              <div className="p-[18px] md:px-6" style={{ fontSize: 12 }}>
-                <div
-                  className="flex items-center gap-1.5 mb-3.5"
-                  style={{
-                    fontFamily: "'Azeret Mono', monospace",
-                    fontSize: 9,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.15em",
-                    color: "var(--landing-dim)",
-                  }}
-                >
-                  Chat
-                  <span
-                    className="flex-1 h-px"
-                    style={{ background: "var(--landing-line)" }}
-                  />
-                </div>
-                <div
-                  className="px-3.5 py-2.5 rounded-xl mb-3 max-w-[88%] text-[12px]"
-                  style={{
-                    background: "var(--landing-tag-bg)",
-                    border: "1px solid rgba(123,143,239,0.08)",
-                    color: "var(--landing-ink)",
-                    lineHeight: 1.5,
-                  }}
-                >
-                  What biomarkers predict treatment response?
-                </div>
-                <div
-                  ref={aiMsgRef}
-                  className="px-3.5 py-3 rounded-xl max-w-[95%] min-h-[80px] text-[12px]"
-                  style={{
-                    background: "var(--landing-surface)",
-                    border: "1px solid var(--landing-line)",
-                    color: "var(--landing-mid)",
-                    lineHeight: 1.7,
-                  }}
-                />
-                <div
-                  ref={pipelineRef}
-                  className="mt-3.5 px-3 py-2.5 rounded-lg"
-                  style={{
-                    background: "var(--landing-tag-bg)",
-                    border: "1px solid rgba(123,143,239,0.05)",
-                    fontFamily: "'Azeret Mono', monospace",
-                    fontSize: 9,
-                    lineHeight: 2,
-                  }}
-                />
-              </div>
-
-              {/* Studio col */}
-              <div
-                className="p-[18px] text-[12px] border-t md:border-t-0 md:border-l"
-                style={{ borderColor: "var(--landing-line)" }}
-              >
-                <div
-                  className="flex items-center gap-1.5 mb-3.5"
-                  style={{
-                    fontFamily: "'Azeret Mono', monospace",
-                    fontSize: 9,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.15em",
-                    color: "var(--landing-dim)",
-                  }}
-                >
-                  Studio
-                  <span
-                    className="flex-1 h-px"
-                    style={{ background: "var(--landing-line)" }}
-                  />
-                </div>
-                {[
-                  {
-                    icon: "headphones",
-                    label: "Audio Overview",
-                    hl: true,
-                    filled: true,
-                  },
-                  {
-                    icon: "account_tree",
-                    label: "Mind Map",
-                    hl: false,
-                    filled: false,
-                  },
-                  { icon: "quiz", label: "Quiz", hl: false, filled: false },
-                  {
-                    icon: "style",
-                    label: "Flashcards",
-                    hl: false,
-                    filled: false,
-                  },
-                  {
-                    icon: "menu_book",
-                    label: "Study Guide",
-                    hl: false,
-                    filled: false,
-                  },
-                  {
-                    icon: "timeline",
-                    label: "Timeline",
-                    hl: false,
-                    filled: false,
-                  },
-                ].map((t) => (
-                  <div
-                    key={t.label}
-                    className="flex items-center gap-[7px] px-[9px] py-[7px] rounded-[6px] mb-1 text-[11px] transition-colors"
-                    style={{
-                      border: t.hl
-                        ? "1px solid rgba(123,143,239,0.12)"
-                        : "1px solid var(--landing-line)",
-                      background: t.hl
-                        ? "var(--landing-tag-bg)"
-                        : "transparent",
-                      color: "var(--landing-mid)",
-                    }}
-                  >
-                    <span
-                      className={`material-symbols-outlined ${t.filled ? "icon-filled" : ""}`}
+                  {[
+                    {
+                      icon: "description",
+                      name: "Chương 3 — Cơ sở dữ liệu.pdf",
+                      hl: true,
+                      delay: "0.4s",
+                    },
+                    {
+                      icon: "slideshow",
+                      name: "Slide_Chuan_Hoa_3NF.pptx",
+                      hl: false,
+                      delay: "0.6s",
+                    },
+                    {
+                      icon: "article",
+                      name: "Bai_Tap_Thuc_Hanh_SQL.docx",
+                      hl: false,
+                      delay: "0.8s",
+                    },
+                    {
+                      icon: "menu_book",
+                      name: "De_Cuong_Hoc_Phan_CSDL.pdf",
+                      hl: false,
+                      delay: "1.0s",
+                    },
+                  ].map((s) => (
+                    <div
+                      key={s.name}
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] mb-1 text-[11px] transition-colors"
                       style={{
-                        fontSize: 14,
-                        color: t.hl
-                          ? "var(--landing-pop)"
-                          : "var(--landing-dim)",
+                        color: s.hl
+                          ? "var(--landing-ink)"
+                          : "var(--landing-mid)",
+                        background: s.hl
+                          ? "var(--landing-tag-bg)"
+                          : "transparent",
+                        opacity: 0,
+                        transform: "translateX(-8px)",
+                        animation: `srcIn 0.3s ease ${s.delay} forwards`,
                       }}
                     >
-                      {t.icon}
-                    </span>
-                    {t.label}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Hero fade */}
-      <div
-        className="h-[100px] -mt-[100px] relative z-[11] pointer-events-none"
-        style={{
-          background:
-            "linear-gradient(to bottom, transparent, var(--landing-bg))",
-        }}
-      />
-
-      {/* ==================== DOUBLE MARQUEE ==================== */}
-      <div
-        className="relative z-10 overflow-hidden py-2.5"
-        style={{
-          borderTop: "1px solid var(--landing-line)",
-          borderBottom: "1px solid var(--landing-line)",
-        }}
-      >
-        <div className="marquee-row" style={{ color: "var(--landing-dim)" }}>
-          <div className="inner">
-            {[...MARQUEE_ROW_1, ...MARQUEE_ROW_1].map((item, i) => (
-              <span key={i}>
-                <span className="px-[18px] transition-colors hover:text-[var(--landing-pop)]">
-                  {item}
-                </span>
-                <span className="sep" style={{ color: "var(--landing-pop)" }}>
-                  /
-                </span>
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="marquee-row" style={{ color: "var(--landing-dim)" }}>
-          <div className="inner">
-            {[...MARQUEE_ROW_2, ...MARQUEE_ROW_2].map((item, i) => (
-              <span key={i}>
-                <span className="px-[18px] transition-colors hover:text-[var(--landing-pop)]">
-                  {item}
-                </span>
-                <span className="sep" style={{ color: "var(--landing-pop)" }}>
-                  /
-                </span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ==================== STATS ==================== */}
-      <div
-        ref={numbersRef}
-        className="relative z-10 mx-auto mt-20 landing-reveal grid overflow-hidden"
-        style={{
-          maxWidth: 1100,
-          padding: "0 40px",
-          gridTemplateColumns: "repeat(4, 1fr)",
-          gap: 1,
-          background: "var(--landing-line)",
-          borderRadius: 10,
-          border: "1px solid var(--landing-line)",
-        }}
-      >
-        {STATS.map((stat) => (
-          <div
-            key={stat.label}
-            className="text-center transition-colors"
-            style={{
-              background: "var(--landing-bg)",
-              padding: "36px 20px",
-            }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.background = "var(--landing-bg2)")
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = "var(--landing-bg)")
-            }
-          >
-            <div className="flex items-center justify-center gap-3">
-              <div
-                className="relative"
-                style={{
-                  fontFamily: "'Bricolage Grotesque', sans-serif",
-                  fontSize: 36,
-                  fontWeight: 800,
-                  letterSpacing: "-0.04em",
-                  color: "var(--landing-pop)",
-                }}
-              >
-                <span
-                  data-target={stat.target}
-                  data-decimal={stat.decimal}
-                  data-prefix={stat.prefix}
-                >
-                  0
-                </span>
-                <span
-                  className="absolute inset-0 rounded"
-                  style={{
-                    background:
-                      "linear-gradient(90deg, transparent, var(--landing-pop-glow), transparent)",
-                    animation: "landingShimmer 3s ease-in-out infinite",
-                  }}
-                />
-              </div>
-              <svg className="w-12 h-5" viewBox="0 0 48 20">
-                <polyline
-                  points={stat.spark}
-                  fill="none"
-                  stroke="var(--landing-pop)"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  opacity="0.35"
-                />
-              </svg>
-            </div>
-            <div
-              className="mt-1.5"
-              style={{
-                fontSize: 10,
-                color: "var(--landing-dim)",
-                fontFamily: "'Azeret Mono', monospace",
-                letterSpacing: "0.04em",
-              }}
-            >
-              {stat.label}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* ==================== FEATURE: RAG ==================== */}
-      <section id="features"
-        className="relative z-10 mx-auto"
-        style={{ maxWidth: 1100, padding: "140px 40px" }}
-      >
-        <div className="grid md:grid-cols-2 gap-16 items-center landing-reveal">
-          <div>
-            <div
-              className="mb-2.5"
-              style={{
-                fontFamily: "'Azeret Mono', monospace",
-                fontSize: 10,
-                textTransform: "uppercase",
-                letterSpacing: "0.18em",
-                color: "var(--landing-pop)",
-              }}
-            >
-              INTELLIGENCE
-            </div>
-            <h2
-              className="mb-4"
-              style={{
-                fontFamily: "'Bricolage Grotesque', sans-serif",
-                fontSize: "clamp(26px, 3vw, 38px)",
-                fontWeight: 700,
-                letterSpacing: "-0.03em",
-                lineHeight: 1.08,
-              }}
-            >
-              Not keyword search.
-              <br />
-              Actual understanding.
-            </h2>
-            <p
-              className="text-[13px] leading-[1.8] max-w-[400px]"
-              style={{ color: "var(--landing-mid)" }}
-            >
-              Semantic chunking preserves paragraphs. Contextual embeddings know
-              the source. Query expansion catches what you meant. LLM reranking
-              scores real relevance.
-            </p>
-          </div>
-          <div
-            className="rounded-[10px] p-[22px] relative overflow-hidden transition-all"
-            style={{
-              border: "1px solid var(--landing-line)",
-              background: "var(--landing-card)",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = "var(--landing-line-h)";
-              e.currentTarget.style.boxShadow =
-                "0 0 40px var(--landing-pop-glow)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = "var(--landing-line)";
-              e.currentTarget.style.boxShadow = "none";
-            }}
-          >
-            <div className="rag-col relative pl-6">
-              <div
-                className="absolute left-[11px] top-4 bottom-4 w-px"
-                style={{
-                  background:
-                    "linear-gradient(to bottom, var(--landing-pop), var(--landing-teal), var(--landing-amber), #34d399)",
-                  opacity: 0.15,
-                }}
-              />
-              {RAG_ROWS.map((row) => (
-                <div
-                  key={row.tag}
-                  className="rag-row flex items-center gap-2.5 px-3 py-[9px] rounded-[6px] mb-[5px] transition-colors"
-                  data-delay={row.delay}
-                  style={{
-                    border: "1px solid var(--landing-line)",
-                    fontFamily: "'Azeret Mono', monospace",
-                    fontSize: 10,
-                    color: "var(--landing-dim)",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = "var(--landing-line-h)";
-                    e.currentTarget.style.background = "var(--landing-surface)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = "var(--landing-line)";
-                    e.currentTarget.style.background = "transparent";
-                  }}
-                >
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ fontSize: 16, color: row.color }}
-                  >
-                    {row.icon}
-                  </span>
-                  <span
-                    className="inline-block px-[7px] py-[2px] rounded-[3px] text-[8px] font-semibold uppercase tracking-wide"
+                      <span
+                        className="material-symbols-outlined shrink-0"
+                        style={{ fontSize: 15, color: "var(--landing-pop)" }}
+                      >
+                        {s.icon}
+                      </span>
+                      <span className="truncate">{s.name}</span>
+                    </div>
+                  ))}
+                  <div
+                    className="mt-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] text-[11px]"
                     style={{
-                      background:
-                        row.tagClass === "t-pop"
-                          ? "var(--landing-tag-bg)"
-                          : row.tagClass === "t-teal"
-                            ? "rgba(45,212,191,0.1)"
-                            : row.tagClass === "t-amber"
-                              ? "rgba(251,191,36,0.1)"
-                              : "rgba(52,211,153,0.1)",
-                      color: row.color,
+                      border: "1px dashed rgba(34,211,238,0.35)",
+                      color: "var(--landing-teal)",
+                      opacity: 0,
+                      animation: "srcIn 0.3s ease 1.1s forwards",
                     }}
                   >
-                    {row.tag}
-                  </span>
-                  {row.text}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== FEATURE: DEEP RESEARCH ==================== */}
-      <section id="solutions"
-        className="relative z-10 mx-auto"
-        style={{ maxWidth: 1100, padding: "0 40px 140px" }}
-      >
-        <div
-          className="grid md:grid-cols-2 gap-16 items-center landing-reveal"
-          style={{ direction: "rtl" }}
-        >
-          <div style={{ direction: "ltr" }}>
-            <div
-              className="mb-2.5"
-              style={{
-                fontFamily: "'Azeret Mono', monospace",
-                fontSize: 10,
-                textTransform: "uppercase",
-                letterSpacing: "0.18em",
-                color: "var(--landing-teal)",
-              }}
-            >
-              AGENT
-            </div>
-            <h2
-              className="mb-4"
-              style={{
-                fontFamily: "'Bricolage Grotesque', sans-serif",
-                fontSize: "clamp(26px, 3vw, 38px)",
-                fontWeight: 700,
-                letterSpacing: "-0.03em",
-                lineHeight: 1.08,
-              }}
-            >
-              It reads so you
-              <br />
-              don&apos;t have to.
-            </h2>
-            <p
-              className="text-[13px] leading-[1.8] max-w-[400px]"
-              style={{ color: "var(--landing-mid)" }}
-            >
-              Plans sub-questions. Searches in parallel. Scores sources. Reads
-              pages. Writes section-by-section. Self-critiques and fills gaps.
-            </p>
-          </div>
-          <div
-            className="rounded-[10px] p-[22px] relative overflow-hidden transition-all"
-            style={{
-              direction: "ltr",
-              border: "1px solid var(--landing-line)",
-              background: "var(--landing-card)",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = "var(--landing-line-h)";
-              e.currentTarget.style.boxShadow =
-                "0 0 40px var(--landing-pop-glow)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = "var(--landing-line)";
-              e.currentTarget.style.boxShadow = "none";
-            }}
-          >
-            <div
-              className="gantt-container"
-              style={{ fontFamily: "'Azeret Mono', monospace", fontSize: 10 }}
-            >
-              {GANTT_ROWS.map((row) => (
-                <div key={row.label} className="flex items-center gap-2 py-1.5">
-                  <div
-                    className="w-[70px] shrink-0 text-right"
-                    style={{ color: row.color }}
-                  >
-                    {row.label}
+                    <span
+                      className="material-symbols-outlined shrink-0"
+                      style={{ fontSize: 14 }}
+                    >
+                      verified
+                    </span>
+                    <span className="truncate">
+                      Đã đồng bộ chỉ mục ngữ nghĩa
+                    </span>
                   </div>
+                </div>
+
+                {/* Chat col */}
+                <div className="p-4 md:px-6" style={{ fontSize: 12 }}>
                   <div
-                    className="gantt-bar-wrap flex-1 h-4 rounded-[3px] overflow-hidden"
-                    style={
-                      {
-                        background: "var(--landing-surface)",
-                        "--w": row.w,
-                      } as React.CSSProperties
-                    }
+                    className="flex items-center gap-1.5 mb-3.5 font-semibold"
+                    style={{
+                      fontFamily: "var(--font-jbm), monospace",
+                      fontSize: 10,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.1em",
+                      color: "var(--landing-dim)",
+                    }}
                   >
-                    <div
-                      className="gantt-bar"
-                      style={{ background: row.color }}
+                    <span>Hỏi–đáp theo ngữ cảnh</span>
+                    <span
+                      className="flex-1 h-px"
+                      style={{ background: "var(--landing-line)" }}
                     />
                   </div>
                   <div
-                    className="text-[9px] w-7 shrink-0"
-                    style={{ color: "var(--landing-dim)" }}
+                    className="px-3.5 py-2.5 rounded-xl mb-3 max-w-[92%] text-[12px] font-medium"
+                    style={{
+                      background: "var(--landing-tag-bg)",
+                      border: "1px solid var(--landing-line)",
+                      color: "var(--landing-ink)",
+                      lineHeight: 1.5,
+                    }}
                   >
-                    {row.time}
+                    Hãy giải thích chuẩn hoá dữ liệu cấp 3 (3NF) và cho ví dụ.
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== FEATURE: AUDIO ==================== */}
-      <section
-        className="relative z-10 mx-auto"
-        style={{ maxWidth: 1100, padding: "0 40px 140px" }}
-      >
-        <div className="grid md:grid-cols-2 gap-16 items-center landing-reveal">
-          <div>
-            <div
-              className="mb-2.5"
-              style={{
-                fontFamily: "'Azeret Mono', monospace",
-                fontSize: 10,
-                textTransform: "uppercase",
-                letterSpacing: "0.18em",
-                color: "var(--landing-purple)",
-              }}
-            >
-              STUDIO
-            </div>
-            <h2
-              className="mb-4"
-              style={{
-                fontFamily: "'Bricolage Grotesque', sans-serif",
-                fontSize: "clamp(26px, 3vw, 38px)",
-                fontWeight: 700,
-                letterSpacing: "-0.03em",
-                lineHeight: 1.08,
-              }}
-            >
-              Your research,
-              <br />
-              as a podcast.
-            </h2>
-            <p
-              className="text-[13px] leading-[1.8] max-w-[400px]"
-              style={{ color: "var(--landing-mid)" }}
-            >
-              Two AI hosts discuss your sources naturally. Deepgram neural
-              voices. Choose episode length. Focus on specific topics.
-            </p>
-          </div>
-          <div
-            className="rounded-[10px] p-[22px] relative overflow-hidden transition-all"
-            style={{
-              border: "1px solid var(--landing-line)",
-              background: "var(--landing-card)",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = "var(--landing-line-h)";
-              e.currentTarget.style.boxShadow =
-                "0 0 40px var(--landing-pop-glow)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = "var(--landing-line)";
-              e.currentTarget.style.boxShadow = "none";
-            }}
-          >
-            {/* Speakers */}
-            <div className="flex items-start gap-2.5 py-[7px]">
-              <div
-                className="w-2 h-2 rounded-full mt-[5px] shrink-0"
-                style={{ background: "var(--landing-pop)" }}
-              />
-              <div>
-                <div
-                  style={{
-                    fontFamily: "'Azeret Mono', monospace",
-                    fontSize: 10,
-                    fontWeight: 600,
-                    color: "var(--landing-ink)",
-                  }}
-                >
-                  ALEX
-                </div>
-                <div
-                  className="text-[11px] italic mt-0.5"
-                  style={{ color: "var(--landing-mid)" }}
-                >
-                  &quot;The metabolome emerged as the top predictor...&quot;
-                </div>
-              </div>
-            </div>
-            <div className="flex items-start gap-2.5 py-[7px]">
-              <div
-                className="w-2 h-2 rounded-full mt-[5px] shrink-0"
-                style={{ background: "var(--landing-purple)" }}
-              />
-              <div>
-                <div
-                  style={{
-                    fontFamily: "'Azeret Mono', monospace",
-                    fontSize: 10,
-                    fontWeight: 600,
-                    color: "var(--landing-ink)",
-                  }}
-                >
-                  SAM
-                </div>
-                <div
-                  className="text-[11px] italic mt-0.5"
-                  style={{ color: "var(--landing-mid)" }}
-                >
-                  &quot;Wait — so it outperforms genomics alone?&quot;
-                </div>
-              </div>
-            </div>
-
-            {/* Waveform player */}
-            <div
-              className="flex items-center gap-3 mt-3.5 p-3 rounded-lg"
-              style={{
-                background: "var(--landing-tag-bg)",
-                border: "1px solid rgba(123,143,239,0.04)",
-              }}
-            >
-              <button
-                onClick={toggleWave}
-                className="w-9 h-9 rounded-full shrink-0 flex items-center justify-center cursor-pointer transition-transform hover:scale-110"
-                style={{
-                  background: "var(--landing-pop)",
-                  boxShadow: "0 0 16px var(--landing-pop-glow)",
-                }}
-              >
-                <span
-                  className="material-symbols-outlined icon-filled"
-                  style={{ fontSize: 18, color: "white" }}
-                >
-                  {waveIsPlaying ? "pause" : "play_arrow"}
-                </span>
-              </button>
-              <div className="flex-1">
-                <div
-                  ref={waveBarsRef}
-                  className="flex items-end gap-[1.5px] h-6"
-                />
-                <div
-                  className="h-[3px] rounded-sm mt-1.5 relative cursor-pointer"
-                  style={{ background: "var(--landing-surface)" }}
-                >
                   <div
-                    ref={waveFillRef}
-                    className="h-full rounded-sm"
-                    style={{ background: "var(--landing-pop)", width: "0%" }}
+                    ref={aiMsgRef}
+                    className="d-msg-ai px-3.5 py-3 rounded-xl max-w-[96%] min-h-[84px] text-[12px]"
+                    style={{
+                      background: "var(--landing-surface)",
+                      border: "1px solid var(--landing-line)",
+                      color: "var(--landing-mid)",
+                      lineHeight: 1.7,
+                    }}
                   />
                   <div
-                    ref={waveThumbRef}
-                    className="absolute -top-[3px] w-[9px] h-[9px] rounded-full"
+                    ref={pipelineRef}
+                    className="mt-3.5 px-3 py-2.5 rounded-lg"
                     style={{
-                      background: "var(--landing-pop)",
-                      left: "0%",
-                      transform: "translateX(-50%)",
-                      boxShadow: "0 0 6px var(--landing-pop-glow)",
+                      background: "var(--landing-tag-bg)",
+                      border: "1px solid var(--landing-line)",
+                      fontFamily: "var(--font-jbm), monospace",
+                      fontSize: 10,
+                      lineHeight: 1.9,
                     }}
                   />
                 </div>
-                <div
-                  className="flex justify-between mt-1"
-                  style={{
-                    fontFamily: "'Azeret Mono', monospace",
-                    fontSize: 10,
-                    color: "var(--landing-dim)",
-                  }}
-                >
-                  <span ref={waveTimeRef}>0:00</span>
-                  <span>8:47</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* ==================== FEATURE: TOOLS ==================== */}
-      <section
-        className="relative z-10 mx-auto"
-        style={{ maxWidth: 1100, padding: "0 40px 140px" }}
-      >
-        <div
-          className="grid md:grid-cols-2 gap-16 items-center landing-reveal"
-          style={{ direction: "rtl" }}
-        >
-          <div style={{ direction: "ltr" }}>
-            <div
-              className="mb-2.5"
-              style={{
-                fontFamily: "'Azeret Mono', monospace",
-                fontSize: 10,
-                textTransform: "uppercase",
-                letterSpacing: "0.18em",
-                color: "var(--landing-amber)",
-              }}
-            >
-              TRANSFORM
-            </div>
-            <h2
-              className="mb-4"
-              style={{
-                fontFamily: "'Bricolage Grotesque', sans-serif",
-                fontSize: "clamp(26px, 3vw, 38px)",
-                fontWeight: 700,
-                letterSpacing: "-0.03em",
-                lineHeight: 1.08,
-              }}
-            >
-              Seven tools.
-              <br />
-              Zero hallucinations.
-            </h2>
-            <p
-              className="text-[13px] leading-[1.8] max-w-[400px]"
-              style={{ color: "var(--landing-mid)" }}
-            >
-              Every output is from your actual sources. Interactive mind maps.
-              Quizzes with AI study summaries. Flashcards with keyboard nav.
-            </p>
-          </div>
-          <div
-            className="rounded-[10px] p-[22px] relative overflow-hidden transition-all"
-            style={{
-              direction: "ltr",
-              border: "1px solid var(--landing-line)",
-              background: "var(--landing-card)",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = "var(--landing-line-h)";
-              e.currentTarget.style.boxShadow =
-                "0 0 40px var(--landing-pop-glow)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = "var(--landing-line)";
-              e.currentTarget.style.boxShadow = "none";
-            }}
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-[5px]">
-              {TOOLS.map((tool) => (
+                {/* Studio col */}
                 <div
-                  key={tool.label}
-                  className={`group flex items-center gap-[7px] px-[11px] py-[9px] rounded-[6px] text-[11px] transition-colors relative overflow-hidden cursor-default ${tool.span ? "md:col-span-2" : ""}`}
-                  style={{
-                    border: "1px solid var(--landing-line)",
-                    color: "var(--landing-mid)",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = "var(--landing-line-h)";
-                    e.currentTarget.style.color = "var(--landing-ink)";
-                    e.currentTarget.style.background = "var(--landing-surface)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = "var(--landing-line)";
-                    e.currentTarget.style.color = "var(--landing-mid)";
-                    e.currentTarget.style.background = "transparent";
-                  }}
+                  className="p-4 text-[12px] border-t md:border-t-0 md:border-l"
+                  style={{ borderColor: "var(--landing-line)" }}
                 >
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ fontSize: 15, color: tool.color }}
-                  >
-                    {tool.icon}
-                  </span>
-                  {tool.label}
-                  <span
-                    className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity text-right"
+                  <div
+                    className="flex items-center gap-1.5 mb-3.5 font-semibold"
                     style={{
-                      fontFamily: "'Azeret Mono', monospace",
-                      fontSize: 7,
+                      fontFamily: "var(--font-jbm), monospace",
+                      fontSize: 10,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.1em",
                       color: "var(--landing-dim)",
-                      lineHeight: 1.3,
-                      whiteSpace: "pre-line",
                     }}
                   >
-                    {tool.preview}
-                  </span>
+                    <span>Công cụ Studio</span>
+                    <span
+                      className="flex-1 h-px"
+                      style={{ background: "var(--landing-line)" }}
+                    />
+                  </div>
+                  {[
+                    {
+                      icon: "smart_display",
+                      label: "Video bài giảng",
+                      hl: true,
+                      filled: true,
+                    },
+                    {
+                      icon: "school",
+                      label: "Ngân hàng câu hỏi Bloom",
+                      hl: true,
+                      filled: false,
+                    },
+                    {
+                      icon: "quiz",
+                      label: "Đề kiểm tra",
+                      hl: false,
+                      filled: false,
+                    },
+                    {
+                      icon: "menu_book",
+                      label: "Hướng dẫn ôn tập",
+                      hl: false,
+                      filled: false,
+                    },
+                    {
+                      icon: "account_tree",
+                      label: "Sơ đồ tư duy",
+                      hl: false,
+                      filled: false,
+                    },
+                    {
+                      icon: "style",
+                      label: "Thẻ ghi nhớ",
+                      hl: false,
+                      filled: false,
+                    },
+                  ].map((t) => (
+                    <div
+                      key={t.label}
+                      className="flex items-center gap-2 px-2.5 py-2 rounded-[6px] mb-1.5 text-[11px] transition-colors"
+                      style={{
+                        border: "1px solid var(--landing-line)",
+                        background: t.hl
+                          ? "var(--landing-tag-bg)"
+                          : "transparent",
+                        color: t.hl
+                          ? "var(--landing-ink)"
+                          : "var(--landing-mid)",
+                      }}
+                    >
+                      <span
+                        className={`material-symbols-outlined shrink-0 ${t.filled ? "icon-filled" : ""}`}
+                        style={{
+                          fontSize: 15,
+                          color: t.hl
+                            ? "var(--landing-pop)"
+                            : "var(--landing-dim)",
+                        }}
+                      >
+                        {t.icon}
+                      </span>
+                      <span className="truncate">{t.label}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ==================== STEPS ==================== */}
-      <section id="about"
-        className="relative z-10 mx-auto"
-        style={{ maxWidth: 1100, padding: "0 40px 140px" }}
-      >
-        <div className="mb-14 landing-reveal">
-          <div
-            className="mb-2.5"
-            style={{
-              fontFamily: "'Azeret Mono', monospace",
-              fontSize: 10,
-              textTransform: "uppercase",
-              letterSpacing: "0.18em",
-              color: "var(--landing-pop)",
-            }}
-          >
-            HOW IT WORKS
-          </div>
-          <h2
-            style={{
-              fontFamily: "'Bricolage Grotesque', sans-serif",
-              fontSize: "clamp(26px, 3vw, 38px)",
-              fontWeight: 700,
-              letterSpacing: "-0.03em",
-              lineHeight: 1.08,
-            }}
-          >
-            Three steps. No magic.
-          </h2>
-        </div>
+        {/* Hero fade */}
         <div
-          className="grid md:grid-cols-3 overflow-hidden"
+          aria-hidden="true"
+          className="h-[80px] -mt-[80px] relative z-[11] pointer-events-none"
           style={{
-            gap: 1,
-            background: "var(--landing-line)",
-            borderRadius: 10,
-            border: "1px solid var(--landing-line)",
+            background:
+              "linear-gradient(to bottom, transparent, var(--landing-bg))",
+          }}
+        />
+
+        {/* ==================== DOUBLE MARQUEE ==================== */}
+        <div
+          className="relative z-10 overflow-hidden py-2.5"
+          style={{
+            borderTop: "1px solid var(--landing-line)",
+            borderBottom: "1px solid var(--landing-line)",
           }}
         >
-          {[
-            {
-              n: "01",
-              icon: "upload_file",
-              title: "Bring your sources",
-              body: "PDFs, links, or let Deep Research find them. Semantic chunking + contextual embeddings.",
-            },
-            {
-              n: "02",
-              icon: "chat",
-              title: "Chat, grounded",
-              body: "Every answer cites the exact chunk. Query expansion + LLM reranking for precision.",
-            },
-            {
-              n: "03",
-              icon: "auto_awesome",
-              title: "Generate outputs",
-              body: "Podcasts, mind maps, quizzes, flashcards — from your sources, not hallucinated.",
-            },
-          ].map((step, i) => (
-            <div
-              key={step.n}
-              className={`step-card relative transition-colors`}
-              style={{
-                background: "var(--landing-bg)",
-                padding: "40px 28px",
-                transitionDelay: `${i * 0.1}s`,
-              }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = "var(--landing-bg2)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = "var(--landing-bg)")
-              }
-            >
-              <div
-                className="absolute top-4 right-5"
-                style={{
-                  fontFamily: "'Bricolage Grotesque', sans-serif",
-                  fontSize: 72,
-                  fontWeight: 800,
-                  letterSpacing: "-0.06em",
-                  lineHeight: 1,
-                  color: isDark
-                    ? "rgba(255,255,255,0.025)"
-                    : "var(--landing-surface)",
-                }}
-              >
-                {step.n}
-              </div>
-              <div
-                className="step-icon w-9 h-9 rounded-lg flex items-center justify-center mb-3.5 transition-transform"
-                style={{
-                  background: "var(--landing-tag-bg)",
-                  border: "1px solid rgba(123,143,239,0.08)",
-                }}
-              >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ fontSize: 18, color: "var(--landing-pop)" }}
-                >
-                  {step.icon}
+          <div className="marquee-row" style={{ color: "var(--landing-dim)" }}>
+            <div className="inner">
+              {MARQUEE_ROW_1.map((item) => (
+                <span key={`r1-a-${item}`}>
+                  <span className="px-[18px]">{item}</span>
+                  <span className="sep" style={{ color: "var(--landing-pop)" }}>
+                    /
+                  </span>
                 </span>
-              </div>
-              <h3
-                className="mb-1.5"
-                style={{
-                  fontFamily: "'Bricolage Grotesque', sans-serif",
-                  fontSize: 16,
-                  fontWeight: 700,
-                  letterSpacing: "-0.02em",
-                }}
-              >
-                {step.title}
-              </h3>
-              <p
-                className="text-[12px] leading-[1.65]"
-                style={{ color: "var(--landing-mid)" }}
-              >
-                {step.body}
-              </p>
+              ))}
+              {MARQUEE_ROW_1.map((item) => (
+                <span key={`r1-b-${item}`} aria-hidden="true">
+                  <span className="px-[18px]">{item}</span>
+                  <span className="sep" style={{ color: "var(--landing-pop)" }}>
+                    /
+                  </span>
+                </span>
+              ))}
             </div>
-          ))}
+          </div>
+          <div className="marquee-row" style={{ color: "var(--landing-dim)" }}>
+            <div className="inner">
+              {MARQUEE_ROW_2.map((item) => (
+                <span key={`r2-a-${item}`}>
+                  <span className="px-[18px]">{item}</span>
+                  <span className="sep" style={{ color: "var(--landing-pop)" }}>
+                    /
+                  </span>
+                </span>
+              ))}
+              {MARQUEE_ROW_2.map((item) => (
+                <span key={`r2-b-${item}`} aria-hidden="true">
+                  <span className="px-[18px]">{item}</span>
+                  <span className="sep" style={{ color: "var(--landing-pop)" }}>
+                    /
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
-      </section>
 
-      {/* ==================== TESTIMONIALS ==================== */}
-      <section
-        className="relative z-10 overflow-hidden"
-        style={{ padding: "60px 0 140px" }}
-      >
-        <div
-          className="mx-auto mb-12 landing-reveal"
-          style={{ maxWidth: 1100, padding: "0 40px" }}
+        {/* ==================== CORE CAPABILITIES (REPLACES UNVERIFIED STATS) ==================== */}
+        <section
+          aria-label="Năng lực cốt lõi"
+          className="relative z-10 mx-auto mt-14 sm:mt-20 max-w-[1100px] px-4 sm:px-6 md:px-10 landing-reveal"
         >
           <div
-            className="mb-2.5"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-xl"
             style={{
-              fontFamily: "'Azeret Mono', monospace",
-              fontSize: 10,
-              textTransform: "uppercase",
-              letterSpacing: "0.18em",
-              color: "var(--landing-pop)",
+              gap: 1,
+              background: "var(--landing-line)",
+              border: "1px solid var(--landing-line)",
             }}
           >
-            TESTIMONIALS
+            {PRODUCT_PILLARS.map((pillar) => (
+              <div
+                key={pillar.title}
+                className="p-6 flex flex-col justify-between transition-colors"
+                style={{
+                  background: "var(--landing-bg)",
+                }}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span
+                      className="w-9 h-9 rounded-lg flex items-center justify-center"
+                      style={{
+                        background: "var(--landing-tag-bg)",
+                        color: "var(--landing-pop)",
+                      }}
+                    >
+                      <span className="material-symbols-outlined text-[18px]">
+                        {pillar.icon}
+                      </span>
+                    </span>
+                    <span
+                      className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold"
+                      style={{
+                        background: "var(--landing-surface)",
+                        color: "var(--landing-pop)",
+                        border: "1px solid var(--landing-line)",
+                      }}
+                    >
+                      {pillar.badge}
+                    </span>
+                  </div>
+                  <h2 className="text-sm font-bold mb-1.5">{pillar.title}</h2>
+                  <p
+                    className="text-xs leading-relaxed"
+                    style={{ color: "var(--landing-mid)" }}
+                  >
+                    {pillar.desc}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
-          <h2
-            style={{
-              fontFamily: "'Bricolage Grotesque', sans-serif",
-              fontSize: "clamp(26px, 3vw, 38px)",
-              fontWeight: 700,
-              letterSpacing: "-0.03em",
-              lineHeight: 1.08,
-            }}
-          >
-            What researchers say.
-          </h2>
-        </div>
-        <div className="test-track">
-          {[...TESTIMONIALS, ...TESTIMONIALS].map((t, i) => (
+        </section>
+
+        {/* ==================== FEATURE 1: CONTEXTUAL Q&A ==================== */}
+        <section
+          id="features"
+          className="relative z-10 mx-auto max-w-[1100px] px-4 sm:px-6 md:px-10 py-16 sm:py-24 md:py-28"
+        >
+          <div className="grid md:grid-cols-2 gap-10 md:gap-16 items-center landing-reveal">
+            <div>
+              <div
+                className="mb-2.5 font-semibold"
+                style={{
+                  fontFamily: "var(--font-jbm), monospace",
+                  fontSize: 11,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.14em",
+                  color: "var(--landing-pop)",
+                }}
+              >
+                HỎI – ĐÁP THEO NGỮ CẢNH
+              </div>
+              <h2 className="mb-4 text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight leading-tight">
+                Không chỉ tìm từ khoá.
+                <br />
+                Hiểu sâu nội dung bài giảng.
+              </h2>
+              <p
+                className="text-sm leading-relaxed max-w-[440px]"
+                style={{ color: "var(--landing-mid)" }}
+              >
+                Giáo trình và slide được phân đoạn theo cấu trúc mục lục, kết
+                hợp tìm kiếm ngữ nghĩa để trích xuất đúng nội dung bài học. Mỗi
+                câu trả lời đều gắn kèm trích dẫn nguồn và mốc thời gian trong
+                video bài giảng.
+              </p>
+            </div>
             <div
-              key={i}
-              className="shrink-0 w-[360px] rounded-[10px] p-6 transition-all"
+              className="rounded-xl p-4 sm:p-6 relative overflow-hidden transition-colors"
               style={{
                 border: "1px solid var(--landing-line)",
                 background: "var(--landing-card)",
               }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = "var(--landing-line-h)";
-                e.currentTarget.style.boxShadow =
-                  "0 0 30px var(--landing-pop-glow)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = "var(--landing-line)";
-                e.currentTarget.style.boxShadow = "none";
+            >
+              <div className="rag-col relative pl-0 sm:pl-6">
+                <div
+                  className="hidden sm:block absolute left-[11px] top-4 bottom-4 w-px"
+                  style={{
+                    background:
+                      "linear-gradient(to bottom, var(--landing-pop), var(--landing-teal), var(--landing-amber), #34d399)",
+                    opacity: 0.25,
+                  }}
+                />
+                {RAG_ROWS.map((row) => (
+                  <div
+                    key={row.tag}
+                    className="rag-row flex flex-wrap sm:flex-nowrap items-center gap-2.5 px-3 py-2.5 rounded-lg mb-2 transition-colors"
+                    data-delay={row.delay}
+                    style={{
+                      border: "1px solid var(--landing-line)",
+                      fontFamily: "var(--font-jbm), monospace",
+                      fontSize: 11,
+                      color: "var(--landing-mid)",
+                      background: "var(--landing-surface)",
+                    }}
+                  >
+                    <span
+                      className="material-symbols-outlined shrink-0"
+                      style={{ fontSize: 16, color: row.color }}
+                    >
+                      {row.icon}
+                    </span>
+                    <span
+                      className="inline-block px-2 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide shrink-0"
+                      style={{
+                        background:
+                          row.tagClass === "t-pop"
+                            ? "var(--landing-tag-bg)"
+                            : row.tagClass === "t-teal"
+                              ? "rgba(45,212,191,0.12)"
+                              : row.tagClass === "t-amber"
+                                ? "rgba(251,191,36,0.12)"
+                                : "rgba(52,211,153,0.12)",
+                        color: row.color,
+                      }}
+                    >
+                      {row.tag}
+                    </span>
+                    <span className="break-words">{row.text}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== FEATURE 2: TEACHING WORKFLOW ==================== */}
+        <section
+          id="solutions"
+          className="relative z-10 mx-auto max-w-[1100px] px-4 sm:px-6 md:px-10 pb-16 sm:pb-24 md:pb-28"
+        >
+          <div className="grid md:grid-cols-2 gap-10 md:gap-16 items-center landing-reveal">
+            <div className="md:order-2">
+              <div
+                className="mb-2.5 font-semibold"
+                style={{
+                  fontFamily: "var(--font-jbm), monospace",
+                  fontSize: 11,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.14em",
+                  color: "var(--landing-teal)",
+                }}
+              >
+                SOẠN GIẢNG &amp; ĐÁNH GIÁ
+              </div>
+              <h2 className="mb-4 text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight leading-tight">
+                Tự động hoá quy trình
+                <br />
+                chuẩn bị học liệu &amp; đề thi.
+              </h2>
+              <p
+                className="text-sm leading-relaxed max-w-[440px]"
+                style={{ color: "var(--landing-mid)" }}
+              >
+                Từ giáo trình môn học, hệ thống hỗ trợ trích xuất kịch bản
+                thuyết giảng, khởi tạo ngân hàng câu hỏi theo 6 mức độ nhận thức
+                Bloom, chấm điểm bài làm tự động và xuất tệp chuẩn Moodle XML.
+              </p>
+            </div>
+            <div
+              className="md:order-1 rounded-xl p-4 sm:p-6 relative overflow-hidden transition-colors"
+              style={{
+                border: "1px solid var(--landing-line)",
+                background: "var(--landing-card)",
               }}
             >
               <div
-                className="text-[12px] tracking-widest mb-3.5"
-                style={{ color: "var(--landing-amber)" }}
+                className="gantt-container space-y-2"
+                style={{
+                  fontFamily: "var(--font-jbm), monospace",
+                  fontSize: 10,
+                }}
               >
-                &#9733;&#9733;&#9733;&#9733;&#9733;
+                {GANTT_ROWS.map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex items-center gap-2.5 py-1"
+                  >
+                    <div
+                      className="w-[82px] sm:w-[92px] shrink-0 text-right font-semibold truncate"
+                      style={{ color: row.color }}
+                    >
+                      {row.label}
+                    </div>
+                    <div
+                      className="gantt-bar-wrap flex-1 h-4 rounded overflow-hidden"
+                      style={
+                        {
+                          background: "var(--landing-surface)",
+                          "--w": row.w,
+                        } as React.CSSProperties
+                      }
+                    >
+                      <div
+                        className="gantt-bar"
+                        style={{ background: row.color }}
+                      />
+                    </div>
+                    <div
+                      className="text-[10px] w-16 sm:w-20 shrink-0 text-right truncate"
+                      style={{ color: "var(--landing-mid)" }}
+                    >
+                      {row.note}
+                    </div>
+                  </div>
+                ))}
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== FEATURE 3: VIDEO & AUDIO STUDIO ==================== */}
+        <section className="relative z-10 mx-auto max-w-[1100px] px-4 sm:px-6 md:px-10 pb-16 sm:pb-24 md:pb-28">
+          <div className="grid md:grid-cols-2 gap-10 md:gap-16 items-center landing-reveal">
+            <div>
+              <div
+                className="mb-2.5 font-semibold"
+                style={{
+                  fontFamily: "var(--font-jbm), monospace",
+                  fontSize: 11,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.14em",
+                  color: "var(--landing-purple)",
+                }}
+              >
+                VIDEO STUDIO &amp; AUDIO
+              </div>
+              <h2 className="mb-4 text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight leading-tight">
+                Bài giảng sinh động
+                <br />
+                từ giáo trình của bạn.
+              </h2>
               <p
-                className="text-[13px] leading-[1.7] mb-4"
+                className="text-sm leading-relaxed max-w-[440px]"
                 style={{ color: "var(--landing-mid)" }}
               >
-                {t.q}
+                Tạo video bài giảng với hình đại diện giảng viên AI, slide minh
+                hoạ theo từng phần và phụ đề WebVTT/SRT. Hỗ trợ thêm chế độ tóm
+                tắt âm thanh hai giọng đọc để sinh viên ôn tập thuận tiện.
               </p>
-              <div className="flex items-center gap-2.5">
+            </div>
+            <div
+              className="rounded-xl p-4 sm:p-6 relative overflow-hidden transition-colors"
+              style={{
+                border: "1px solid var(--landing-line)",
+                background: "var(--landing-card)",
+              }}
+            >
+              {/* Speakers */}
+              <div className="flex items-start gap-2.5 py-2">
                 <div
-                  className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
+                  className="w-2 h-2 rounded-full mt-1.5 shrink-0"
                   style={{ background: "var(--landing-pop)" }}
-                >
-                  {t.initials}
-                </div>
+                />
                 <div>
-                  <div className="text-[12px] font-semibold">{t.name}</div>
                   <div
-                    className="text-[10px]"
                     style={{
-                      color: "var(--landing-dim)",
-                      fontFamily: "'Azeret Mono', monospace",
+                      fontFamily: "var(--font-jbm), monospace",
+                      fontSize: 10,
+                      fontWeight: 600,
+                      color: "var(--landing-ink)",
                     }}
                   >
-                    {t.role}
+                    GIẢNG VIÊN AI
+                  </div>
+                  <div
+                    className="text-xs italic mt-0.5 leading-relaxed"
+                    style={{ color: "var(--landing-mid)" }}
+                  >
+                    &ldquo;Trong Chương 3, trọng tâm là phân biệt phụ thuộc hàm
+                    đầy đủ và phụ thuộc bắc cầu khi thiết kế lược đồ cơ sở dữ
+                    liệu...&rdquo;
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5 py-2">
+                <div
+                  className="w-2 h-2 rounded-full mt-1.5 shrink-0"
+                  style={{ background: "var(--landing-purple)" }}
+                />
+                <div>
+                  <div
+                    style={{
+                      fontFamily: "var(--font-jbm), monospace",
+                      fontSize: 10,
+                      fontWeight: 600,
+                      color: "var(--landing-ink)",
+                    }}
+                  >
+                    TRỢ GIẢNG AI
+                  </div>
+                  <div
+                    className="text-xs italic mt-0.5 leading-relaxed"
+                    style={{ color: "var(--landing-mid)" }}
+                  >
+                    &ldquo;Chúng ta hãy xem ví dụ tách bảng SinhVien_Khoa ngay
+                    trên slide tiếp theo để đạt dạng chuẩn 3NF.&rdquo;
+                  </div>
+                </div>
+              </div>
+
+              {/* Waveform player */}
+              <div
+                className="flex items-center gap-3 mt-3.5 p-3 rounded-lg"
+                style={{
+                  background: "var(--landing-tag-bg)",
+                  border: "1px solid var(--landing-line)",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={toggleWave}
+                  aria-label={
+                    waveIsPlaying
+                      ? "Tạm dừng mô phỏng âm thanh bài giảng"
+                      : "Phát mô phỏng âm thanh bài giảng"
+                  }
+                  className="w-9 h-9 rounded-full shrink-0 flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
+                  style={{
+                    background: "var(--landing-pop)",
+                    boxShadow: "0 0 16px var(--landing-pop-glow)",
+                  }}
+                >
+                  <span
+                    className="material-symbols-outlined icon-filled"
+                    style={{ fontSize: 18, color: "white" }}
+                  >
+                    {waveIsPlaying ? "pause" : "play_arrow"}
+                  </span>
+                </button>
+                <div className="flex-1 min-w-0">
+                  <div
+                    ref={waveBarsRef}
+                    aria-hidden="true"
+                    className="flex items-end gap-[1.5px] h-6 overflow-hidden"
+                  />
+                  <div
+                    className="h-[3px] rounded-sm mt-1.5 relative"
+                    style={{ background: "var(--landing-surface)" }}
+                  >
+                    <div
+                      ref={waveFillRef}
+                      className="h-full rounded-sm"
+                      style={{ background: "var(--landing-pop)", width: "0%" }}
+                    />
+                    <div
+                      ref={waveThumbRef}
+                      className="absolute -top-[3px] w-[9px] h-[9px] rounded-full"
+                      style={{
+                        background: "var(--landing-pop)",
+                        left: "0%",
+                        transform: "translateX(-50%)",
+                        boxShadow: "0 0 6px var(--landing-pop-glow)",
+                      }}
+                    />
+                  </div>
+                  <div
+                    className="flex justify-between mt-1"
+                    style={{
+                      fontFamily: "var(--font-jbm), monospace",
+                      fontSize: 10,
+                      color: "var(--landing-dim)",
+                    }}
+                  >
+                    <span ref={waveTimeRef}>0:00</span>
+                    <span>8:47</span>
                   </div>
                 </div>
               </div>
             </div>
-          ))}
-        </div>
-      </section>
+          </div>
+        </section>
 
-      {/* ==================== CTA ==================== */}
-      <section
-        className="relative z-10 text-center overflow-hidden landing-reveal"
-        style={{ padding: "100px 40px 140px" }}
-      >
-        {/* Floating orbs */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div
-            className="absolute rounded-full"
-            style={{
-              width: 120,
-              height: 120,
-              top: "20%",
-              left: "15%",
-              background: "var(--landing-pop)",
-              opacity: 0.03,
-              animation: "float 8s ease-in-out infinite",
-            }}
-          />
-          <div
-            className="absolute rounded-full"
-            style={{
-              width: 80,
-              height: 80,
-              top: "60%",
-              right: "20%",
-              background: "var(--landing-pop)",
-              opacity: 0.03,
-              animation: "float 8s ease-in-out infinite",
-              animationDelay: "-3s",
-            }}
-          />
-          <div
-            className="absolute rounded-full"
-            style={{
-              width: 60,
-              height: 60,
-              top: "30%",
-              right: "10%",
-              background: "var(--landing-purple)",
-              opacity: 0.02,
-              animation: "float 8s ease-in-out infinite",
-              animationDelay: "-5s",
-            }}
-          />
-        </div>
+        {/* ==================== FEATURE 4: TOOLS ==================== */}
+        <section className="relative z-10 mx-auto max-w-[1100px] px-4 sm:px-6 md:px-10 pb-16 sm:pb-24 md:pb-28">
+          <div className="grid md:grid-cols-2 gap-10 md:gap-16 items-center landing-reveal">
+            <div className="md:order-2">
+              <div
+                className="mb-2.5 font-semibold"
+                style={{
+                  fontFamily: "var(--font-jbm), monospace",
+                  fontSize: 11,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.14em",
+                  color: "var(--landing-amber)",
+                }}
+              >
+                CÔNG CỤ HỌC TẬP
+              </div>
+              <h2 className="mb-4 text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight leading-tight">
+                Công cụ học tập
+                <br />
+                bám sát tài liệu nguồn.
+              </h2>
+              <p
+                className="text-sm leading-relaxed max-w-[440px]"
+                style={{ color: "var(--landing-mid)" }}
+              >
+                Mọi học liệu sinh ra đều dựa trực tiếp trên tài liệu bạn đã tải
+                lên: Video bài giảng, Ngân hàng câu hỏi theo thang Bloom, Đề
+                kiểm tra chấm điểm tự động, Sơ đồ tư duy và Thẻ ghi nhớ.
+              </p>
+            </div>
+            <div
+              className="md:order-1 rounded-xl p-4 sm:p-6 relative overflow-hidden transition-colors"
+              style={{
+                border: "1px solid var(--landing-line)",
+                background: "var(--landing-card)",
+              }}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {TOOLS.map((tool) => (
+                  <div
+                    key={tool.label}
+                    className={`flex flex-col justify-between gap-1 px-3 py-2.5 rounded-lg text-xs transition-colors ${tool.span ? "sm:col-span-2" : ""}`}
+                    style={{
+                      border: "1px solid var(--landing-line)",
+                      background: "var(--landing-surface)",
+                      color: "var(--landing-ink)",
+                    }}
+                  >
+                    <div className="flex items-center gap-2 font-semibold">
+                      <span
+                        className="material-symbols-outlined shrink-0"
+                        style={{ fontSize: 16, color: tool.color }}
+                      >
+                        {tool.icon}
+                      </span>
+                      <span>{tool.label}</span>
+                    </div>
+                    <div
+                      className="text-[11px] pl-6"
+                      style={{
+                        color: "var(--landing-mid)",
+                      }}
+                    >
+                      {tool.preview}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
 
-        <h2
-          className="relative"
-          style={{
-            fontFamily: "'Bricolage Grotesque', sans-serif",
-            fontSize: "clamp(32px, 5.5vw, 64px)",
-            fontWeight: 800,
-            letterSpacing: "-0.04em",
-            lineHeight: 0.95,
-            marginBottom: 16,
-          }}
+        {/* ==================== STEPS (#about) ==================== */}
+        <section
+          id="about"
+          className="relative z-10 mx-auto max-w-[1100px] px-4 sm:px-6 md:px-10 pb-16 sm:pb-24 md:pb-28"
         >
-          Start your first{" "}
-          <span style={{ color: "var(--landing-pop)" }}>notebook.</span>
-        </h2>
-        <p
-          className="text-[15px] mb-9 relative"
-          style={{ color: "var(--landing-mid)" }}
+          <div className="mb-10 sm:mb-14 landing-reveal">
+            <div
+              className="mb-2.5 font-semibold"
+              style={{
+                fontFamily: "var(--font-jbm), monospace",
+                fontSize: 11,
+                textTransform: "uppercase",
+                letterSpacing: "0.14em",
+                color: "var(--landing-pop)",
+              }}
+            >
+              QUY TRÌNH TRIỂN KHAI
+            </div>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight leading-tight">
+              Ba bước xây dựng lớp học thông minh.
+            </h2>
+          </div>
+          <div
+            className="grid grid-cols-1 md:grid-cols-3 overflow-hidden rounded-xl"
+            style={{
+              gap: 1,
+              background: "var(--landing-line)",
+              border: "1px solid var(--landing-line)",
+            }}
+          >
+            {[
+              {
+                n: "01",
+                icon: "upload_file",
+                title: "Tải lên học liệu môn học",
+                body: "Đưa giáo trình PDF, tài liệu Word, slide bài giảng hoặc ghi chú vào không gian lớp học để hệ thống phân tích và lập chỉ mục.",
+              },
+              {
+                n: "02",
+                icon: "auto_awesome",
+                title: "Khởi tạo bài giảng & câu hỏi",
+                body: "Tự động sinh kịch bản video bài giảng có phụ đề, xây dựng ngân hàng câu hỏi theo 6 mức độ Bloom và tạo đề kiểm tra không trùng lặp.",
+              },
+              {
+                n: "03",
+                icon: "school",
+                title: "Hỏi–đáp, chấm điểm & xuất LMS",
+                body: "Sinh viên hỏi–đáp theo ngữ cảnh kèm mốc thời gian video, làm bài kiểm tra chấm tự động và giảng viên xuất chuẩn Moodle XML.",
+              },
+            ].map((step) => (
+              <div
+                key={step.n}
+                className="step-card relative p-7 sm:p-9 transition-colors"
+                style={{
+                  background: "var(--landing-bg)",
+                }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="absolute top-4 right-5 select-none pointer-events-none"
+                  style={{
+                    fontSize: 64,
+                    fontWeight: 800,
+                    letterSpacing: "-0.06em",
+                    lineHeight: 1,
+                    color: isDark
+                      ? "rgba(255,255,255,0.04)"
+                      : "rgba(15,23,42,0.05)",
+                  }}
+                >
+                  {step.n}
+                </div>
+                <div
+                  className="step-icon w-10 h-10 rounded-lg flex items-center justify-center mb-4"
+                  style={{
+                    background: "var(--landing-tag-bg)",
+                    border: "1px solid var(--landing-line)",
+                  }}
+                >
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontSize: 20, color: "var(--landing-pop)" }}
+                  >
+                    {step.icon}
+                  </span>
+                </div>
+                <h3 className="mb-2 text-base font-bold tracking-tight">
+                  {step.title}
+                </h3>
+                <p
+                  className="text-xs leading-relaxed"
+                  style={{ color: "var(--landing-mid)" }}
+                >
+                  {step.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ==================== FAQ (#faq) ==================== */}
+        <section
+          id="faq"
+          className="relative z-10 mx-auto max-w-[1100px] px-4 sm:px-6 md:px-10 pb-16 sm:pb-24 md:pb-28"
         >
-          Free while in preview. No credit card.
-        </p>
-        <Link href="/auth/sign-up">
-          <button
-            className="inline-flex items-center gap-2 px-[30px] py-3.5 rounded-lg text-[15px] font-semibold cursor-pointer relative overflow-hidden transition-all hover:-translate-y-0.5"
+          <div className="mb-10 sm:mb-12 landing-reveal">
+            <div
+              className="mb-2.5 font-semibold"
+              style={{
+                fontFamily: "var(--font-jbm), monospace",
+                fontSize: 11,
+                textTransform: "uppercase",
+                letterSpacing: "0.14em",
+                color: "var(--landing-pop)",
+              }}
+            >
+              CÂU HỎI THƯỜNG GẶP
+            </div>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight leading-tight">
+              Giải đáp về AI Class Room.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 landing-reveal">
+            {FAQ_ITEMS.map((item) => (
+              <div
+                key={item.q}
+                className="rounded-xl p-5 sm:p-6 transition-colors"
+                style={{
+                  border: "1px solid var(--landing-line)",
+                  background: "var(--landing-card)",
+                }}
+              >
+                <h3 className="text-sm sm:text-base font-bold mb-2 flex items-start gap-2.5">
+                  <span
+                    className="material-symbols-outlined text-[18px] mt-0.5 shrink-0"
+                    style={{ color: "var(--landing-pop)" }}
+                  >
+                    help
+                  </span>
+                  <span>{item.q}</span>
+                </h3>
+                <p
+                  className="text-xs sm:text-sm leading-relaxed pl-7"
+                  style={{ color: "var(--landing-mid)" }}
+                >
+                  {item.a}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ==================== FINAL CTA ==================== */}
+        <section className="relative z-10 text-center overflow-hidden landing-reveal px-4 sm:px-6 md:px-10 py-16 sm:py-24">
+          <h2 className="relative text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight mb-4">
+            Bắt đầu lớp học thông minh{" "}
+            <span style={{ color: "var(--landing-pop)" }}>
+              đầu tiên của bạn.
+            </span>
+          </h2>
+          <p
+            className="text-sm sm:text-base mb-8 relative max-w-lg mx-auto"
+            style={{ color: "var(--landing-mid)" }}
+          >
+            Khởi tạo không gian học liệu, tạo bài giảng AI và ngân hàng câu hỏi
+            Bloom ngay hôm nay.
+          </p>
+          <Link
+            href="/auth/sign-up"
+            className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg text-sm sm:text-[15px] font-semibold relative overflow-hidden transition-transform hover:-translate-y-0.5"
             style={{
               background: "var(--landing-pop)",
-              color: "white",
-              border: "none",
+              color: "#ffffff",
               boxShadow:
-                "0 0 28px var(--landing-pop-glow), 0 2px 8px rgba(0,0,0,0.3)",
+                "0 0 28px var(--landing-pop-glow), 0 2px 8px rgba(0,0,0,0.25)",
             }}
-            onClick={handleRipple}
           >
             <span
               className="material-symbols-outlined"
@@ -2064,15 +1863,17 @@ export function LandingView() {
             >
               arrow_forward
             </span>
-            Create your account
-          </button>
-        </Link>
-      </section>
+            <span>Tạo tài khoản ngay</span>
+          </Link>
+        </section>
+      </main>
 
       {/* ==================== BACK TO TOP ==================== */}
       <button
+        type="button"
+        aria-label="Cuộn lên đầu trang"
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        className={`fixed bottom-7 right-7 z-[90] w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-all border-none ${showBackTop ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2.5"}`}
+        className={`fixed bottom-7 right-7 z-[90] w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-opacity border-none ${showBackTop ? "opacity-100" : "opacity-0 pointer-events-none"}`}
         style={{
           background: "var(--landing-pop)",
           color: "white",
@@ -2086,12 +1887,8 @@ export function LandingView() {
 
       <Footer />
 
-      {/* Global cursor glow style */}
+      {/* Scoped helper styles */}
       <style>{`
-        .landing-grain:hover #cursor-glow,
-        div:hover > .hover-parent-glow {
-          opacity: 1 !important;
-        }
         .d-cite {
           display: inline-flex;
           align-items: center;
@@ -2109,10 +1906,6 @@ export function LandingView() {
         .d-msg-ai strong {
           color: var(--landing-ink);
           font-weight: 600;
-        }
-        @media (max-width: 900px) {
-          .rag-col { padding-left: 0 !important; }
-          .rag-col > .absolute { display: none; }
         }
       `}</style>
     </div>
