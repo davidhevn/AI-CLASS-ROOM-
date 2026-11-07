@@ -35,6 +35,12 @@ type ProgressSnapshot = {
 type Length = "short" | "medium" | "long";
 type TtsProvider = "deepgram" | "kokoro";
 
+function ttsNotConfiguredMessage(en: boolean) {
+ return en
+ ? "No audio provider is configured. Connect Deepgram or ask an administrator to configure a hosted Kokoro server."
+ : "Chưa cấu hình dịch vụ tạo âm thanh. Hãy kết nối Deepgram hoặc nhờ quản trị viên cấu hình máy chủ Kokoro.";
+}
+
 type Stage =
  | "idle"
  | "generating-script"
@@ -316,10 +322,12 @@ export function AudioOverviewModal({
  const stageLabels = en ? STAGE_LABELS_EN : STAGE_LABELS_VI;
  const [length, setLength] = useState<Length>("medium");
  const [focus, setFocus] = useState("");
- // Default to Kokoro because it's local-first; the server falls back
- // to whichever provider it actually has if the user-selected one
- // isn't configured (a 400 with `available` comes back).
+ // Kept only as an initial placeholder. The availability request below
+ // immediately selects an actually configured provider for this user.
  const [ttsProvider, setTtsProvider] = useState<TtsProvider>("kokoro");
+ const [availableTtsProviders, setAvailableTtsProviders] = useState<
+ TtsProvider[] | null
+ >(null);
  const [stage, setStage] = useState<Stage>("idle");
  const [stageMsg, setStageMsg] = useState("");
  const [ttsProgress, setTtsProgress] = useState({ index: 0, total: 0 });
@@ -359,6 +367,39 @@ export function AudioOverviewModal({
  setStageMsg("Reattaching to running job...");
  }
  }, [open, reset, reattachId]);
+
+ // Provider availability is deployment- and user-specific. Fetch it before
+ // rendering the chooser so a Vercel deployment never presents local Kokoro
+ // as a working option when no backend exists.
+ useEffect(() => {
+ if (!open || reattachId) return;
+ let stale = false;
+ setAvailableTtsProviders(null);
+
+ fetch("/api/studio/audio-overview")
+ .then(async (res) => {
+ if (!res.ok) throw new Error(`HTTP ${res.status}`);
+ const body = (await res.json()) as { providers?: TtsProvider[] };
+ return (body.providers ?? []).filter(
+ (provider): provider is TtsProvider =>
+ provider === "kokoro" || provider === "deepgram",
+ );
+ })
+ .then((providers) => {
+ if (stale) return;
+ setAvailableTtsProviders(providers);
+ setTtsProvider((current) =>
+ providers.includes(current) ? current : (providers[0] ?? current),
+ );
+ })
+ .catch(() => {
+ if (!stale) setAvailableTtsProviders([]);
+ });
+
+ return () => {
+ stale = true;
+ };
+ }, [open, reattachId]);
 
  /**
  * Poll the row when reattached. We only enable this query while the
@@ -453,14 +494,17 @@ export function AudioOverviewModal({
  const rawBody = await res.text().catch(() => "");
  let parsedError: string | null = null;
  let parsedAvailable: TtsProvider[] | undefined;
+ let parsedCode: string | undefined;
  try {
  const body = JSON.parse(rawBody) as {
  error?: string;
+ code?: string;
  available?: TtsProvider[];
  };
  if (body?.error) {
  parsedError = body.error;
  parsedAvailable = body.available;
+ parsedCode = body.code;
  }
  } catch {
  // not JSON — `rawBody` carries whatever the server sent.
@@ -477,6 +521,9 @@ export function AudioOverviewModal({
  });
 
  if (parsedError) {
+ if (parsedCode === "TTS_NOT_CONFIGURED") {
+ throw new Error(ttsNotConfiguredMessage(en));
+ }
  const avail = parsedAvailable?.length
  ? ` Available: ${parsedAvailable.join(", ")}.`
  : "";
@@ -608,7 +655,7 @@ export function AudioOverviewModal({
  }
  }
  }
- }, [notebookId, length, focus, ttsProvider, reset, utils]);
+ }, [notebookId, length, focus, ttsProvider, reset, utils, en]);
 
  /**
  * Tell the server to cancel the in-flight job. We don't abort the
@@ -735,17 +782,29 @@ export function AudioOverviewModal({
  <div className="flex gap-2">
  {TTS_OPTIONS.map((opt) => {
  const active = ttsProvider === opt.value;
+ const unavailable =
+ availableTtsProviders === null ||
+ !availableTtsProviders.includes(opt.value);
  return (
  <button
  key={opt.value}
  type="button"
+ disabled={unavailable}
  onClick={() => setTtsProvider(opt.value)}
- title={en ? opt.hintEn : opt.hintVi}
+ title={
+ unavailable
+ ? en
+ ? "Not configured for this deployment"
+ : "Chưa được cấu hình cho môi trường này"
+ : en
+ ? opt.hintEn
+ : opt.hintVi
+ }
  className={`flex-1 px-3 py-2.5 rounded-xl text-sm font-medium transition-all border flex items-center justify-center gap-2 ${
  active
  ? "bg-accent-soft border-fg-accent/40 text-fg-accent shadow-sm"
  : "bg-elevated border-border-subtle text-fg-muted hover:bg-accent-soft dark:hover:bg-border-strong"
- }`}
+ } ${unavailable ? "opacity-45 cursor-not-allowed" : ""}`}
  >
  <span className="material-symbols-outlined text-base">
  {opt.icon}
@@ -755,12 +814,22 @@ export function AudioOverviewModal({
  );
  })}
  </div>
+ {availableTtsProviders === null ? (
+ <p className="mt-1.5 text-[11px] text-fg-muted leading-snug">
+ {en ? "Checking available voice engines..." : "Đang kiểm tra dịch vụ giọng nói..."}
+ </p>
+ ) : availableTtsProviders.length === 0 ? (
+ <p className="mt-1.5 text-[11px] text-danger leading-snug">
+ {ttsNotConfiguredMessage(en)}
+ </p>
+ ) : (
  <p className="mt-1.5 text-[11px] text-fg-muted leading-snug">
  {(() => {
  const found = TTS_OPTIONS.find((o) => o.value === ttsProvider);
  return en ? found?.hintEn : found?.hintVi;
  })()}
  </p>
+ )}
  </div>
 
  {/* Custom focus */}
@@ -792,7 +861,8 @@ export function AudioOverviewModal({
  <button
  type="button"
  onClick={run}
- className="w-full py-3.5 rounded-xl bg-accent hover:bg-accent-hover text-white text-sm font-semibold transition-all shadow-md shadow-accent/25 flex items-center justify-center gap-2"
+ disabled={availableTtsProviders === null || availableTtsProviders.length === 0}
+ className="w-full py-3.5 rounded-xl bg-accent hover:bg-accent-hover text-white text-sm font-semibold transition-all shadow-md shadow-accent/25 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
  >
  <span className="material-symbols-outlined text-lg">
  auto_awesome

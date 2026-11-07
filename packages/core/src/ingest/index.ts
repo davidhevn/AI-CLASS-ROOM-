@@ -10,6 +10,9 @@ import {
 } from "./embed";
 import { parseByMime, parseLink } from "./parse";
 
+export const NO_READABLE_TEXT_ERROR =
+  "No readable text could be extracted from this source. Try a text-based PDF or another URL.";
+
 async function setStatus(
   sourceId: string,
   status: string,
@@ -81,6 +84,12 @@ async function insertChunks(params: {
   return rows.length;
 }
 
+function requireInsertedChunks(count: number): void {
+  if (count === 0) {
+    throw new Error(NO_READABLE_TEXT_ERROR);
+  }
+}
+
 export async function ingestFile(params: {
   userId: string;
   sourceId: string;
@@ -97,13 +106,14 @@ export async function ingestFile(params: {
       params.filename,
     );
     await setStatus(params.sourceId, "embedding");
-    await insertChunks({
+    const insertedChunks = await insertChunks({
       userId: params.userId,
       sourceId: params.sourceId,
       notebookId: params.notebookId,
       text: parsed.text,
       sourceTitle: params.filename,
     });
+    requireInsertedChunks(insertedChunks);
     await coreDb()
       .update(sources)
       .set({
@@ -135,7 +145,7 @@ export async function ingestLink(params: {
     await setStatus(params.sourceId, "parsing");
     const parsed = await parseLink(params.url);
     await setStatus(params.sourceId, "embedding");
-    await insertChunks({
+    const insertedChunks = await insertChunks({
       userId: params.userId,
       sourceId: params.sourceId,
       notebookId: params.notebookId,
@@ -143,6 +153,7 @@ export async function ingestLink(params: {
       sourceTitle: parsed.title ?? params.url,
       sourceUrl: params.url,
     });
+    requireInsertedChunks(insertedChunks);
     await coreDb()
       .update(sources)
       .set({

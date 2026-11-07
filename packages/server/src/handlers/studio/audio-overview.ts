@@ -115,6 +115,25 @@ async function buildTtsConfig(
 }
 
 /**
+ * Return only the provider names that can actually serve audio for the
+ * signed-in user. This deliberately keeps credentials and deployment details
+ * on the server while allowing the client to avoid offering dead choices.
+ */
+export async function audioOverviewConfigHandler(
+  req: Request,
+  adapter: PlatformAdapter,
+): Promise<Response> {
+  const session = await adapter.auth.api.getSession({ headers: req.headers });
+  if (!session?.user) return new Response("Unauthorized", { status: 401 });
+
+  const ttsConfig = await buildTtsConfig(adapter.env, session.user.id);
+  return new Response(
+    JSON.stringify({ providers: availableTtsProviders(ttsConfig) }),
+    { headers: { "Content-Type": "application/json" } },
+  );
+}
+
+/**
  * Audio overview = LLM-generated podcast script (via the harness) + TTS.
  * TTS is provider-agnostic — the handler resolves a {@link TtsProvider}
  * from `packages/core/src/tts` based on the request body and what the
@@ -161,6 +180,7 @@ export async function audioOverviewHandler(
       return new Response(
         JSON.stringify({
           error: err.message,
+          code: "TTS_NOT_CONFIGURED",
           provider: err.provider,
           available: availableTtsProviders(ttsConfig),
         }),

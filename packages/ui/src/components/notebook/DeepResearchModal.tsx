@@ -185,7 +185,17 @@ export function DeepResearchModal({
  case "error": {
  const d = evt.data as { message: string };
  setStage("error");
- setErrMsg(d.message);
+ setErrMsg(
+ d.message === "WEB_SEARCH_NOT_CONFIGURED"
+ ? en
+ ? "No web-search provider is configured. Open Settings → Web Search to add or enable one."
+ : "Chưa cấu hình nhà cung cấp tìm kiếm web. Mở Cài đặt → Tìm kiếm web để thêm hoặc bật một nhà cung cấp."
+ : d.message === "WEB_SEARCH_UNAVAILABLE"
+ ? en
+ ? "Configured web-search providers are unavailable. Check their credentials and connection in Settings → Web Search."
+ : "Các nhà cung cấp tìm kiếm web đã cấu hình hiện không hoạt động. Hãy kiểm tra khóa và kết nối trong Cài đặt → Tìm kiếm web."
+ : d.message,
+ );
  break;
  }
  }

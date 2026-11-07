@@ -11,7 +11,10 @@ import { chatHandler } from "./handlers/chat";
 import { deepResearchHandler } from "./handlers/deep-research";
 import { filesHandler } from "./handlers/files";
 import { reembedHandler } from "./handlers/reembed";
-import { audioOverviewHandler } from "./handlers/studio/audio-overview";
+import {
+  audioOverviewConfigHandler,
+  audioOverviewHandler,
+} from "./handlers/studio/audio-overview";
 import { studioCancelHandler } from "./handlers/studio/cancel";
 import { quizSummaryHandler } from "./handlers/studio/quiz-summary";
 import { videoLectureHandler } from "./handlers/studio/video-lecture";
@@ -81,6 +84,9 @@ export function createApp(adapter: PlatformAdapter) {
   app.post("/api/reembed", (c) => reembedHandler(c.req.raw, c.var.adapter));
   app.post("/api/studio/audio-overview", (c) =>
     audioOverviewHandler(c.req.raw, c.var.adapter),
+  );
+  app.get("/api/studio/audio-overview", (c) =>
+    audioOverviewConfigHandler(c.req.raw, c.var.adapter),
   );
   app.post("/api/studio/video-lecture", (c) =>
     videoLectureHandler(c.req.raw, c.var.adapter),

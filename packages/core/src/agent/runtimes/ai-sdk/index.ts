@@ -24,9 +24,9 @@ import { z } from "zod";
 import { getChatModel } from "../../../ai/factory";
 import { sources } from "../../../db/schema";
 import { parseLink } from "../../../ingest/parse";
-import { retrieveForQuery, type RetrievedChunk } from "../../../retrieve";
+import { type RetrievedChunk, retrieveForQuery } from "../../../retrieve";
 import { coreDb } from "../../../runtime";
-import { webSearch } from "../../../search";
+import { resolveSearchChain, webSearch } from "../../../search";
 import { registerAdapter } from "../../harness";
 import type {
   AgentAdapter,
@@ -310,6 +310,16 @@ async function* runResearch(
   const { query, mode, notebookId, userId } = task;
   const isDeep = mode === "deep";
   const db = coreDb();
+
+  // Do this before planning or calling the chat model. Without a usable
+  // search provider, a research run cannot produce external sources and
+  // spending tokens on a plan only delays the actionable configuration hint.
+  const searchProviders = await resolveSearchChain(userId);
+  if (searchProviders.length === 0) {
+    yield { type: "error", message: "WEB_SEARCH_NOT_CONFIGURED" };
+    return;
+  }
+
   const chatModel = await getChatModel(userId);
 
   /* ── Existing source awareness ─────────────────────────────── */
@@ -332,7 +342,7 @@ async function* runResearch(
     existingContext =
       existingSources
         .filter((s) => s.content)
-        .map((s) => `- ${s.title}: ${s.content!.slice(0, 500)}`)
+        .map((s) => `- ${s.title}: ${s.content?.slice(0, 500)}`)
         .join("\n")
         .slice(0, 3000) || "(no existing sources)";
   } catch (err) {
@@ -367,6 +377,10 @@ async function* runResearch(
   const searchResults = await Promise.allSettled(
     subqueries.map((sub) => webSearch(sub, mode, perQuery, { userId })),
   );
+  if (searchResults.every((result) => result.status === "rejected")) {
+    yield { type: "error", message: "WEB_SEARCH_UNAVAILABLE" };
+    return;
+  }
   for (const [i, result] of searchResults.entries()) {
     if (result.status === "fulfilled") {
       for (const r of result.value) {

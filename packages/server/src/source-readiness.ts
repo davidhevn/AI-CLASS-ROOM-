@@ -1,4 +1,4 @@
-import { sources } from "@notebooklm/core/db/schema";
+import { sourceChunks, sources } from "@notebooklm/core/db/schema";
 import { and, eq } from "drizzle-orm";
 import type { PlatformAdapter } from "./adapter";
 
@@ -17,6 +17,7 @@ export async function hasReadySource(
   const [source] = await adapter.db
     .select({ id: sources.id })
     .from(sources)
+    .innerJoin(sourceChunks, eq(sourceChunks.sourceId, sources.id))
     .where(and(eq(sources.notebookId, notebookId), eq(sources.status, "ready")))
     .limit(1);
 
