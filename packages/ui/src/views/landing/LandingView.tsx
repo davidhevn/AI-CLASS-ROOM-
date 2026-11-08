@@ -582,7 +582,7 @@ export function LandingView() {
       >
         <nav
           aria-label="Điều hướng chính"
-          className="mx-auto flex items-center justify-between px-4 sm:px-6 md:px-10 h-[72px] max-w-[1400px]"
+          className="mx-auto flex items-center justify-between px-4 sm:px-6 md:px-10 h-[96px] max-w-[1400px]"
         >
           <Link
             href="/"
@@ -592,7 +592,7 @@ export function LandingView() {
             <BrandLogo
               variant="horizontal"
               theme={isDark ? "dark" : "light"}
-              size={44}
+              size={80}
             />
           </Link>
 
