@@ -9,6 +9,12 @@
     "logs": { "enabled": true, "head_sampling_rate": 1 },
     "traces": { "enabled": true, "head_sampling_rate": 1 }
   },
+  "routes": [
+    {
+      "pattern": "video-api.aiclassroom.io.vn",
+      "custom_domain": true
+    }
+  ],
   "containers": [
     {
       "class_name": "VideoRenderContainer",
