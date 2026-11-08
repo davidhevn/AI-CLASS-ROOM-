@@ -17,6 +17,7 @@ import {
 } from "./handlers/studio/audio-overview";
 import { studioCancelHandler } from "./handlers/studio/cancel";
 import { quizSummaryHandler } from "./handlers/studio/quiz-summary";
+import { slideDeckAssetHandler } from "./handlers/studio/slide-deck";
 import { videoLectureHandler } from "./handlers/studio/video-lecture";
 import {
   videoAssetHandler,
@@ -100,6 +101,9 @@ export function createApp(adapter: PlatformAdapter) {
   );
   app.get("/api/studio/video-assets/:id", (c) =>
     videoAssetHandler(c.req.raw, c.var.adapter, c.req.param("id")),
+  );
+  app.get("/api/studio/slide-decks/:id", (c) =>
+    slideDeckAssetHandler(c.req.raw, c.var.adapter, c.req.param("id")),
   );
   app.post("/api/studio/cancel", (c) =>
     studioCancelHandler(c.req.raw, c.var.adapter),

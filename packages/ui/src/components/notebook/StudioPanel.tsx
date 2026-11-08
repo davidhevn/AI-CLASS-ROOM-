@@ -6,6 +6,7 @@ import { trpc } from "../../trpc/client";
 import { AudioOverviewModal } from "./AudioOverviewModal";
 import { QuestionBankModal } from "./QuestionBankModal";
 import { QuizConfigModal } from "./QuizConfigModal";
+import { SlideDeckModal } from "./SlideDeckModal";
 import { StudioOutputView } from "./StudioOutputView";
 import { VideoLectureModal } from "./VideoLectureModal";
 
@@ -38,6 +39,16 @@ const STUDIO_TOOLS: {
   descriptionEn: string;
   color: string;
 }[] = [
+  {
+    kind: "slide-deck",
+    labelVi: "Slide bài giảng",
+    labelEn: "Lecture slides",
+    icon: "slideshow",
+    descriptionVi: "Đề cương AI & xuất PowerPoint",
+    descriptionEn: "AI outline & PowerPoint export",
+    color:
+      "text-indigo-600 dark:text-indigo-400 bg-indigo-100 dark:bg-indigo-500/15",
+  },
   {
     kind: "video-lecture",
     labelVi: "Video bài giảng",
@@ -134,6 +145,7 @@ const KIND_ICONS: Record<string, string> = {
   quiz: "quiz",
   "video-lecture": "smart_display",
   "question-bank": "school",
+  "slide-deck": "slideshow",
 };
 
 const KIND_LABELS_VI: Record<string, string> = {
@@ -147,6 +159,7 @@ const KIND_LABELS_VI: Record<string, string> = {
   quiz: "Đề kiểm tra",
   "video-lecture": "Video bài giảng",
   "question-bank": "Ngân hàng câu hỏi",
+  "slide-deck": "Slide bài giảng",
 };
 
 const KIND_LABELS_EN: Record<string, string> = {
@@ -160,6 +173,7 @@ const KIND_LABELS_EN: Record<string, string> = {
   quiz: "Quiz",
   "video-lecture": "Video lesson",
   "question-bank": "Question bank",
+  "slide-deck": "Lecture slides",
 };
 
 const KIND_BADGE_COLORS: Record<string, string> = {
@@ -176,6 +190,8 @@ const KIND_BADGE_COLORS: Record<string, string> = {
     "bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400",
   "question-bank":
     "bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+  "slide-deck":
+    "bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400",
 };
 
 function formatRelativeDate(d: Date | string, locale: Locale) {
@@ -226,6 +242,7 @@ export function StudioPanel({
   const [quizModalOpen, setQuizModalOpen] = useState(false);
   const [questionBankOpen, setQuestionBankOpen] = useState(false);
   const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const [slideDeckModalOpen, setSlideDeckModalOpen] = useState(false);
 
   const listQ = trpc.studio.list.useQuery(
     { notebookId },
@@ -267,6 +284,12 @@ export function StudioPanel({
     onSuccess: () => {
       utils.studio.list.invalidate({ notebookId });
       setSelectedOutput(null);
+    },
+  });
+  const updateSlideDeck = trpc.studio.updateSlideDeck.useMutation({
+    onSuccess: (updated) => {
+      setSelectedOutput(updated as StudioOutput);
+      utils.studio.list.invalidate({ notebookId });
     },
   });
 
@@ -343,6 +366,10 @@ export function StudioPanel({
           <StudioOutputView
             output={selectedOutput}
             onNodeClick={onMindmapNodeClick}
+            onSaveSlideDeck={(content) =>
+              updateSlideDeck.mutate({ id: selectedOutput.id, content })
+            }
+            isSavingSlideDeck={updateSlideDeck.isPending}
           />
         </div>
       </>
@@ -573,6 +600,8 @@ export function StudioPanel({
                     if (isCreationBlocked) return;
                     if (tool.kind === "video-lecture") {
                       setVideoModalOpen(true);
+                    } else if (tool.kind === "slide-deck") {
+                      setSlideDeckModalOpen(true);
                     } else if (tool.kind === "quiz") {
                       setQuizModalOpen(true);
                     } else if (tool.kind === "question-bank") {
@@ -832,6 +861,11 @@ export function StudioPanel({
           setVideoModalOpen(false);
           utils.studio.list.invalidate({ notebookId });
         }}
+        notebookId={notebookId}
+      />
+      <SlideDeckModal
+        open={slideDeckModalOpen}
+        onClose={() => setSlideDeckModalOpen(false)}
         notebookId={notebookId}
       />
     </>

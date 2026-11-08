@@ -11,7 +11,11 @@ import { generateText } from "ai";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { PlatformAdapter } from "../../adapter";
-import { hasReadySource, SOURCE_NOT_READY_MESSAGE } from "../../source-readiness";
+import {
+  hasReadySource,
+  SOURCE_NOT_READY_MESSAGE,
+} from "../../source-readiness";
+import { SlideDeckSchema } from "../../studio/slide-deck";
 import { protectedProcedure, router } from "../context";
 import { NullableIdResultSchema, StudioOutputSchema } from "../schemas";
 
@@ -38,9 +42,15 @@ const KIND_TITLES: Record<string, string> = {
   "mind-map": "Mind Map",
   flashcards: "Flashcards",
   quiz: "Quiz",
+  "slide-deck": "Lecture slides",
 };
 
-const STRUCTURED_KINDS = new Set(["mind-map", "flashcards", "quiz"]);
+const STRUCTURED_KINDS = new Set([
+  "mind-map",
+  "flashcards",
+  "quiz",
+  "slide-deck",
+]);
 
 function buildPrompt(
   kind: string,
@@ -138,6 +148,11 @@ Example shape (for a hypothetical topic "Artificial Intelligence"):
         `Generate a quiz about "${topic}" as a JSON array with the following structure: [{ "question": "question text", "options": ["option A", "option B", "option C", "option D"], "answer": 0 }] where answer is the zero-based index of the correct option. Create exactly ${count} questions, all about "${topic}". Return ONLY valid JSON, no other text.`
       );
     }
+    case "slide-deck":
+      return (
+        base +
+        `Create an editable lecture slide deck as ONLY valid JSON: {"title":"...","objectives":["..."],"slides":[{"id":"slide-1","title":"...","bullets":["..."],"notes":"...","layout":"title|content|two-column|summary"}]}. Create exactly ${opts.questionCount ?? 6} slides, 3-5 concise bullets each, use only grounded source facts, and include Vietnamese speaker notes when the source is Vietnamese.`
+      );
     default:
       return (
         base +
@@ -293,8 +308,19 @@ async function runGeneration(args: {
           .replace(/^```(?:json)?\s*\n?/i, "")
           .replace(/\n?```\s*$/i, "")
           .trim();
-        content = JSON.parse(cleaned);
+        const parsed = JSON.parse(cleaned);
+        // A deck is exported into a binary office format, so accepting a
+        // loosely-shaped model response would create a broken download. Keep
+        // every other historical structured kind backwards compatible, while
+        // treating this new contract as strict from day one.
+        content =
+          kind === "slide-deck" ? SlideDeckSchema.parse(parsed) : parsed;
       } catch {
+        if (kind === "slide-deck") {
+          throw new Error(
+            "The AI response could not be validated as a slide deck. Please retry generation.",
+          );
+        }
         // If JSON parsing fails, store as text
         content = { text: generatedText };
       }
@@ -440,6 +466,48 @@ export const studioRouter = router({
       }
 
       return row;
+    }),
+
+  /** Persist lecturer edits before the native PowerPoint is downloaded. */
+  updateSlideDeck: protectedProcedure
+    .input(
+      z.object({
+        id: z.string().uuid(),
+        content: SlideDeckSchema,
+      }),
+    )
+    .output(StudioOutputSchema)
+    .mutation(async ({ input, ctx }) => {
+      const [existing] = await ctx.adapter.db
+        .select({ id: studioOutputs.id })
+        .from(studioOutputs)
+        .innerJoin(notebooks, eq(studioOutputs.notebookId, notebooks.id))
+        .where(
+          and(
+            eq(studioOutputs.id, input.id),
+            eq(studioOutputs.kind, "slide-deck"),
+            eq(notebooks.userId, ctx.user.id),
+          ),
+        )
+        .limit(1);
+      if (!existing) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Slide deck not found",
+        });
+      }
+      const [updated] = await ctx.adapter.db
+        .update(studioOutputs)
+        .set({
+          title: input.content.title,
+          content: input.content,
+          assetUrl: null,
+          status: "ready",
+          progress: null,
+        })
+        .where(eq(studioOutputs.id, existing.id))
+        .returning();
+      return updated;
     }),
 
   delete: protectedProcedure
