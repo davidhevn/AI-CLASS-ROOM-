@@ -22,13 +22,18 @@ export function NotebooksAppChrome() {
 
   return (
     <header className="relative z-20 border-b border-border-subtle">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-10 h-14 flex items-center justify-between gap-2">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-10 h-24 flex items-center justify-between gap-2">
         <Link
           href="/"
           className="flex items-center gap-2.5 min-w-0"
           aria-label="AI Class Room"
         >
-          <BrandLogo variant="horizontal" size="sm" />
+          <span className="sm:hidden">
+            <BrandLogo variant="horizontal" size={48} />
+          </span>
+          <span className="hidden sm:inline-flex">
+            <BrandLogo variant="horizontal" size={72} />
+          </span>
         </Link>
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <span className="hidden md:inline text-xs text-fg-muted font-mono uppercase tracking-wider truncate max-w-[200px]">
