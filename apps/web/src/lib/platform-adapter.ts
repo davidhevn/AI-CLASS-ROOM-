@@ -30,5 +30,9 @@ export const webAdapter: PlatformAdapter = {
     EXA_API_KEY: process.env.EXA_API_KEY,
     TAVILY_API_KEY: process.env.TAVILY_API_KEY,
     SERPAPI_KEY: process.env.SERPAPI_KEY,
+    VIDEO_RENDERER_URL: process.env.VIDEO_RENDERER_URL,
+    VIDEO_RENDERER_SHARED_SECRET: process.env.VIDEO_RENDERER_SHARED_SECRET,
+    FPT_TTS_API_KEY: process.env.FPT_TTS_API_KEY,
+    FPT_TTS_BASE_URL: process.env.FPT_TTS_BASE_URL,
   },
 };

@@ -18,6 +18,10 @@ import {
 import { studioCancelHandler } from "./handlers/studio/cancel";
 import { quizSummaryHandler } from "./handlers/studio/quiz-summary";
 import { videoLectureHandler } from "./handlers/studio/video-lecture";
+import {
+  videoAssetHandler,
+  videoRenderCallbackHandler,
+} from "./handlers/studio/video-render-callback";
 import { uploadHandler } from "./handlers/upload";
 import { appRouter, createContext } from "./trpc";
 
@@ -90,6 +94,12 @@ export function createApp(adapter: PlatformAdapter) {
   );
   app.post("/api/studio/video-lecture", (c) =>
     videoLectureHandler(c.req.raw, c.var.adapter),
+  );
+  app.post("/api/studio/video-render-callback", (c) =>
+    videoRenderCallbackHandler(c.req.raw, c.var.adapter),
+  );
+  app.get("/api/studio/video-assets/:id", (c) =>
+    videoAssetHandler(c.req.raw, c.var.adapter, c.req.param("id")),
   );
   app.post("/api/studio/cancel", (c) =>
     studioCancelHandler(c.req.raw, c.var.adapter),

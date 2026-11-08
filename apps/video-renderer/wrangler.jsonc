@@ -1,0 +1,45 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ai-classroom-video-renderer",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-08",
+  "compatibility_flags": ["nodejs_compat"],
+  "containers": [
+    {
+      "class_name": "VideoRenderContainer",
+      "image": "./Dockerfile",
+      "max_instances": 3,
+      "instance_type": "standard-2"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "VIDEO_RENDER_CONTAINER",
+        "class_name": "VideoRenderContainer"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["VideoRenderContainer"]
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "VIDEO_RENDER_QUEUE",
+        "queue": "ai-classroom-video-render"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "ai-classroom-video-render",
+        "max_batch_size": 1,
+        "max_retries": 2,
+        "dead_letter_queue": "ai-classroom-video-render-dlq"
+      }
+    ]
+  }
+}

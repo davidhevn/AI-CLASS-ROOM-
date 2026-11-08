@@ -76,12 +76,16 @@ const envSchema = z.object({
   KOKORO_API_KEY: z.string().optional(),
   KOKORO_MODEL: z.string().optional(),
   KOKORO_LOCAL_MODEL_ID: z.string().optional(),
-  KOKORO_LOCAL_DTYPE: z
-    .enum(["fp32", "fp16", "q8", "q4", "q4f16"])
-    .optional(),
+  KOKORO_LOCAL_DTYPE: z.enum(["fp32", "fp16", "q8", "q4", "q4f16"]).optional(),
   KOKORO_LOCAL_DEVICE: z.enum(["cpu", "webgpu", "wasm"]).optional(),
   /** Set to "1" to disable the in-process kokoro-js backend explicitly. */
   KOKORO_DISABLE_LOCAL: z.string().optional(),
+  FPT_TTS_API_KEY: z.string().optional(),
+  FPT_TTS_BASE_URL: z.string().url().optional(),
+
+  // Background video rendering (Vercel -> Cloudflare Worker).
+  VIDEO_RENDERER_URL: z.string().url().optional(),
+  VIDEO_RENDERER_SHARED_SECRET: z.string().min(32).optional(),
 
   // Vercel
   VERCEL_URL: z.string().optional(),

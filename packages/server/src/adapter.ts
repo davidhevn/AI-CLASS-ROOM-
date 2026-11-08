@@ -46,5 +46,12 @@ export type PlatformAdapter = {
     EXA_API_KEY?: string;
     TAVILY_API_KEY?: string;
     SERPAPI_KEY?: string;
+    /** Cloudflare Worker base URL for background MP4 rendering. */
+    VIDEO_RENDERER_URL?: string;
+    /** Shared HMAC secret for Vercel <-> Cloudflare renderer requests. */
+    VIDEO_RENDERER_SHARED_SECRET?: string;
+    /** Optional deployment-level fallback for FPT.TTS-pro. */
+    FPT_TTS_API_KEY?: string;
+    FPT_TTS_BASE_URL?: string;
   };
 };

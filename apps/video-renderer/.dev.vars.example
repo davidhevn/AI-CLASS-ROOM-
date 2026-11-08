@@ -1,0 +1,4 @@
+# Do not commit a real .dev.vars file. Use a distinct random value for both
+# secrets in development, then set the same Vercel/Worker HMAC value in prod.
+RENDERER_SHARED_SECRET=replace-with-at-least-32-random-characters
+CONTAINER_SHARED_SECRET=replace-with-a-second-at-least-32-character-secret

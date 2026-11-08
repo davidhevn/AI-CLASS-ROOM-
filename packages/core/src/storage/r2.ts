@@ -34,6 +34,51 @@ function client() {
   });
 }
 
+/**
+ * Create a short-lived upload URL for the isolated renderer. This is kept
+ * separate from StorageProvider because the renderer pipeline deliberately
+ * requires R2; local and Supabase storage must never be treated as a render
+ * target by accident.
+ */
+export async function getR2PresignedPutUrl(
+  key: string,
+  contentType: string,
+  expiresInSeconds = 60 * 30,
+): Promise<string> {
+  const cfg = requireR2Config();
+  return getSignedUrl(
+    client(),
+    new PutObjectCommand({
+      Bucket: cfg.bucket,
+      Key: key,
+      ContentType: contentType,
+    }),
+    { expiresIn: expiresInSeconds },
+  );
+}
+
+/**
+ * Create a private, browser-downloadable URL without proxying large videos
+ * through the application server. The disposition is signed as part of the
+ * request, so clients cannot turn arbitrary objects into forced downloads.
+ */
+export async function getR2PresignedDownloadUrl(
+  key: string,
+  fileName: string,
+  expiresInSeconds = 60 * 5,
+): Promise<string> {
+  const cfg = requireR2Config();
+  return getSignedUrl(
+    client(),
+    new GetObjectCommand({
+      Bucket: cfg.bucket,
+      Key: key,
+      ResponseContentDisposition: `attachment; filename="${fileName.replace(/["\\\\\r\n]/g, "_")}"`,
+    }),
+    { expiresIn: expiresInSeconds },
+  );
+}
+
 export const r2Provider: StorageProvider = {
   name: "r2",
   async upload(input: UploadInput): Promise<UploadResult> {

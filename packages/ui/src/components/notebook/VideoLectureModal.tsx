@@ -138,6 +138,19 @@ export function VideoLectureModal({
               }
             }, 800);
             return;
+          } else if (eventName === "queued") {
+            setProgressPct(100);
+            setProgressMessage(
+              en
+                ? "The video is rendering in the background. You can close this window."
+                : "Video đang được render nền. Bạn có thể đóng cửa sổ này.",
+            );
+            utils.studio.list.invalidate({ notebookId });
+            setTimeout(() => {
+              setBusy(false);
+              onClose();
+            }, 1_100);
+            return;
           } else if (eventName === "error") {
             throw new Error(
               data.message ||
@@ -333,7 +346,9 @@ export function VideoLectureModal({
                           {en ? "Custom photo" : "Ảnh tùy chỉnh"}
                         </p>
                         <p className="text-[10px] text-rose-500 font-semibold mt-0.5">
-                          {en ? "User uploaded photo" : "Ảnh người dùng tải lên"}
+                          {en
+                            ? "User uploaded photo"
+                            : "Ảnh người dùng tải lên"}
                         </p>
                       </div>
                     </button>

@@ -278,15 +278,14 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
         .replace(/^-|-$/g, "")
         .toLowerCase() || "video-lecture";
 
-    try {
-      const response = await fetch(mediaUrl);
-      if (!response.ok) throw new Error("media-download-failed");
-      const blob = await response.blob();
-      const extension = blob.type.includes("mp4") ? "mp4" : "webm";
-      downloadBlob(blob, `${safeName}.${extension}`);
-    } catch {
-      window.open(mediaUrl, "_blank", "noopener,noreferrer");
-    }
+    const url = new URL(mediaUrl, window.location.origin);
+    url.searchParams.set("download", "1");
+    const link = document.createElement("a");
+    link.href = url.toString();
+    link.download = `${safeName}.mp4`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
