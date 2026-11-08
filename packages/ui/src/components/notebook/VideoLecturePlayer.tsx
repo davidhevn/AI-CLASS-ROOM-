@@ -1,7 +1,11 @@
 "use client";
 
+import type {
+  LectureSegment,
+  LectureSubtitleCue,
+  TeacherAvatar,
+} from "@notebooklm/core/video-lecture";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { LectureSegment, LectureSubtitleCue, TeacherAvatar } from "@notebooklm/core/video-lecture";
 import { useLocale } from "../../contexts/locale";
 
 interface Props {
@@ -9,42 +13,67 @@ interface Props {
   assetUrl?: string | null;
 }
 
-export function VideoLecturePlayer({ content }: Props) {
+export function VideoLecturePlayer({ content, assetUrl }: Props) {
   const { locale } = useLocale();
   const en = locale === "en";
   const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   // Dữ liệu bài giảng
-  const topic = (content?.topic as string) || (en ? "Course lecture" : "Bài giảng học phần");
+  const topic =
+    (content?.topic as string) ||
+    (en ? "Course lecture" : "Bài giảng học phần");
   const teacher = (content?.teacher as TeacherAvatar) || {
     name: "Thầy Đại Hoàng",
     title: en ? "AI Instructor" : "Giảng viên Trí tuệ nhân tạo",
-    avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+    avatarUrl:
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
     bio: en
       ? "Artificial intelligence specialist with a visual, practical teaching style."
       : "Chuyên gia trí tuệ nhân tạo, phong thái trực quan và thực tế.",
   };
-  const segments = useMemo(() => ((content?.segments as LectureSegment[]) || []), [content?.segments]);
-  const subtitles = useMemo(() => ((content?.subtitles as LectureSubtitleCue[]) || []), [content?.subtitles]);
+  const segments = useMemo(
+    () => (content?.segments as LectureSegment[]) || [],
+    [content?.segments],
+  );
+  const subtitles = useMemo(
+    () => (content?.subtitles as LectureSubtitleCue[]) || [],
+    [content?.subtitles],
+  );
   const vttContent = (content?.vttContent as string) || "";
   const srtContent = (content?.srtContent as string) || "";
-  const totalDuration = (content?.totalDurationSeconds as number) || (segments.reduce((acc, s) => acc + s.durationSeconds, 0) || 60);
+  const mediaUrl = assetUrl || (content?.videoUrl as string | null) || null;
+  const totalDuration =
+    (content?.totalDurationSeconds as number) ||
+    segments.reduce((acc, s) => acc + s.durationSeconds, 0) ||
+    60;
 
   // Trạng thái phát
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
-  const [activeTab, setActiveTab] = useState<"timeline" | "subtitles" | "teacher">("timeline");
+  const [activeTab, setActiveTab] = useState<
+    "timeline" | "subtitles" | "teacher"
+  >("timeline");
   const [mouthOpen, setMouthOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mediaMessage, setMediaMessage] = useState<string | null>(null);
 
   // Tìm phân đoạn hiện tại dựa trên currentTime
   const currentSegment = useMemo(() => {
     return (
-      segments.find((s) => currentTime >= s.startSeconds && currentTime < s.endSeconds) ||
+      segments.find(
+        (s) => currentTime >= s.startSeconds && currentTime < s.endSeconds,
+      ) ||
       segments[segments.length - 1] || {
         order: 1,
         title: topic,
-        slideBullets: [en ? "Preparing lecture content..." : "Đang chuẩn bị nội dung bài giảng..."],
+        slideBullets: [
+          en
+            ? "Preparing lecture content..."
+            : "Đang chuẩn bị nội dung bài giảng...",
+        ],
         speechText: "",
         durationSeconds: 10,
         startSeconds: 0,
@@ -56,13 +85,16 @@ export function VideoLecturePlayer({ content }: Props) {
 
   // Tìm phụ đề hiện tại
   const currentSubtitle = useMemo(() => {
-    return subtitles.find((c) => currentTime >= c.start && currentTime <= c.end)?.text || "";
+    return (
+      subtitles.find((c) => currentTime >= c.start && currentTime <= c.end)
+        ?.text || ""
+    );
   }, [subtitles, currentTime]);
 
   // Bộ đếm thời gian phát (Timer loop)
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
-    if (isPlaying) {
+    if (isPlaying && !mediaUrl) {
       interval = setInterval(() => {
         setCurrentTime((prev) => {
           const next = prev + 0.1 * playbackRate;
@@ -77,12 +109,12 @@ export function VideoLecturePlayer({ content }: Props) {
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isPlaying, playbackRate, totalDuration]);
+  }, [isPlaying, playbackRate, totalDuration, mediaUrl]);
 
   // Hiệu ứng Lip-sync khẩu hình giáo viên chuyển động khi đang phát
   useEffect(() => {
     let mouthInterval: NodeJS.Timeout | null = null;
-    if (isPlaying) {
+    if (isPlaying && !mediaUrl) {
       mouthInterval = setInterval(() => {
         setMouthOpen((prev) => !prev);
       }, 180 / playbackRate);
@@ -92,24 +124,32 @@ export function VideoLecturePlayer({ content }: Props) {
     return () => {
       if (mouthInterval) clearInterval(mouthInterval);
     };
-  }, [isPlaying, playbackRate]);
+  }, [isPlaying, playbackRate, mediaUrl]);
 
   // Lắng nghe sự kiện click vào timestamp từ khung Chat Hỏi-đáp
   useEffect(() => {
     function handleSeekEvent(e: Event) {
       const custom = e as CustomEvent<{ seconds?: number; timestamp?: string }>;
       if (typeof custom.detail?.seconds === "number") {
-        setCurrentTime(Math.min(totalDuration, Math.max(0, custom.detail.seconds)));
+        setCurrentTime(
+          Math.min(totalDuration, Math.max(0, custom.detail.seconds)),
+        );
         setIsPlaying(true);
       }
     }
     window.addEventListener("classroom:seek-video", handleSeekEvent);
-    return () => window.removeEventListener("classroom:seek-video", handleSeekEvent);
+    return () =>
+      window.removeEventListener("classroom:seek-video", handleSeekEvent);
   }, [totalDuration]);
 
   // Giọng đọc trình duyệt (Web Speech Synthesis fallback nếu không có assetUrl)
   useEffect(() => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (
+      mediaUrl ||
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window)
+    )
+      return;
 
     if (!isPlaying) {
       window.speechSynthesis.cancel();
@@ -137,9 +177,37 @@ export function VideoLecturePlayer({ content }: Props) {
     return () => {
       window.speechSynthesis.cancel();
     };
-  }, [currentSegment.speechText, isPlaying, playbackRate]);
+  }, [currentSegment.speechText, isPlaying, playbackRate, mediaUrl]);
+
+  useEffect(() => {
+    const syncFullscreen = () => {
+      setIsFullscreen(document.fullscreenElement === stageRef.current);
+    };
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () =>
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
+  useEffect(() => {
+    if (mediaUrl && videoRef.current)
+      videoRef.current.playbackRate = playbackRate;
+  }, [mediaUrl, playbackRate]);
 
   const togglePlay = () => {
+    if (mediaUrl) {
+      const video = videoRef.current;
+      if (!video) return;
+      if (video.paused) {
+        void video.play().catch(() => {
+          setMediaMessage(
+            en ? "The video could not start." : "Không thể bắt đầu phát video.",
+          );
+        });
+      } else {
+        video.pause();
+      }
+      return;
+    }
     if (currentTime >= totalDuration) {
       setCurrentTime(0);
     }
@@ -147,7 +215,9 @@ export function VideoLecturePlayer({ content }: Props) {
   };
 
   const seekTo = (seconds: number) => {
-    setCurrentTime(Math.min(totalDuration, Math.max(0, seconds)));
+    const next = Math.min(totalDuration, Math.max(0, seconds));
+    if (mediaUrl && videoRef.current) videoRef.current.currentTime = next;
+    setCurrentTime(next);
   };
 
   const formatSeconds = (sec: number) => {
@@ -158,6 +228,10 @@ export function VideoLecturePlayer({ content }: Props) {
 
   const downloadFile = (contentStr: string, fileName: string, mime: string) => {
     const blob = new Blob([contentStr], { type: mime });
+    downloadBlob(blob, fileName);
+  };
+
+  const downloadBlob = (blob: Blob, fileName: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -168,13 +242,144 @@ export function VideoLecturePlayer({ content }: Props) {
     URL.revokeObjectURL(url);
   };
 
+  const toggleFullscreen = async () => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    try {
+      if (document.fullscreenElement === stage) {
+        await document.exitFullscreen();
+      } else {
+        await stage.requestFullscreen();
+      }
+    } catch {
+      setMediaMessage(
+        en
+          ? "Fullscreen is unavailable in this browser."
+          : "Trình duyệt này không hỗ trợ chế độ toàn màn hình.",
+      );
+    }
+  };
+
+  const downloadVideo = async () => {
+    if (!mediaUrl) {
+      setMediaMessage(
+        en
+          ? "This is an interactive preview. The MP4/WebM download appears after the render job finishes."
+          : "Đây là bản xem trước tương tác. Nút tải MP4/WebM sẽ xuất hiện khi tác vụ render hoàn tất.",
+      );
+      return;
+    }
+
+    const safeName =
+      topic
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .toLowerCase() || "video-lecture";
+
+    try {
+      const response = await fetch(mediaUrl);
+      if (!response.ok) throw new Error("media-download-failed");
+      const blob = await response.blob();
+      const extension = blob.type.includes("mp4") ? "mp4" : "webm";
+      downloadBlob(blob, `${safeName}.${extension}`);
+    } catch {
+      window.open(mediaUrl, "_blank", "noopener,noreferrer");
+    }
+  };
+
   return (
     <div className="space-y-6 max-w-4xl mx-auto" ref={containerRef}>
       {/* ── VIDEO PLAYER STAGE (16:9) ─────────────────────────────────── */}
-      <div className="relative aspect-video w-full rounded-3xl overflow-hidden bg-zinc-950 border border-zinc-800 shadow-2xl flex flex-col justify-between select-none">
+      <div
+        ref={stageRef}
+        className={`relative aspect-video w-full rounded-3xl overflow-hidden bg-zinc-950 border border-zinc-800 shadow-2xl flex flex-col justify-between select-none ${
+          isFullscreen ? "rounded-none border-0" : ""
+        }`}
+      >
+        {mediaUrl && (
+          <>
+            <video
+              ref={videoRef}
+              src={mediaUrl}
+              controls
+              playsInline
+              preload="metadata"
+              className="absolute inset-0 z-40 h-full w-full bg-black object-contain"
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              onTimeUpdate={(event) =>
+                setCurrentTime(event.currentTarget.currentTime)
+              }
+              onLoadedMetadata={(event) => {
+                if (Number.isFinite(event.currentTarget.duration)) {
+                  setCurrentTime(event.currentTarget.currentTime);
+                }
+              }}
+              onError={() =>
+                setMediaMessage(
+                  en
+                    ? "The rendered video could not be loaded."
+                    : "Không thể tải tệp video đã render.",
+                )
+              }
+            >
+              <track
+                kind="captions"
+                srcLang="vi"
+                label={en ? "Vietnamese" : "Tiếng Việt"}
+                src={`data:text/vtt;charset=utf-8,${encodeURIComponent(vttContent)}`}
+                default
+              />
+            </video>
+            <div className="absolute right-3 top-3 z-50 flex items-center gap-1 rounded-lg border border-white/15 bg-black/65 p-1 text-white shadow-lg backdrop-blur">
+              <button
+                type="button"
+                onClick={() => void downloadVideo()}
+                title={en ? "Download video" : "Tải video"}
+                aria-label={en ? "Download video" : "Tải video"}
+                className="rounded p-1.5 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  download
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void toggleFullscreen()}
+                title={
+                  isFullscreen
+                    ? en
+                      ? "Exit fullscreen"
+                      : "Thoát toàn màn hình"
+                    : en
+                      ? "Fullscreen"
+                      : "Toàn màn hình"
+                }
+                aria-label={
+                  isFullscreen
+                    ? en
+                      ? "Exit fullscreen"
+                      : "Thoát toàn màn hình"
+                    : en
+                      ? "Fullscreen"
+                      : "Toàn màn hình"
+                }
+                className="rounded p-1.5 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  {isFullscreen ? "fullscreen_exit" : "fullscreen"}
+                </span>
+              </button>
+            </div>
+          </>
+        )}
         {/* Security Watermark (Bảo mật & Bản quyền AI Class Room) */}
         <div className="absolute top-4 right-4 z-20 pointer-events-none select-none flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-[10px] font-mono uppercase tracking-wider text-white/50">
-          <span className="material-symbols-outlined text-[13px] text-rose-400">verified_user</span>
+          <span className="material-symbols-outlined text-[13px] text-rose-400">
+            verified_user
+          </span>
           <span>AI CLASS ROOM · PROTECTED · {teacher.name}</span>
         </div>
         <div className="absolute bottom-16 left-6 z-20 pointer-events-none select-none text-[10px] font-mono tracking-widest uppercase text-white/15 rotate-[-8deg]">
@@ -186,7 +391,11 @@ export function VideoLecturePlayer({ content }: Props) {
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
             <div className="flex items-center gap-2">
               {/* biome-ignore lint/performance/noImgElement: shared UI package */}
-              <img src="/brand/logos/symbol.svg" alt="AI Class Room" className="w-5 h-5 object-contain pointer-events-none" />
+              <img
+                src="/brand/logos/symbol.svg"
+                alt="AI Class Room"
+                className="w-5 h-5 object-contain pointer-events-none"
+              />
               <span className="text-[11px] font-mono tracking-widest uppercase text-cyan-300/80 font-bold">
                 AI CLASS ROOM · VIDEO STUDIO
               </span>
@@ -203,7 +412,10 @@ export function VideoLecturePlayer({ content }: Props) {
             </h2>
             <ul className="space-y-2.5">
               {currentSegment.slideBullets.map((bullet: string) => (
-                <li key={bullet} className="flex items-start gap-2.5 text-xs sm:text-base text-zinc-300 font-medium">
+                <li
+                  key={bullet}
+                  className="flex items-start gap-2.5 text-xs sm:text-base text-zinc-300 font-medium"
+                >
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-400 mt-2 shrink-0" />
                   <span>{bullet}</span>
                 </li>
@@ -226,7 +438,8 @@ export function VideoLecturePlayer({ content }: Props) {
           {/* Subtitles Overlay Bar */}
           <div className="relative z-20 min-h-[44px] flex items-center justify-center text-center px-4 py-2 bg-black/60 backdrop-blur-md rounded-2xl border border-white/10">
             <p className="text-xs sm:text-sm font-semibold text-white drop-shadow">
-              {currentSubtitle || `${currentSegment.speechText.slice(0, 80)}...`}
+              {currentSubtitle ||
+                `${currentSegment.speechText.slice(0, 80)}...`}
             </p>
           </div>
         </div>
@@ -252,7 +465,9 @@ export function VideoLecturePlayer({ content }: Props) {
               {isPlaying && (
                 <div
                   className={`absolute left-1/2 -translate-x-1/2 bottom-[26%] bg-rose-950/80 border border-rose-500/40 rounded-full transition-all duration-100 shadow-inner ${
-                    mouthOpen ? "w-4 h-3.5 opacity-90 scale-110" : "w-3 h-1 opacity-50 scale-90"
+                    mouthOpen
+                      ? "w-4 h-3.5 opacity-90 scale-110"
+                      : "w-3 h-1 opacity-50 scale-90"
                   }`}
                 />
               )}
@@ -264,7 +479,13 @@ export function VideoLecturePlayer({ content }: Props) {
                     isPlaying ? "bg-rose-600 animate-pulse" : "bg-black/60"
                   }`}
                 >
-                  {isPlaying ? (en ? "Speaking" : "Đang giảng") : (en ? "Ready" : "Sẵn sàng")}
+                  {isPlaying
+                    ? en
+                      ? "Speaking"
+                      : "Đang giảng"
+                    : en
+                      ? "Ready"
+                      : "Sẵn sàng"}
                 </span>
               </div>
             </div>
@@ -307,7 +528,9 @@ export function VideoLecturePlayer({ content }: Props) {
               <button
                 type="button"
                 onClick={togglePlay}
-                aria-label={isPlaying ? (en ? "Pause" : "Tạm dừng") : (en ? "Play" : "Phát")}
+                aria-label={
+                  isPlaying ? (en ? "Pause" : "Tạm dừng") : en ? "Play" : "Phát"
+                }
                 className="w-8 h-8 rounded-full bg-rose-600 hover:bg-rose-500 flex items-center justify-center shadow-lg transition-transform active:scale-95 text-white"
               >
                 <span className="material-symbols-outlined text-[20px]">
@@ -322,7 +545,9 @@ export function VideoLecturePlayer({ content }: Props) {
                 aria-label={en ? "Rewind 5s" : "Tua lùi 5s"}
                 className="text-white/70 hover:text-white transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">replay_5</span>
+                <span className="material-symbols-outlined text-[18px]">
+                  replay_5
+                </span>
               </button>
 
               <button
@@ -332,7 +557,9 @@ export function VideoLecturePlayer({ content }: Props) {
                 aria-label={en ? "Forward 5s" : "Tua tới 5s"}
                 className="text-white/70 hover:text-white transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">forward_5</span>
+                <span className="material-symbols-outlined text-[18px]">
+                  forward_5
+                </span>
               </button>
 
               <div className="font-mono text-[11px] text-white/80">
@@ -349,7 +576,9 @@ export function VideoLecturePlayer({ content }: Props) {
                     type="button"
                     onClick={() => setPlaybackRate(rate)}
                     className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors ${
-                      playbackRate === rate ? "bg-rose-600 text-white font-bold" : "text-white/60 hover:text-white"
+                      playbackRate === rate
+                        ? "bg-rose-600 text-white font-bold"
+                        : "text-white/60 hover:text-white"
                     }`}
                   >
                     {rate}x
@@ -360,18 +589,91 @@ export function VideoLecturePlayer({ content }: Props) {
               {/* Download dropdown */}
               <button
                 type="button"
-                onClick={() => downloadFile(vttContent, `${topic}-subtitles.vtt`, "text/vtt")}
+                onClick={() =>
+                  downloadFile(vttContent, `${topic}-subtitles.vtt`, "text/vtt")
+                }
                 title={en ? "Download WebVTT subtitles" : "Tải phụ đề WebVTT"}
-                aria-label={en ? "Download WebVTT subtitles" : "Tải phụ đề WebVTT"}
+                aria-label={
+                  en ? "Download WebVTT subtitles" : "Tải phụ đề WebVTT"
+                }
                 className="text-white/70 hover:text-white transition-colors flex items-center gap-1 text-[11px]"
               >
-                <span className="material-symbols-outlined text-[16px]">subtitles</span>
+                <span className="material-symbols-outlined text-[16px]">
+                  subtitles
+                </span>
                 <span className="hidden sm:inline">VTT</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void downloadVideo()}
+                title={
+                  mediaUrl
+                    ? en
+                      ? "Download video"
+                      : "Tải video"
+                    : en
+                      ? "Video export is not ready yet"
+                      : "Bản video chưa được render"
+                }
+                aria-label={
+                  mediaUrl
+                    ? en
+                      ? "Download video"
+                      : "Tải video"
+                    : en
+                      ? "Video export is not ready yet"
+                      : "Bản video chưa được render"
+                }
+                className={`transition-colors flex items-center gap-1 text-[11px] ${
+                  mediaUrl
+                    ? "text-white/70 hover:text-white"
+                    : "text-white/35 hover:text-white/60"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">
+                  download
+                </span>
+                <span className="hidden sm:inline">Video</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void toggleFullscreen()}
+                title={
+                  isFullscreen
+                    ? en
+                      ? "Exit fullscreen"
+                      : "Thoát toàn màn hình"
+                    : en
+                      ? "Fullscreen"
+                      : "Toàn màn hình"
+                }
+                aria-label={
+                  isFullscreen
+                    ? en
+                      ? "Exit fullscreen"
+                      : "Thoát toàn màn hình"
+                    : en
+                      ? "Fullscreen"
+                      : "Toàn màn hình"
+                }
+                className="text-white/70 hover:text-white transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  {isFullscreen ? "fullscreen_exit" : "fullscreen"}
+                </span>
               </button>
             </div>
           </div>
         </div>
       </div>
+
+      {mediaMessage && (
+        <output className="block rounded-xl border border-border-subtle bg-elevated px-3 py-2 text-xs text-fg-secondary">
+          {mediaMessage}
+        </output>
+      )}
 
       {/* ── TABS & DETAILED BREAKDOWN ─────────────────────────────────── */}
       <div className="border border-border-subtle rounded-3xl bg-canvas overflow-hidden shadow-sm">
@@ -386,7 +688,9 @@ export function VideoLecturePlayer({ content }: Props) {
                 : "border-transparent text-fg-muted hover:text-fg"
             }`}
           >
-            <span className="material-symbols-outlined text-[16px]">schedule</span>
+            <span className="material-symbols-outlined text-[16px]">
+              schedule
+            </span>
             {en
               ? `Timeline & Script (${segments.length} slides)`
               : `Mốc thời gian & Kịch bản (${segments.length} slide)`}
@@ -401,8 +705,12 @@ export function VideoLecturePlayer({ content }: Props) {
                 : "border-transparent text-fg-muted hover:text-fg"
             }`}
           >
-            <span className="material-symbols-outlined text-[16px]">closed_caption</span>
-            {en ? "Synced Subtitles (WebVTT / SRT)" : "Phụ đề đồng bộ (WebVTT / SRT)"}
+            <span className="material-symbols-outlined text-[16px]">
+              closed_caption
+            </span>
+            {en
+              ? "Synced Subtitles (WebVTT / SRT)"
+              : "Phụ đề đồng bộ (WebVTT / SRT)"}
           </button>
 
           <button
@@ -414,7 +722,9 @@ export function VideoLecturePlayer({ content }: Props) {
                 : "border-transparent text-fg-muted hover:text-fg"
             }`}
           >
-            <span className="material-symbols-outlined text-[16px]">account_box</span>
+            <span className="material-symbols-outlined text-[16px]">
+              account_box
+            </span>
             {en ? "Instructor Avatar" : "Giảng viên Avatar"}
           </button>
         </div>
@@ -429,7 +739,9 @@ export function VideoLecturePlayer({ content }: Props) {
             </p>
             <div className="space-y-2">
               {segments.map((seg) => {
-                const isActive = currentTime >= seg.startSeconds && currentTime < seg.endSeconds;
+                const isActive =
+                  currentTime >= seg.startSeconds &&
+                  currentTime < seg.endSeconds;
                 return (
                   <button
                     key={seg.id}
@@ -448,7 +760,9 @@ export function VideoLecturePlayer({ content }: Props) {
                           : "bg-accent-soft text-fg-accent hover:bg-rose-100 dark:hover:bg-rose-900/40"
                       }`}
                     >
-                      <span className="material-symbols-outlined text-[14px]">play_circle</span>
+                      <span className="material-symbols-outlined text-[14px]">
+                        play_circle
+                      </span>
                       [{formatSeconds(seg.startSeconds)}]
                     </span>
                     <div className="flex-1 min-w-0">
@@ -488,18 +802,26 @@ export function VideoLecturePlayer({ content }: Props) {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => downloadFile(vttContent, `${topic}.vtt`, "text/vtt")}
+                  onClick={() =>
+                    downloadFile(vttContent, `${topic}.vtt`, "text/vtt")
+                  }
                   className="px-3 py-1.5 rounded-xl border border-border-subtle hover:border-border-strong text-xs font-semibold text-fg flex items-center gap-1.5 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[15px] text-rose-500">download</span>
+                  <span className="material-symbols-outlined text-[15px] text-rose-500">
+                    download
+                  </span>
                   {en ? "Download WebVTT (.vtt)" : "Tải WebVTT (.vtt)"}
                 </button>
                 <button
                   type="button"
-                  onClick={() => downloadFile(srtContent, `${topic}.srt`, "text/plain")}
+                  onClick={() =>
+                    downloadFile(srtContent, `${topic}.srt`, "text/plain")
+                  }
                   className="px-3 py-1.5 rounded-xl border border-border-subtle hover:border-border-strong text-xs font-semibold text-fg flex items-center gap-1.5 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[15px] text-rose-500">download</span>
+                  <span className="material-symbols-outlined text-[15px] text-rose-500">
+                    download
+                  </span>
                   {en ? "Download SubRip (.srt)" : "Tải SubRip (.srt)"}
                 </button>
               </div>
@@ -524,11 +846,17 @@ export function VideoLecturePlayer({ content }: Props) {
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <h3 className="text-base font-bold text-fg">{teacher.name}</h3>
                 <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold">
-                  {en ? "AI Synthesized Voice & Lip-sync" : "Giọng nói & Khẩu hình AI"}
+                  {en
+                    ? "AI Synthesized Voice & Lip-sync"
+                    : "Giọng nói & Khẩu hình AI"}
                 </span>
               </div>
-              <p className="text-xs font-semibold text-fg-secondary">{teacher.title}</p>
-              <p className="text-xs text-fg-muted leading-relaxed">{teacher.bio}</p>
+              <p className="text-xs font-semibold text-fg-secondary">
+                {teacher.title}
+              </p>
+              <p className="text-xs text-fg-muted leading-relaxed">
+                {teacher.bio}
+              </p>
             </div>
           </div>
         )}
