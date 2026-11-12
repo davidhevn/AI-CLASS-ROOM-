@@ -1363,35 +1363,50 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsCreatingExam(false)}
-                      className="px-3 py-1.5 rounded-lg border border-border-subtle text-xs text-fg-secondary"
-                    >
-                      {en ? "Cancel" : "Huỷ bỏ"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={createExamMutation.isPending}
-                      onClick={() =>
-                        createExamMutation.mutate({
-                          notebookId,
-                          title: examTitle,
-                          durationMinutes: examDuration,
-                          matrix: examMatrix,
-                          isPublished: examIsPublished,
-                          maxAttempts: examMaxAttempts,
-                          showAnswersAfterSubmit: examShowAnswers,
-                          dueAt: examDueAt ? new Date(examDueAt).toISOString() : null,
-                        })
-                      }
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm"
-                    >
-                      {createExamMutation.isPending
-                        ? (en ? "Selecting questions..." : "Đang chọn câu...")
-                        : (en ? "Confirm & create exam" : "Xác nhận tạo đề")}
-                    </button>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-border-subtle">
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-fg-muted">
+                        {en ? "Total questions in exam:" : "Tổng số câu hỏi trong đề:"}
+                      </span>
+                      <span className="font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                        {BLOOM_LEVELS.reduce((s, l) => s + (examMatrix[l] || 0), 0)}{" "}
+                        {en ? "questions" : "câu"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsCreatingExam(false)}
+                        className="px-3 py-1.5 rounded-lg border border-border-subtle text-xs text-fg-secondary"
+                      >
+                        {en ? "Cancel" : "Huỷ bỏ"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={
+                          createExamMutation.isPending ||
+                          BLOOM_LEVELS.reduce((s, l) => s + (examMatrix[l] || 0), 0) < 1
+                        }
+                        onClick={() =>
+                          createExamMutation.mutate({
+                            notebookId,
+                            title: examTitle,
+                            durationMinutes: examDuration,
+                            matrix: examMatrix,
+                            isPublished: examIsPublished,
+                            maxAttempts: examMaxAttempts,
+                            showAnswersAfterSubmit: examShowAnswers,
+                            dueAt: examDueAt ? new Date(examDueAt).toISOString() : null,
+                          })
+                        }
+                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm disabled:opacity-50"
+                      >
+                        {createExamMutation.isPending
+                          ? (en ? "Selecting questions..." : "Đang chọn câu...")
+                          : (en ? "Confirm & create exam" : "Xác nhận tạo đề")}
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
