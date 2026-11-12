@@ -12,7 +12,7 @@ type StudioOutput = {
   notebookId: string;
   kind: string;
   title: string;
-  content: unknown;
+  content?: unknown;
   assetUrl: string | null;
   status: string;
   createdAt: Date | string;
@@ -23,6 +23,7 @@ type Props = {
   onNodeClick?: (nodeText: string) => void;
   onSaveSlideDeck?: (content: SlideDeckContent) => void;
   isSavingSlideDeck?: boolean;
+  readOnly?: boolean;
 };
 
 type Slide = {
@@ -37,6 +38,58 @@ type SlideDeckContent = {
   objectives: string[];
   slides: Slide[];
 };
+
+function SlideDeckReadOnlyViewer({
+  deck,
+  en,
+}: {
+  deck: SlideDeckContent;
+  en: boolean;
+}) {
+  return (
+    <div className="p-4 space-y-4">
+      <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 dark:border-indigo-500/30 dark:bg-indigo-500/10 p-4">
+        <h3 className="text-base font-bold text-fg">{deck.title}</h3>
+        {deck.objectives?.length ? (
+          <ul className="mt-2 list-disc list-inside text-xs text-fg-secondary space-y-1">
+            {deck.objectives.map((obj, idx) => (
+              <li key={idx}>{obj}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      <div className="space-y-3">
+        {deck.slides.map((slide, index) => (
+          <div
+            key={slide.id || index}
+            className="rounded-xl border border-border-subtle bg-elevated p-4 space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-fg-accent">
+                {en ? `Slide ${index + 1}` : `Slide ${index + 1}`} ·{" "}
+                {slide.layout}
+              </span>
+            </div>
+            <h4 className="text-sm font-semibold text-fg">{slide.title}</h4>
+            {slide.bullets?.length ? (
+              <ul className="list-disc list-inside text-xs text-fg-secondary space-y-1">
+                {slide.bullets.map((b, i) => (
+                  <li key={i}>{b}</li>
+                ))}
+              </ul>
+            ) : null}
+            {slide.notes ? (
+              <p className="text-[11px] text-fg-muted border-t border-border-subtle pt-2 mt-2 italic">
+                {en ? "Speaker notes: " : "Ghi chú bài giảng: "}
+                {slide.notes}
+              </p>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function SlideDeckEditor({
   initial,
@@ -1027,6 +1080,7 @@ export function StudioOutputView({
   onNodeClick,
   onSaveSlideDeck,
   isSavingSlideDeck,
+  readOnly,
 }: Props) {
   const { locale } = useLocale();
   const en = locale === "en";
@@ -1050,12 +1104,15 @@ export function StudioOutputView({
     output.status === "error" ||
     (content && typeof content === "object" && "error" in content)
   ) {
-    const errorMsg =
+    const rawError =
       content && typeof content === "object" && "error" in content
-        ? String((content as Record<string, unknown>).error)
-        : en
-          ? "An error occurred while generating the learning material."
-          : "Đã xảy ra lỗi trong quá trình tạo tài liệu học tập.";
+        ? String((content as Record<string, unknown>).error ?? "").trim()
+        : "";
+    const errorMsg =
+      rawError ||
+      (en
+        ? "An error occurred while generating the learning material."
+        : "Đã xảy ra lỗi trong quá trình tạo tài liệu học tập.");
     return (
       <div className="flex flex-col items-center justify-center py-12 px-6 text-center max-w-md mx-auto">
         <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-500/10 text-red-500 flex items-center justify-center mb-3">
@@ -1176,12 +1233,16 @@ export function StudioOutputView({
       );
     return (
       <>
-        <SlideDeckEditor
-          initial={deck}
-          en={en}
-          onSave={onSaveSlideDeck}
-          saving={isSavingSlideDeck}
-        />
+        {readOnly ? (
+          <SlideDeckReadOnlyViewer deck={deck} en={en} />
+        ) : (
+          <SlideDeckEditor
+            initial={deck}
+            en={en}
+            onSave={onSaveSlideDeck}
+            saving={isSavingSlideDeck}
+          />
+        )}
         <div className="px-4 pb-4">
           <a
             href={`/api/studio/slide-decks/${output.id}`}

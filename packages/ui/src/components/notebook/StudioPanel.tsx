@@ -18,6 +18,7 @@ type StudioOutput = {
   content: unknown;
   assetUrl: string | null;
   status: string;
+  isPublished?: boolean;
   /** Live progress snapshot for in-flight rows (audio overview only). */
   progress: unknown;
   createdAt: Date | string;
@@ -266,9 +267,13 @@ export function StudioPanel({
       ? en
         ? "Add sources so Studio can generate learning materials grounded in your course."
         : "Thêm tài liệu để Studio có thể tạo học liệu dựa trên nội dung lớp học."
-      : en
-        ? `Indexing ${sourceReadiness.pendingSourceCount || sourceReadiness.totalSourceCount} source(s). Studio will unlock as soon as at least one source is ready.`
-        : `Đang lập chỉ mục ${sourceReadiness.pendingSourceCount || sourceReadiness.totalSourceCount} tài liệu. Studio sẽ sẵn sàng khi có ít nhất một tài liệu hoàn tất.`;
+      : sourceReadiness.pendingSourceCount === 0
+        ? en
+          ? "No source is ready. Open Sources to check the errors and retry processing."
+          : "Chưa có tài liệu sẵn sàng. Mở mục Tài liệu để xem lỗi và thử xử lý lại."
+        : en
+          ? `Indexing ${sourceReadiness.pendingSourceCount} source(s). Studio will unlock as soon as at least one source is ready.`
+          : `Đang lập chỉ mục ${sourceReadiness.pendingSourceCount} tài liệu. Studio sẽ sẵn sàng khi có ít nhất một tài liệu hoàn tất.`;
 
   const generate = trpc.studio.generate.useMutation({
     onSuccess: () => {
@@ -284,6 +289,17 @@ export function StudioPanel({
     onSuccess: () => {
       utils.studio.list.invalidate({ notebookId });
       setSelectedOutput(null);
+    },
+  });
+  const setPublished = trpc.studio.setPublished.useMutation({
+    onSuccess: (updated) => {
+      utils.studio.list.invalidate({ notebookId });
+      if (!updated) return;
+      setSelectedOutput((prev) =>
+        prev && prev.id === updated.id
+          ? { ...prev, isPublished: updated.isPublished }
+          : prev,
+      );
     },
   });
   const updateSlideDeck = trpc.studio.updateSlideDeck.useMutation({
@@ -345,21 +361,48 @@ export function StudioPanel({
               {kindLabels[selectedOutput.kind] ?? selectedOutput.kind}
             </span>
           </div>
-          <div className="flex items-center justify-between mt-2">
+          <div className="flex items-center justify-between mt-2 gap-2">
             <h3 className="text-sm font-semibold text-fg-secondary truncate pr-2">
               {selectedOutput.title}
             </h3>
-            <button
-              type="button"
-              onClick={() => handleDelete(selectedOutput.id)}
-              className="p-1 rounded-full hover:bg-red-100 dark:hover:bg-red-500/10 text-red-500 transition-colors shrink-0"
-              title={en ? "Delete material" : "Xoá học liệu"}
-              aria-label={en ? "Delete material" : "Xoá học liệu"}
-            >
-              <span className="material-symbols-outlined text-[16px]">
-                delete
-              </span>
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              {selectedOutput.status === "ready" && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPublished.mutate({
+                      id: selectedOutput.id,
+                      isPublished: !(selectedOutput.isPublished ?? true),
+                    })
+                  }
+                  disabled={setPublished.isPending}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border transition-colors ${
+                    selectedOutput.isPublished !== false
+                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+                      : "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
+                  }`}
+                >
+                  {selectedOutput.isPublished !== false
+                    ? en
+                      ? "Published"
+                      : "Đã mở SV"
+                    : en
+                      ? "Draft"
+                      : "Bản nháp"}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => handleDelete(selectedOutput.id)}
+                className="p-1 rounded-full hover:bg-red-100 dark:hover:bg-red-500/10 text-red-500 transition-colors shrink-0"
+                title={en ? "Delete material" : "Xoá học liệu"}
+                aria-label={en ? "Delete material" : "Xoá học liệu"}
+              >
+                <span className="material-symbols-outlined text-[16px]">
+                  delete
+                </span>
+              </button>
+            </div>
           </div>
         </div>
         <div className="flex-1 overflow-y-auto min-h-0">
@@ -410,9 +453,13 @@ export function StudioPanel({
                     ? en
                       ? "Start with a source"
                       : "Bắt đầu bằng một tài liệu"
-                    : en
-                      ? "Processing course materials"
-                      : "Học liệu đang được xử lý"}
+                    : sourceReadiness.pendingSourceCount === 0
+                      ? en
+                        ? "Course materials need attention"
+                        : "Cần kiểm tra học liệu"
+                      : en
+                        ? "Processing course materials"
+                        : "Học liệu đang được xử lý"}
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-fg-muted">
                 {sourceReadinessMessage}
@@ -775,52 +822,97 @@ export function StudioPanel({
                 }
 
                 return (
-                  <button
+                  <div
                     key={output.id}
-                    type="button"
-                    onClick={() => setSelectedOutput(output)}
-                    className="group/item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-elevated dark:hover:bg-elevated transition-colors text-left"
+                    className="group/item w-full flex items-center gap-1.5 px-2 py-1.5 rounded-xl hover:bg-elevated dark:hover:bg-elevated transition-colors"
                   >
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${badgeColor}`}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOutput(output)}
+                      className="flex-1 min-w-0 flex items-center gap-2.5 px-0.5 py-0.5 text-left"
                     >
-                      <span className="material-symbols-outlined text-[15px]">
-                        {KIND_ICONS[output.kind] ?? "auto_awesome"}
-                      </span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-fg-secondary truncate">
-                        {output.title}
-                      </p>
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className="text-[10px] text-fg-muted"
-                          suppressHydrationWarning
-                        >
-                          {formatRelativeDate(output.createdAt, locale)}
+                      <div
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${badgeColor}`}
+                      >
+                        <span className="material-symbols-outlined text-[15px]">
+                          {KIND_ICONS[output.kind] ?? "auto_awesome"}
                         </span>
-                        {output.status === "error" && (
-                          <span className="text-[10px] text-red-500 font-semibold flex items-center gap-0.5">
-                            <span className="material-symbols-outlined text-[10px]">
-                              error
-                            </span>
-                            {en ? "Error" : "Lỗi"}
-                          </span>
-                        )}
-                        {output.status === "cancelled" && (
-                          <span className="text-[10px] text-fg-muted font-semibold flex items-center gap-0.5">
-                            <span className="material-symbols-outlined text-[10px]">
-                              cancel
-                            </span>
-                            {en ? "Cancelled" : "Đã huỷ"}
-                          </span>
-                        )}
                       </div>
-                    </div>
-                    <span className="material-symbols-outlined text-[16px] text-fg-secondary group-hover/item:text-fg-muted transition-colors">
-                      chevron_right
-                    </span>
-                  </button>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-fg-secondary truncate">
+                          {output.title}
+                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="text-[10px] text-fg-muted"
+                            suppressHydrationWarning
+                          >
+                            {formatRelativeDate(output.createdAt, locale)}
+                          </span>
+                          {output.status === "error" && (
+                            <span className="text-[10px] text-red-500 font-semibold flex items-center gap-0.5">
+                              <span className="material-symbols-outlined text-[10px]">
+                                error
+                              </span>
+                              {en ? "Error" : "Lỗi"}
+                            </span>
+                          )}
+                          {output.status === "cancelled" && (
+                            <span className="text-[10px] text-fg-muted font-semibold flex items-center gap-0.5">
+                              <span className="material-symbols-outlined text-[10px]">
+                                cancel
+                              </span>
+                              {en ? "Cancelled" : "Đã huỷ"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                    {output.status === "ready" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPublished.mutate({
+                            id: output.id,
+                            isPublished: !(output.isPublished ?? true),
+                          })
+                        }
+                        disabled={setPublished.isPending}
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0 transition-colors ${
+                          output.isPublished !== false
+                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+                            : "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
+                        }`}
+                        title={
+                          output.isPublished !== false
+                            ? en
+                              ? "Visible to students — click to hide"
+                              : "Đang mở cho sinh viên — bấm để ẩn"
+                            : en
+                              ? "Draft (hidden) — click to publish"
+                              : "Bản nháp — bấm để công khai"
+                        }
+                      >
+                        {output.isPublished !== false
+                          ? en
+                            ? "Public"
+                            : "Mở"
+                          : en
+                            ? "Draft"
+                            : "Nháp"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOutput(output)}
+                      aria-label={en ? "Open material" : "Mở học liệu"}
+                      className="text-fg-secondary group-hover/item:text-fg-muted transition-colors shrink-0"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">
+                        chevron_right
+                      </span>
+                    </button>
+                  </div>
                 );
               })}
             </div>

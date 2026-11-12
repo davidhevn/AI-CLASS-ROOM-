@@ -46,6 +46,7 @@ export type AgentTask =
       notebookId: string;
       messages: UIMessage[];
       sourceIds?: string[];
+      useSystemAi?: boolean;
     }
   | {
       kind: "rerank";
@@ -53,6 +54,7 @@ export type AgentTask =
       query: string;
       candidates: RetrievedChunk[];
       topK: number;
+      useSystemAi?: boolean;
     }
   | {
       kind: "research";
@@ -126,6 +128,7 @@ export type AgentEvent =
 
 export type AgentContext = {
   userId: string;
+  useSystemAi?: boolean;
   signal?: AbortSignal;
 };
 

@@ -140,6 +140,14 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
       showToast(en ? "Exam deleted" : "Đã xoá đề thi");
     },
   });
+  const updateExamSettingsMutation =
+    trpc.questionBank.updateExamSettings.useMutation({
+      onSuccess: () => {
+        utils.questionBank.listExams.invalidate({ notebookId });
+        utils.classroom.teacherDashboardStats.invalidate();
+      },
+      onError: (e) => showToast(e.message),
+    });
   const submitExamMutation = trpc.questionBank.submitExam.useMutation();
 
   // State for Generation Form
@@ -190,6 +198,10 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
   const [isCreatingExam, setIsCreatingExam] = useState(false);
   const [examTitle, setExamTitle] = useState(en ? "15-minute quiz" : "Bài kiểm tra 15 phút");
   const [examDuration, setExamDuration] = useState(15);
+  const [examIsPublished, setExamIsPublished] = useState(true);
+  const [examMaxAttempts, setExamMaxAttempts] = useState(1);
+  const [examShowAnswers, setExamShowAnswers] = useState(true);
+  const [examDueAt, setExamDueAt] = useState("");
   const [examMatrix, setExamMatrix] = useState<Record<BloomLevel, number>>({
     remember: 2,
     understand: 2,
@@ -1262,6 +1274,53 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                     </div>
                   </div>
 
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label htmlFor="qb-exam-attempts" className="text-xs font-semibold text-fg block mb-1">
+                        {en ? "Max attempts" : "Số lần làm tối đa"}
+                      </label>
+                      <input
+                        id="qb-exam-attempts"
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={examMaxAttempts}
+                        onChange={(e) => setExamMaxAttempts(Math.max(1, Number(e.target.value)))}
+                        className="w-full text-xs p-2.5 rounded-lg bg-elevated border border-border-subtle text-fg"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="qb-exam-due" className="text-xs font-semibold text-fg block mb-1">
+                        {en ? "Deadline (optional)" : "Hạn nộp (tuỳ chọn)"}
+                      </label>
+                      <input
+                        id="qb-exam-due"
+                        type="datetime-local"
+                        value={examDueAt}
+                        onChange={(e) => setExamDueAt(e.target.value)}
+                        className="w-full text-xs p-2.5 rounded-lg bg-elevated border border-border-subtle text-fg"
+                      />
+                    </div>
+                    <div className="flex flex-col justify-end gap-2 pb-1">
+                      <label className="flex items-center gap-2 text-xs text-fg cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={examIsPublished}
+                          onChange={(e) => setExamIsPublished(e.target.checked)}
+                        />
+                        {en ? "Publish to students immediately" : "Mở ngay cho sinh viên làm"}
+                      </label>
+                      <label className="flex items-center gap-2 text-xs text-fg cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={examShowAnswers}
+                          onChange={(e) => setExamShowAnswers(e.target.checked)}
+                        />
+                        {en ? "Show answers after submit" : "Hiện đáp án sau khi nộp"}
+                      </label>
+                    </div>
+                  </div>
+
                   <div>
                     <p className="text-xs font-semibold text-fg block mb-2">
                       {en
@@ -1321,6 +1380,10 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                           title: examTitle,
                           durationMinutes: examDuration,
                           matrix: examMatrix,
+                          isPublished: examIsPublished,
+                          maxAttempts: examMaxAttempts,
+                          showAnswersAfterSubmit: examShowAnswers,
+                          dueAt: examDueAt ? new Date(examDueAt).toISOString() : null,
                         })
                       }
                       className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm"
@@ -1354,18 +1417,52 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                       className="p-4 rounded-xl bg-surface border border-border-subtle hover:border-emerald-500/50 transition-all flex flex-col justify-between"
                     >
                       <div>
-                        <div className="flex items-center justify-between mb-1.5">
+                        <div className="flex items-center justify-between mb-1.5 gap-2">
                           <h4 className="text-sm font-bold text-fg truncate pr-2">
                             {exam.title}
                           </h4>
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 font-semibold shrink-0">
-                            {exam.durationMinutes} {en ? "min" : "phút"}
-                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateExamSettingsMutation.mutate({
+                                  id: exam.id,
+                                  isPublished: !exam.isPublished,
+                                })
+                              }
+                              disabled={updateExamSettingsMutation.isPending}
+                              className={`text-[10px] px-2 py-0.5 rounded font-semibold border transition-colors ${
+                                exam.isPublished
+                                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+                                  : "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
+                              }`}
+                              title={
+                                exam.isPublished
+                                  ? en
+                                    ? "Published to students — click to set Draft"
+                                    : "Đang mở cho sinh viên — bấm để chuyển Nháp"
+                                  : en
+                                    ? "Draft — click to publish"
+                                    : "Bản nháp — bấm để công khai"
+                              }
+                            >
+                              {exam.isPublished
+                                ? en
+                                  ? "Published"
+                                  : "Đã mở SV"
+                                : en
+                                  ? "Draft"
+                                  : "Nháp"}
+                            </button>
+                            <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 font-semibold">
+                              {exam.durationMinutes} {en ? "min" : "phút"}
+                            </span>
+                          </div>
                         </div>
                         <p className="text-xs text-fg-muted mb-3">
                           {en
-                            ? `${exam.questionCount} Bloom-aligned questions`
-                            : `Gồm ${exam.questionCount} câu hỏi chuẩn Bloom`}
+                            ? `${exam.questionCount} Bloom questions · Max ${exam.maxAttempts ?? 1} attempt(s)`
+                            : `Gồm ${exam.questionCount} câu Bloom · Tối đa ${exam.maxAttempts ?? 1} lần làm`}
                         </p>
                       </div>
 

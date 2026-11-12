@@ -5,6 +5,7 @@ import { trpcServer } from "@hono/trpc-server";
 // covers web (apps/web) and desktop (apps/desktop) without per-app wiring.
 import "@notebooklm/core/agent/runtimes";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import type { PlatformAdapter } from "./adapter";
 import { adminMigrateHandler } from "./handlers/admin/migrate";
 import { chatHandler } from "./handlers/chat";
@@ -23,7 +24,15 @@ import {
   videoAssetHandler,
   videoRenderCallbackHandler,
 } from "./handlers/studio/video-render-callback";
-import { uploadHandler } from "./handlers/upload";
+import {
+  canUploadDirectly,
+  directUploadHandler,
+  MAX_DIRECT_UPLOAD_MIB,
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_MIB,
+  uploadHandler,
+} from "./handlers/upload";
+import { aiQuotaResponse, consumeAiQuota } from "./rate-limit";
 import { appRouter, createContext } from "./trpc";
 
 /**
@@ -46,6 +55,33 @@ export function createApp(adapter: PlatformAdapter) {
     c.set("adapter", adapter);
     await next();
   });
+
+  for (const path of [
+    "/api/chat",
+    "/api/deep-research",
+    "/api/reembed",
+    "/api/upload",
+    "/api/upload/direct",
+    "/api/studio/audio-overview",
+    "/api/studio/video-lecture",
+    "/api/studio/quiz-summary",
+  ]) {
+    app.post(path, async (c, next) => {
+      const session = await adapter.auth.api.getSession({
+        headers: c.req.raw.headers,
+      });
+      if (!session?.user) return c.text("Unauthorized", 401);
+      if (
+        !consumeAiQuota(
+          session.user.id,
+          path === "/api/chat" ? "chat" : "generation",
+        )
+      ) {
+        return aiQuotaResponse();
+      }
+      await next();
+    });
+  }
 
   // Better Auth: every request to /api/auth/* is delegated to the auth
   // instance's web-fetch handler. Cookies, OAuth callbacks, sign-in,
@@ -85,7 +121,21 @@ export function createApp(adapter: PlatformAdapter) {
   app.post("/api/deep-research", (c) =>
     deepResearchHandler(c.req.raw, c.var.adapter),
   );
-  app.post("/api/upload", (c) => uploadHandler(c.req.raw, c.var.adapter));
+  app.get("/api/upload", (c) => {
+    const direct = canUploadDirectly(c.var.adapter);
+    return c.json({
+      maxFileMiB: direct ? MAX_DIRECT_UPLOAD_MIB : MAX_UPLOAD_MIB,
+      multipartMaxFileMiB: MAX_UPLOAD_MIB,
+    });
+  });
+  app.post("/api/upload/direct", bodyLimit({ maxSize: 4096 }), (c) =>
+    directUploadHandler(c.req.raw, c.var.adapter),
+  );
+  app.post(
+    "/api/upload",
+    bodyLimit({ maxSize: MAX_UPLOAD_BYTES + 64 * 1024 }),
+    (c) => uploadHandler(c.req.raw, c.var.adapter),
+  );
   app.post("/api/reembed", (c) => reembedHandler(c.req.raw, c.var.adapter));
   app.post("/api/studio/audio-overview", (c) =>
     audioOverviewHandler(c.req.raw, c.var.adapter),

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { createHNSWIndex } from "@notebooklm/core/db/migrate-hnsw";
 import { createVectorIndexes } from "@notebooklm/core/db/migrate-vector-indexes";
 import type { PlatformAdapter } from "../../adapter";
@@ -16,8 +17,17 @@ export async function adminMigrateHandler(
   req: Request,
   adapter: PlatformAdapter,
 ): Promise<Response> {
-  const session = await adapter.auth.api.getSession({ headers: req.headers });
-  if (!session?.user) return new Response("Unauthorized", { status: 401 });
+  const secret = process.env.ADMIN_MIGRATION_SECRET;
+  if (!secret || secret.length < 32)
+    return new Response("Not found", { status: 404 });
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const provided = Buffer.from(req.headers.get("authorization") ?? "");
+  if (
+    provided.length !== expected.length ||
+    !timingSafeEqual(provided, expected)
+  ) {
+    return new Response("Unauthorized", { status: 401 });
+  }
 
   const url = new URL(req.url);
   const step = url.searchParams.get("step") ?? "hnsw";
@@ -50,11 +60,19 @@ export async function adminMigrateHandler(
     ran.push("question-bank (question_items, exams)");
   }
 
+  if (step === "rbac-classroom" || step === "all") {
+    const { migrateRbacClassroom } = await import(
+      "@notebooklm/core/db/migrate-rbac-classroom"
+    );
+    await migrateRbacClassroom(adapter.db);
+    ran.push("rbac-classroom (user.role, join_code, class_enrollments, publish flags)");
+  }
+
   if (ran.length === 0) {
     return Response.json(
       {
         ok: false,
-        error: `Unknown step "${step}". Use one of: hnsw, vector, backfill, question-bank, all`,
+        error: `Unknown step "${step}". Use one of: hnsw, vector, backfill, question-bank, rbac-classroom, all`,
       },
       { status: 400 },
     );

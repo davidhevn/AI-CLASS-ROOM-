@@ -1,7 +1,13 @@
 "use client";
 
 import { Button, Input, Text } from "@notebooklm/ui";
-import { Link, useAuth, useLocale, useRouter } from "@notebooklm/ui/contexts";
+import {
+  getAuthRole,
+  Link,
+  useAuth,
+  useLocale,
+  useRouter,
+} from "@notebooklm/ui/contexts";
 import { useEffect, useState } from "react";
 import { AuthShell } from "./AuthShell";
 
@@ -19,9 +25,10 @@ export function SignUpView() {
 
   useEffect(() => {
     if (submitted && auth.status === "authenticated") {
-      router.replace("/notebooks");
+      const role = getAuthRole(auth.user);
+      router.replace(role === "student" ? "/student" : "/teacher");
     }
-  }, [submitted, auth.status, router]);
+  }, [submitted, auth.status, auth.user, router]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

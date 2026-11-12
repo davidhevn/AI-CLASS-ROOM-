@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatLocaleTag, useLocale } from "../../contexts";
+import { formatLocaleTag, Link, useLocale } from "../../contexts";
 import { trpc } from "../../trpc/client";
 import { showToast } from "./Toast";
 
@@ -14,6 +14,7 @@ type Props = {
 };
 
 const STATUS_LABELS_VI: Record<string, string> = {
+  uploading: "Đang tải tệp",
   ready: "Sẵn sàng",
   pending: "Đang chờ",
   parsing: "Đang đọc tệp",
@@ -22,12 +23,19 @@ const STATUS_LABELS_VI: Record<string, string> = {
 };
 
 const STATUS_LABELS_EN: Record<string, string> = {
+  uploading: "Uploading file",
   ready: "Ready",
   pending: "Pending",
   parsing: "Parsing file",
   embedding: "Indexing",
   error: "Error",
 };
+
+function hasCredentialError(source: { status: string; error?: string | null }) {
+  return (
+    source.status === "error" && source.error === "CREDENTIAL_DECRYPT_FAILED"
+  );
+}
 
 export function SourcesPanel({
   notebookId,
@@ -59,14 +67,19 @@ export function SourcesPanel({
   const addFromUrl = trpc.source.addFromUrl.useMutation({
     onSuccess: () => {
       utils.source.list.invalidate({ notebookId });
-      showToast(
-        en ? "Source added to course" : "Đã thêm tài liệu vào lớp học",
-      );
+      showToast(en ? "Source added to course" : "Đã thêm tài liệu vào lớp học");
     },
     onError: (e) => showToast(e.message),
   });
   const del = trpc.source.delete.useMutation({
     onSuccess: () => utils.source.list.invalidate({ notebookId }),
+  });
+  const setPublished = trpc.source.setPublished.useMutation({
+    onSuccess: () => {
+      utils.source.list.invalidate({ notebookId });
+      utils.classroom.teacherDashboardStats.invalidate();
+    },
+    onError: (e) => showToast(e.message),
   });
   const retry = trpc.source.retry.useMutation({
     onSuccess: () => {
@@ -342,6 +355,21 @@ export function SourcesPanel({
           )}
 
         <div className="flex flex-col gap-1.5 mt-1" aria-live="polite">
+          {list.data?.some(hasCredentialError) && (
+            <div className="rounded-lg border border-danger/30 bg-danger/5 p-3 text-xs leading-relaxed text-fg-secondary">
+              <p>
+                {en
+                  ? "The saved AI API key could not be read. Save it again, then select Retry on the affected sources."
+                  : "Không đọc được khóa API AI đã lưu. Hãy lưu lại khóa rồi bấm Thử lại ở tài liệu bị lỗi."}
+              </p>
+              <Link
+                href="/settings/providers"
+                className="mt-1 inline-block font-semibold text-fg-accent underline"
+              >
+                {en ? "AI provider settings" : "Cài đặt nhà cung cấp AI"}
+              </Link>
+            </div>
+          )}
           {list.isPending && (
             <div className="space-y-2 animate-pulse">
               {["src-sk-1", "src-sk-2", "src-sk-3", "src-sk-4"].map((k) => (
@@ -385,9 +413,7 @@ export function SourcesPanel({
                 <input
                   type="checkbox"
                   aria-label={
-                    en
-                      ? `Select source ${s.title}`
-                      : `Chọn tài liệu ${s.title}`
+                    en ? `Select source ${s.title}` : `Chọn tài liệu ${s.title}`
                   }
                   checked={selectedSourceIds.includes(s.id)}
                   onChange={() => toggleSelected(s.id)}
@@ -433,7 +459,13 @@ export function SourcesPanel({
                       }`}
                     >
                       {statusLabels[s.status] ?? s.status}
-                      {s.error ? ` — ${s.error.slice(0, 60)}` : ""}
+                      {hasCredentialError(s)
+                        ? en
+                          ? " — Saved API key unreadable"
+                          : " — Không đọc được khóa API"
+                        : s.error
+                          ? ` — ${s.error.slice(0, 60)}`
+                          : ""}
                     </p>
                   </div>
                   <span
@@ -441,6 +473,38 @@ export function SourcesPanel({
                   >
                     expand_more
                   </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPublished.mutate({
+                      id: s.id,
+                      isPublished: !(s.isPublished ?? true),
+                    })
+                  }
+                  disabled={setPublished.isPending}
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold transition-colors shrink-0 border ${
+                    s.isPublished !== false
+                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25 hover:bg-emerald-500/20"
+                      : "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25 hover:bg-amber-500/20"
+                  }`}
+                  title={
+                    s.isPublished !== false
+                      ? en
+                        ? "Published to students — click to set Draft"
+                        : "Đang mở cho sinh viên — bấm để chuyển Nháp"
+                      : en
+                        ? "Draft (hidden from students) — click to Publish"
+                        : "Bản nháp (ẩn với sinh viên) — bấm để Công khai"
+                  }
+                >
+                  {s.isPublished !== false
+                    ? en
+                      ? "Public"
+                      : "Mở"
+                    : en
+                      ? "Draft"
+                      : "Nháp"}
                 </button>
                 {s.status === "error" && (
                   <button

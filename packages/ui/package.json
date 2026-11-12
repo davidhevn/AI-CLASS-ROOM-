@@ -51,7 +51,14 @@
     "./views/settings/ProvidersView": "./src/views/settings/ProvidersView.tsx",
     "./views/settings/ProfileView": "./src/views/settings/ProfileView.tsx",
     "./views/settings/WebSearchView": "./src/views/settings/WebSearchView.tsx",
-    "./views/onboarding/OnboardingView": "./src/views/onboarding/OnboardingView.tsx"
+    "./views/onboarding/OnboardingView": "./src/views/onboarding/OnboardingView.tsx",
+    "./views/teacher/TeacherDashboardView": "./src/views/teacher/TeacherDashboardView.tsx",
+    "./views/teacher/ClassSharingModal": "./src/views/teacher/ClassSharingModal.tsx",
+    "./views/teacher/ClassRosterGradebookTab": "./src/views/teacher/ClassRosterGradebookTab.tsx",
+    "./views/student/StudentDashboardView": "./src/views/student/StudentDashboardView.tsx",
+    "./views/student/StudentJoinView": "./src/views/student/StudentJoinView.tsx",
+    "./views/student/StudentExamRunner": "./src/views/student/StudentExamRunner.tsx",
+    "./views/student/StudentClassView": "./src/views/student/StudentClassView.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

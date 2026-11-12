@@ -1,3 +1,5 @@
+import { readPublicUrl } from "./public-url";
+
 // `unpdf@1.6.0` bundles a pdfjs build that calls `Promise.try(...)` during
 // PDF processing. Promise.try is a Stage 4 proposal that only landed in
 // V8 13.0 → Node 23+; on Node 22 (current LTS, what users actually run)
@@ -5,12 +7,13 @@
 // server / api-server dies. Polyfill it once, here, before any
 // `await import("unpdf")` evaluates.
 if (typeof (Promise as unknown as { try?: unknown }).try !== "function") {
-  (Promise as unknown as { try: typeof Promise.resolve }).try = function tryShim<
-    T,
-    A extends unknown[],
-  >(fn: (...args: A) => T | PromiseLike<T>, ...args: A): Promise<T> {
-    return new Promise<T>((resolve) => resolve(fn(...args)));
-  } as typeof Promise.resolve;
+  (Promise as unknown as { try: typeof Promise.resolve }).try =
+    function tryShim<T, A extends unknown[]>(
+      fn: (...args: A) => T | PromiseLike<T>,
+      ...args: A
+    ): Promise<T> {
+      return new Promise<T>((resolve) => resolve(fn(...args)));
+    } as typeof Promise.resolve;
 }
 
 export type Parsed = {
@@ -248,28 +251,7 @@ function extractTitle(html: string): string | undefined {
 }
 
 export async function parseLink(url: string): Promise<Parsed> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-
-  let buf: Buffer;
-  let contentType: string;
-  try {
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (compatible; AI-Class-Room/1.0; +https://notebooklm-web.vercel.app)",
-        Accept:
-          "text/html,application/xhtml+xml,application/xml;q=0.9,application/pdf;q=0.9,*/*;q=0.8",
-      },
-      signal: controller.signal,
-      redirect: "follow",
-    });
-    if (!res.ok) throw new Error(`Fetch failed: ${res.status}`);
-    contentType = res.headers.get("content-type")?.toLowerCase() ?? "";
-    buf = Buffer.from(await res.arrayBuffer());
-  } finally {
-    clearTimeout(timeout);
-  }
+  const { body: buf, contentType } = await readPublicUrl(url);
 
   // Detect PDFs by the four-byte `%PDF` magic header. We don't trust
   // content-type alone: deep-research / arxiv / academic CDNs routinely

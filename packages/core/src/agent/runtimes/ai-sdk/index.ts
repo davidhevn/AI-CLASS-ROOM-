@@ -21,7 +21,7 @@ import {
 } from "ai";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { getChatModel } from "../../../ai/factory";
+import { getChatModel, resolveChatModel } from "../../../ai/factory";
 import { sources } from "../../../db/schema";
 import { parseLink } from "../../../ingest/parse";
 import { type RetrievedChunk, retrieveForQuery } from "../../../retrieve";
@@ -131,7 +131,8 @@ async function* runChat(
   task: ChatTask,
   ctx: AgentContext,
 ): AsyncIterable<AgentEvent> {
-  const model = await getChatModel(task.userId);
+  const useSystemAi = task.useSystemAi ?? ctx.useSystemAi;
+  const model = await resolveChatModel(task.userId, { useSystemAi });
 
   const lastUser = [...task.messages]
     .reverse()
@@ -152,6 +153,7 @@ async function* runChat(
       query,
       sourceIds: task.sourceIds,
       topK: 12,
+      useSystemAi,
     });
     for (const r of retrieved) {
       yield {
@@ -208,18 +210,22 @@ async function* runChat(
  */
 async function* runRerank(
   task: RerankTask,
-  _ctx: AgentContext,
+  ctx: AgentContext,
 ): AsyncIterable<AgentEvent> {
+  const useSystemAi = task.useSystemAi ?? ctx.useSystemAi;
   if (task.candidates.length === 0) {
-    yield* runExpand(task);
+    yield* runExpand(task, useSystemAi);
     return;
   }
-  yield* runScore(task);
+  yield* runScore(task, useSystemAi);
 }
 
-async function* runExpand(task: RerankTask): AsyncIterable<AgentEvent> {
+async function* runExpand(
+  task: RerankTask,
+  useSystemAi?: boolean,
+): AsyncIterable<AgentEvent> {
   try {
-    const model = await getChatModel(task.userId);
+    const model = await resolveChatModel(task.userId, { useSystemAi });
     const { object } = await generateObject({
       model,
       schema: z.object({
@@ -236,7 +242,10 @@ async function* runExpand(task: RerankTask): AsyncIterable<AgentEvent> {
   }
 }
 
-async function* runScore(task: RerankTask): AsyncIterable<AgentEvent> {
+async function* runScore(
+  task: RerankTask,
+  useSystemAi?: boolean,
+): AsyncIterable<AgentEvent> {
   const { candidates, topK } = task;
   if (candidates.length <= topK) {
     yield { type: "structured", data: { sorted: candidates } };
@@ -245,7 +254,7 @@ async function* runScore(task: RerankTask): AsyncIterable<AgentEvent> {
   }
 
   try {
-    const model = await getChatModel(task.userId);
+    const model = await resolveChatModel(task.userId, { useSystemAi });
     const { object } = await generateObject({
       model,
       schema: z.object({
@@ -869,7 +878,7 @@ async function* runAudioScript(
  */
 async function* runQuizSummary(
   task: StudioTask,
-  _ctx: AgentContext,
+  ctx: AgentContext,
 ): AsyncIterable<AgentEvent> {
   const opts = task.opts ?? {};
   const questions = opts.questions as
@@ -898,7 +907,9 @@ async function* runQuizSummary(
   const correct = results.filter((r) => r.isCorrect).length;
   const total = results.length;
 
-  const model = await getChatModel(task.userId);
+  const useSystemAi =
+    (task.opts?.useSystemAi as boolean | undefined) ?? ctx.useSystemAi;
+  const model = await resolveChatModel(task.userId, { useSystemAi });
   const { text } = await generateText({
     model,
     prompt: quizSummaryPrompt({ results, correct, total }),

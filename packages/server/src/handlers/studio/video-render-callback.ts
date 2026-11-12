@@ -7,6 +7,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { PlatformAdapter } from "../../adapter";
+import { findStudioOutputForAccess } from "../../lib/access";
 
 const CallbackSchema = z.object({
   version: z.literal(1),
@@ -134,22 +135,12 @@ export async function videoAssetHandler(
   const session = await adapter.auth.api.getSession({ headers: req.headers });
   if (!session?.user) return new Response("Unauthorized", { status: 401 });
 
-  const [output] = await adapter.db
-    .select({
-      content: studioOutputs.content,
-      status: studioOutputs.status,
-      title: studioOutputs.title,
-    })
-    .from(studioOutputs)
-    .innerJoin(notebooks, eq(studioOutputs.notebookId, notebooks.id))
-    .where(
-      and(
-        eq(studioOutputs.id, outputId),
-        eq(studioOutputs.kind, "video-lecture"),
-        eq(notebooks.userId, session.user.id),
-      ),
-    )
-    .limit(1);
+  const output = await findStudioOutputForAccess(
+    adapter.db,
+    outputId,
+    "video-lecture",
+    session.user.id,
+  );
   if (!output || output.status !== "ready") {
     return new Response("Video not found", { status: 404 });
   }

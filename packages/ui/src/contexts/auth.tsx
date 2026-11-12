@@ -1,12 +1,23 @@
 import { createContext, type ReactNode, useContext } from "react";
 
+export type UserRole = "teacher" | "student" | "admin";
+
 export type AuthUser = {
   id: string;
   name: string;
   email: string;
   image?: string | null;
   emailVerified?: boolean;
+  role?: UserRole;
+  mustChangePassword?: boolean;
 };
+
+export function getAuthRole(user: AuthUser | null | undefined): UserRole {
+  if (user?.role === "student" || user?.role === "admin" || user?.role === "teacher") {
+    return user.role;
+  }
+  return "teacher";
+}
 
 export type Auth = {
   user: AuthUser | null;
@@ -19,6 +30,10 @@ export type Auth = {
   }): Promise<{ error?: string }>;
   signOut(): Promise<void>;
   updateProfile(input: { name: string }): Promise<{ error?: string }>;
+  changePassword?(input: {
+    currentPassword: string;
+    newPassword: string;
+  }): Promise<{ error?: string }>;
 };
 
 const AuthContext = createContext<Auth | null>(null);

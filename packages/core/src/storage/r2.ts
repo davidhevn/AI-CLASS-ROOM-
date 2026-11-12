@@ -22,10 +22,11 @@ function requireR2Config() {
   return { accountId, accessKeyId, secretAccessKey, bucket };
 }
 
-function client() {
+function client(requestChecksumCalculation?: "WHEN_REQUIRED") {
   const cfg = requireR2Config();
   return new S3Client({
     region: "auto",
+    requestChecksumCalculation,
     endpoint: `https://${cfg.accountId}.r2.cloudflarestorage.com`,
     credentials: {
       accessKeyId: cfg.accessKeyId,
@@ -47,13 +48,36 @@ export async function getR2PresignedPutUrl(
 ): Promise<string> {
   const cfg = requireR2Config();
   return getSignedUrl(
-    client(),
+    client("WHEN_REQUIRED"),
     new PutObjectCommand({
       Bucket: cfg.bucket,
       Key: key,
       ContentType: contentType,
     }),
     { expiresIn: expiresInSeconds },
+  );
+}
+
+export function isPrivateR2Configured(): boolean {
+  return Boolean(
+    accountId && accessKeyId && secretAccessKey && bucket && !publicBase,
+  );
+}
+
+export function signSourceUpload(key: string, size: number): Promise<string> {
+  const cfg = requireR2Config();
+  return getSignedUrl(
+    client("WHEN_REQUIRED"),
+    new PutObjectCommand({
+      Bucket: cfg.bucket,
+      Key: key,
+      ContentLength: size,
+      IfNoneMatch: "*",
+    }),
+    {
+      expiresIn: 300,
+      signableHeaders: new Set(["content-length", "if-none-match"]),
+    },
   );
 }
 
@@ -68,12 +92,16 @@ export async function getR2PresignedDownloadUrl(
   expiresInSeconds = 60 * 5,
 ): Promise<string> {
   const cfg = requireR2Config();
+  const fallbackName = fileName.replace(/[^\x20-\x7e]|["\\]/g, "_");
+  const encodedName = encodeURIComponent(
+    Buffer.from(fileName).toString("utf8"),
+  ).replace(/['()*]/g, (char) => `%${char.charCodeAt(0).toString(16)}`);
   return getSignedUrl(
     client(),
     new GetObjectCommand({
       Bucket: cfg.bucket,
       Key: key,
-      ResponseContentDisposition: `attachment; filename="${fileName.replace(/["\\\\\r\n]/g, "_")}"`,
+      ResponseContentDisposition: `attachment; filename="${fallbackName}"; filename*=UTF-8''${encodedName}`,
     }),
     { expiresIn: expiresInSeconds },
   );

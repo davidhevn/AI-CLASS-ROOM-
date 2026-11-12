@@ -1,7 +1,8 @@
 /**
  * TTS provider abstraction.
  *
- * Three implementations live next to this file:
+ * Implementations live next to this file:
+ *   - `fpt.ts`          — cloud, FPT AI Factory Vietnamese TTS. Emits MP3.
  *   - `deepgram.ts`     — cloud, Deepgram Aura voices, requires DEEPGRAM_API_KEY.
  *                          Emits MP3.
  *   - `kokoro-local.ts` — in-process via the `kokoro-js` library (transformers.js
@@ -24,7 +25,7 @@ export type TtsSegment = {
   text: string;
 };
 
-export type TtsProviderName = "deepgram" | "kokoro";
+export type TtsProviderName = "deepgram" | "kokoro" | "fpt";
 
 export type TtsAudioContentType = "audio/mpeg" | "audio/wav";
 

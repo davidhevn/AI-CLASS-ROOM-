@@ -309,6 +309,7 @@ type Props = {
   onOpenUpload: () => void;
   externalPrompt?: string | null;
   onExternalPromptConsumed?: () => void;
+  readOnly?: boolean;
 };
 
 export function ChatPanel({
@@ -320,6 +321,7 @@ export function ChatPanel({
   onOpenUpload,
   externalPrompt,
   onExternalPromptConsumed,
+  readOnly,
 }: Props) {
   const { locale } = useLocale();
   const en = locale === "en";
@@ -514,22 +516,32 @@ export function ChatPanel({
               <span className="material-symbols-outlined">upload_file</span>
             </div>
             <h3 className="text-lg font-semibold mb-1.5 text-fg-secondary dark:text-white">
-              {en
-                ? "Add sources to start Q&A"
-                : "Thêm tài liệu để bắt đầu hỏi–đáp"}
+              {readOnly
+                ? en
+                  ? "No published materials yet"
+                  : "Chưa có tài liệu nào được mở"
+                : en
+                  ? "Add sources to start Q&A"
+                  : "Thêm tài liệu để bắt đầu hỏi–đáp"}
             </h3>
             <p className="text-xs text-fg-muted max-w-xs mb-4 leading-relaxed">
-              {en
-                ? "Upload PDFs, Word docs, slides, or text so the AI assistant can answer grounded in your course materials."
-                : "Tải lên giáo trình PDF, Word, Slide hoặc văn bản để trợ lý AI giải đáp bám sát nội dung môn học."}
+              {readOnly
+                ? en
+                  ? "Your teacher has not published any course materials to this class yet."
+                  : "Giáo viên hiện chưa mở tài liệu học tập nào cho lớp học này."
+                : en
+                  ? "Upload PDFs, Word docs, slides, or text so the AI assistant can answer grounded in your course materials."
+                  : "Tải lên giáo trình PDF, Word, Slide hoặc văn bản để trợ lý AI giải đáp bám sát nội dung môn học."}
             </p>
-            <button
-              type="button"
-              onClick={onOpenUpload}
-              className="px-5 py-2.5 bg-elevated hover:bg-border-subtle dark:hover:bg-border-strong border border-border-subtle rounded-full text-sm font-semibold transition-colors text-fg-accent"
-            >
-              {en ? "Upload sources" : "Tải tài liệu lên"}
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={onOpenUpload}
+                className="px-5 py-2.5 bg-elevated hover:bg-border-subtle dark:hover:bg-border-strong border border-border-subtle rounded-full text-sm font-semibold transition-colors text-fg-accent"
+              >
+                {en ? "Upload sources" : "Tải tài liệu lên"}
+              </button>
+            )}
           </div>
         )}
 
@@ -616,30 +628,34 @@ export function ChatPanel({
               </div>
               {text && (
                 <div className="flex flex-wrap items-center gap-1 mt-1 opacity-0 group-hover/msg:opacity-100 focus-within:opacity-100 transition-opacity">
-                  <button
-                    type="button"
-                    onClick={() => handleSaveAsNote(text)}
-                    disabled={addFromText.isPending}
-                    className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-fg-muted hover:bg-accent-soft dark:hover:bg-border-strong hover:text-fg-secondary transition-colors disabled:opacity-50"
-                    title={en ? "Save as note" : "Lưu thành ghi chú"}
-                  >
-                    <span className="material-symbols-outlined text-[14px]">
-                      edit_note
-                    </span>
-                    <span>{en ? "Save note" : "Lưu ghi chú"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAddAsSource(text)}
-                    disabled={addFromText.isPending}
-                    className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-fg-muted hover:bg-accent-soft dark:hover:bg-border-strong hover:text-fg-secondary transition-colors disabled:opacity-50"
-                    title={en ? "Add as source" : "Thêm vào tài liệu nguồn"}
-                  >
-                    <span className="material-symbols-outlined text-[14px]">
-                      add_circle
-                    </span>
-                    <span>{en ? "Add as source" : "Thêm vào nguồn"}</span>
-                  </button>
+                  {!readOnly && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleSaveAsNote(text)}
+                        disabled={addFromText.isPending}
+                        className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-fg-muted hover:bg-accent-soft dark:hover:bg-border-strong hover:text-fg-secondary transition-colors disabled:opacity-50"
+                        title={en ? "Save as note" : "Lưu thành ghi chú"}
+                      >
+                        <span className="material-symbols-outlined text-[14px]">
+                          edit_note
+                        </span>
+                        <span>{en ? "Save note" : "Lưu ghi chú"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAddAsSource(text)}
+                        disabled={addFromText.isPending}
+                        className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-fg-muted hover:bg-accent-soft dark:hover:bg-border-strong hover:text-fg-secondary transition-colors disabled:opacity-50"
+                        title={en ? "Add as source" : "Thêm vào tài liệu nguồn"}
+                      >
+                        <span className="material-symbols-outlined text-[14px]">
+                          add_circle
+                        </span>
+                        <span>{en ? "Add as source" : "Thêm vào nguồn"}</span>
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={() => {

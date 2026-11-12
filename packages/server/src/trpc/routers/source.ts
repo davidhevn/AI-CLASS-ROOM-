@@ -5,7 +5,16 @@ import { getStorage } from "@notebooklm/core/storage";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { PlatformAdapter } from "../../adapter";
-import { protectedProcedure, router } from "../context";
+import {
+  assertClassAccess,
+  assertTeacherOwnsNotebook,
+} from "../../lib/access";
+import {
+  protectedProcedure,
+  router,
+  teacherAiGenerationProcedure,
+  teacherProcedure,
+} from "../context";
 import {
   IdResultSchema,
   NullableIdResultSchema,
@@ -17,13 +26,7 @@ async function assertOwns(
   notebookId: string,
   userId: string,
 ) {
-  const [nb] = await adapter.db
-    .select()
-    .from(notebooks)
-    .where(and(eq(notebooks.id, notebookId), eq(notebooks.userId, userId)))
-    .limit(1);
-  if (!nb) throw new Error("Notebook not found");
-  return nb;
+  return assertTeacherOwnsNotebook(adapter, notebookId, userId);
 }
 
 export const sourceRouter = router({
@@ -31,15 +34,26 @@ export const sourceRouter = router({
     .input(z.object({ notebookId: z.string().uuid() }))
     .output(z.array(SourceSchema))
     .query(async ({ input, ctx }) => {
-      await assertOwns(ctx.adapter, input.notebookId, ctx.user.id);
+      const { accessRole } = await assertClassAccess(
+        ctx.adapter,
+        input.notebookId,
+        ctx.user.id,
+      );
+      const whereClause =
+        accessRole === "student"
+          ? and(
+              eq(sources.notebookId, input.notebookId),
+              eq(sources.isPublished, true),
+            )
+          : eq(sources.notebookId, input.notebookId);
       return ctx.adapter.db
         .select()
         .from(sources)
-        .where(eq(sources.notebookId, input.notebookId))
+        .where(whereClause)
         .orderBy(desc(sources.createdAt));
     }),
 
-  addLink: protectedProcedure
+  addLink: teacherAiGenerationProcedure
     .input(
       z.object({
         notebookId: z.string().uuid(),
@@ -77,7 +91,7 @@ export const sourceRouter = router({
       return row;
     }),
 
-  addFromUrl: protectedProcedure
+  addFromUrl: teacherAiGenerationProcedure
     .input(
       z.object({
         notebookId: z.string().uuid(),
@@ -116,7 +130,7 @@ export const sourceRouter = router({
       return row;
     }),
 
-  addFromText: protectedProcedure
+  addFromText: teacherAiGenerationProcedure
     .input(
       z.object({
         notebookId: z.string().uuid(),
@@ -157,7 +171,7 @@ export const sourceRouter = router({
       return row;
     }),
 
-  retry: protectedProcedure
+  retry: teacherAiGenerationProcedure
     .input(z.object({ id: z.string().uuid() }))
     .output(z.union([SourceSchema, IdResultSchema, z.null()]))
     .mutation(async ({ input, ctx }) => {
@@ -218,7 +232,31 @@ export const sourceRouter = router({
       return { id: input.id };
     }),
 
-  delete: protectedProcedure
+  setPublished: teacherProcedure
+    .input(
+      z.object({
+        id: z.string().uuid(),
+        isPublished: z.boolean(),
+      }),
+    )
+    .output(SourceSchema.nullable())
+    .mutation(async ({ input, ctx }) => {
+      const [row] = await ctx.adapter.db
+        .select()
+        .from(sources)
+        .where(eq(sources.id, input.id))
+        .limit(1);
+      if (!row) return null;
+      await assertOwns(ctx.adapter, row.notebookId, ctx.user.id);
+      const [updated] = await ctx.adapter.db
+        .update(sources)
+        .set({ isPublished: input.isPublished, updatedAt: new Date() })
+        .where(eq(sources.id, input.id))
+        .returning();
+      return updated ?? null;
+    }),
+
+  delete: teacherProcedure
     .input(z.object({ id: z.string().uuid() }))
     .output(NullableIdResultSchema)
     .mutation(async ({ input, ctx }) => {

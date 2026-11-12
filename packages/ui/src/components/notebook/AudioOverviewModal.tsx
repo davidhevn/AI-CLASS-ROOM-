@@ -33,12 +33,12 @@ type ProgressSnapshot = {
 };
 
 type Length = "short" | "medium" | "long";
-type TtsProvider = "deepgram" | "kokoro";
+type TtsProvider = "deepgram" | "kokoro" | "fpt";
 
 function ttsNotConfiguredMessage(en: boolean) {
  return en
- ? "No audio provider is configured. Connect Deepgram or ask an administrator to configure a hosted Kokoro server."
- : "Chưa cấu hình dịch vụ tạo âm thanh. Hãy kết nối Deepgram hoặc nhờ quản trị viên cấu hình máy chủ Kokoro.";
+ ? "No audio provider is configured. Connect FPT AI Factory or Deepgram, or ask an administrator about Kokoro."
+ : "Chưa cấu hình dịch vụ tạo âm thanh. Hãy kết nối FPT AI Factory, Deepgram hoặc hỏi quản trị viên về Kokoro.";
 }
 
 type Stage =
@@ -99,6 +99,14 @@ const TTS_OPTIONS: {
  hintVi:
  "Giọng đọc Aura tự nhiên. Cần DEEPGRAM_API_KEY và kết nối internet.",
  icon: "cloud",
+ },
+ {
+ value: "fpt",
+ labelEn: "FPT AI Factory",
+ labelVi: "FPT AI Factory",
+ hintEn: "Vietnamese narration using your saved FPT AI Factory key.",
+ hintVi: "Giọng đọc tiếng Việt bằng khóa FPT AI Factory đã lưu.",
+ icon: "record_voice_over",
  },
 ];
 
@@ -382,7 +390,7 @@ export function AudioOverviewModal({
  const body = (await res.json()) as { providers?: TtsProvider[] };
  return (body.providers ?? []).filter(
  (provider): provider is TtsProvider =>
- provider === "kokoro" || provider === "deepgram",
+ provider === "kokoro" || provider === "deepgram" || provider === "fpt",
  );
  })
  .then((providers) => {

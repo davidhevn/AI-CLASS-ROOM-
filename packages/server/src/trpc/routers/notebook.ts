@@ -1,7 +1,8 @@
+import { generateJoinCode } from "@notebooklm/core/db/migrate-rbac-classroom";
 import { notebooks } from "@notebooklm/core/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { protectedProcedure, router } from "../context";
+import { router, teacherProcedure } from "../context";
 import {
   IdResultSchema,
   NotebookSchema,
@@ -9,7 +10,7 @@ import {
 } from "../schemas";
 
 export const notebookRouter = router({
-  list: protectedProcedure
+  list: teacherProcedure
     .output(z.array(NotebookSchema))
     .query(async ({ ctx }) => {
       return ctx.adapter.db
@@ -18,7 +19,7 @@ export const notebookRouter = router({
         .where(eq(notebooks.userId, ctx.user.id))
         .orderBy(desc(notebooks.createdAt));
     }),
-  byId: protectedProcedure
+  byId: teacherProcedure
     .input(z.object({ id: z.string().uuid() }))
     .output(NotebookSchema.nullable())
     .query(async ({ input, ctx }) => {
@@ -30,7 +31,7 @@ export const notebookRouter = router({
       if (!row || row.userId !== ctx.user.id) return null;
       return row;
     }),
-  create: protectedProcedure
+  create: teacherProcedure
     .input(
       z.object({
         title: z.string().min(1),
@@ -41,11 +42,15 @@ export const notebookRouter = router({
     .mutation(async ({ input, ctx }) => {
       const [row] = await ctx.adapter.db
         .insert(notebooks)
-        .values({ ...input, userId: ctx.user.id })
+        .values({
+          ...input,
+          userId: ctx.user.id,
+          joinCode: generateJoinCode(8),
+        })
         .returning();
       return row;
     }),
-  update: protectedProcedure
+  update: teacherProcedure
     .input(
       z.object({
         id: z.string().uuid(),
@@ -72,7 +77,7 @@ export const notebookRouter = router({
         .returning();
       return updated;
     }),
-  delete: protectedProcedure
+  delete: teacherProcedure
     .input(z.object({ id: z.string().uuid() }))
     .output(NullableIdResultSchema)
     .mutation(async ({ input, ctx }) => {

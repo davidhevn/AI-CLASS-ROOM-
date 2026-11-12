@@ -38,10 +38,14 @@ export function OnboardingView() {
   const [stepIdx, setStepIdx] = useState(0);
 
   useEffect(() => {
-    if (aiConfigQ.data?.isOnboarded) {
-      router.replace("/notebooks");
+    if (auth.status === "authenticated" && auth.user?.role === "student") {
+      router.replace("/student");
+      return;
     }
-  }, [aiConfigQ.data?.isOnboarded, router]);
+    if (aiConfigQ.data?.isOnboarded) {
+      router.replace("/teacher");
+    }
+  }, [aiConfigQ.data?.isOnboarded, auth.status, auth.user?.role, router]);
 
   useEffect(() => {
     if (auth.status === "unauthenticated") {

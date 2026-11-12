@@ -11,9 +11,15 @@ import type { LanguageModel } from "ai";
 import { and, desc, eq } from "drizzle-orm";
 import { decryptSecret } from "../crypto/secret";
 import { userAiConfig, userProviderCredentials } from "../db/schema";
+import { getEnv } from "../env";
 import { coreDb } from "../runtime";
 import { getEmbedAdapter } from "./embed";
-import { getProvider, isValidProviderId, type ProviderId } from "./providers";
+import {
+  getProvider,
+  isSupportedDim,
+  isValidProviderId,
+  type ProviderId,
+} from "./providers";
 
 /* ------------------------------------------------------------------ */
 /*  Errors                                                             */
@@ -29,6 +35,20 @@ export class NoAiConfigError extends Error {
   constructor(public role: "chat" | "embedding") {
     super(`No ${role} provider configured for user`);
     this.name = "NoAiConfigError";
+  }
+}
+
+/**
+ * Thrown when student/system features need `SYSTEM_AI_KEY` on the server
+ * but the deployment has not configured it yet.
+ */
+export class SystemAiNotConfiguredError extends Error {
+  readonly code = "SYSTEM_AI_NOT_CONFIGURED";
+  constructor() {
+    super(
+      "System AI key (SYSTEM_AI_KEY) is not configured on the server.",
+    );
+    this.name = "SystemAiNotConfiguredError";
   }
 }
 
@@ -200,6 +220,116 @@ export async function getChatModel(userId: string): Promise<LanguageModel> {
   );
   chatCache.set(cacheKey, model);
   return model;
+}
+
+const DEFAULT_CHAT_MODELS: Partial<Record<ProviderId, string>> = {
+  google: "gemini-2.5-flash",
+  openai: "gpt-4o-mini",
+  anthropic: "claude-3-5-haiku-latest",
+  groq: "llama-3.3-70b-versatile",
+  openrouter: "google/gemini-2.5-flash",
+};
+
+/**
+ * Build the system-wide default chat model from `SYSTEM_AI_*` environment
+ * variables (used by student accounts so students do not need personal API keys).
+ */
+export function getSystemChatModel(): LanguageModel {
+  const env = getEnv();
+  const providerRaw = (env.SYSTEM_AI_PROVIDER || "google").trim();
+  if (!isValidProviderId(providerRaw)) {
+    throw new Error(`Unknown SYSTEM_AI_PROVIDER: ${providerRaw}`);
+  }
+  const provider = providerRaw as ProviderId;
+  const apiKey =
+    env.SYSTEM_AI_KEY ||
+    (provider === "google"
+      ? env.GOOGLE_GENERATIVE_AI_API_KEY || env.GOOGLE_GEMINI_API_KEY
+      : undefined);
+
+  if (!apiKey) {
+    throw new SystemAiNotConfiguredError();
+  }
+
+  const modelId =
+    env.SYSTEM_AI_CHAT_MODEL?.trim() ||
+    DEFAULT_CHAT_MODELS[provider] ||
+    getProvider(provider)?.models[0]?.id;
+  if (!modelId) {
+    throw new SystemAiNotConfiguredError();
+  }
+
+  const baseUrl = env.SYSTEM_AI_BASE_URL?.trim() || null;
+  const cacheKey = `system:chat:${provider}:${modelId}:${baseUrl ?? ""}:${apiKey.slice(-6)}`;
+  const cached = chatCache.get(cacheKey);
+  if (cached) return cached;
+
+  const model = buildChatModel(provider, modelId, apiKey, baseUrl);
+  chatCache.set(cacheKey, model);
+  return model;
+}
+
+/**
+ * Resolve chat model for either a system-backed student session or a
+ * teacher's personal AI configuration.
+ */
+export async function resolveChatModel(
+  userId: string,
+  opts?: { useSystemAi?: boolean },
+): Promise<LanguageModel> {
+  if (opts?.useSystemAi) {
+    return getSystemChatModel();
+  }
+  return getChatModel(userId);
+}
+
+/**
+ * Optional system-wide embed handle for student RAG vector retrieval when
+ * `SYSTEM_EMBED_*` (or Google key fallback matching gemini-embedding-001) is set.
+ */
+export function getSystemEmbedHandle(): EmbedHandle | null {
+  const env = getEnv();
+  const providerRaw = (
+    env.SYSTEM_EMBED_PROVIDER ||
+    env.SYSTEM_AI_PROVIDER ||
+    "google"
+  ).trim();
+  if (!isValidProviderId(providerRaw)) return null;
+  const provider = providerRaw as ProviderId;
+  const providerDef = getProvider(provider);
+  const adapter = getEmbedAdapter(provider);
+  if (!adapter) return null;
+
+  const apiKey =
+    env.SYSTEM_AI_KEY ||
+    (provider === "google"
+      ? env.GOOGLE_GENERATIVE_AI_API_KEY || env.GOOGLE_GEMINI_API_KEY
+      : undefined);
+  if (providerDef?.authType !== "none" && !apiKey) return null;
+
+  const model =
+    env.SYSTEM_EMBED_MODEL?.trim() ||
+    (provider === "google" ? "gemini-embedding-001" : undefined);
+  const dim =
+    env.SYSTEM_EMBED_DIM ?? (provider === "google" ? 768 : undefined);
+  if (!model || !dim || !isSupportedDim(dim)) return null;
+
+  const finalBaseUrl =
+    env.SYSTEM_AI_BASE_URL?.trim() ?? providerDef?.defaultBaseUrl ?? undefined;
+
+  return {
+    dim,
+    model,
+    provider,
+    async embed(texts: string[]) {
+      return adapter.embed(texts, {
+        apiKey,
+        baseUrl: finalBaseUrl,
+        model,
+        dim,
+      });
+    },
+  };
 }
 
 function buildChatModel(

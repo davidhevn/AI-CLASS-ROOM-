@@ -1,3 +1,10 @@
+import {
+  APICallError,
+  generateText,
+  type LanguageModel,
+  NoObjectGeneratedError,
+  Output,
+} from "ai";
 import PptxGenJS from "pptxgenjs";
 import { z } from "zod";
 
@@ -19,6 +26,171 @@ export const SlideDeckSchema = z.object({
 });
 
 export type SlideDeck = z.infer<typeof SlideDeckSchema>;
+
+export function sampleSlideSources(
+  sources: ReadonlyArray<{ title: string | null; fullText: string }>,
+): string {
+  const budget = 24_000;
+  const sourceCount = Math.min(sources.length, 24);
+  if (!sourceCount) return "";
+  const limit = Math.floor(budget / sourceCount);
+  return Array.from({ length: sourceCount }, (_, i) => {
+    const index =
+      sourceCount === 1
+        ? 0
+        : Math.round((i * (sources.length - 1)) / (sourceCount - 1));
+    const { title, fullText } = sources[index];
+    const heading = `# ${(title || "Source").slice(0, 120)}\n\n`;
+    const available = limit - heading.length - 2;
+    if (fullText.length <= available) return heading + fullText;
+    const windows = Math.min(12, Math.max(2, Math.floor(available / 700)));
+    const separator = "\n\n[…]\n\n";
+    const width = Math.floor(
+      (available - separator.length * (windows - 1)) / windows,
+    );
+    const excerpts = Array.from({ length: windows }, (_, j) => {
+      const start = Math.round((j * (fullText.length - width)) / (windows - 1));
+      return fullText.slice(start, start + width);
+    });
+    return heading + excerpts.join(separator);
+  }).join("\n\n");
+}
+
+function extractJsonPayload(raw: string): string {
+  const cleaned = raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .trim()
+    .replace(/^\x60\x60\x60(?:json)?\s*\n?/i, "")
+    .replace(/\n?\x60\x60\x60\s*$/i, "")
+    .trim();
+  const firstBrace = cleaned.indexOf("{");
+  const lastBrace = cleaned.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    return cleaned.slice(firstBrace, lastBrace + 1);
+  }
+  return cleaned;
+}
+
+function normalizeDraftDeck(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const obj = raw as Record<string, unknown>;
+  const objectives = Array.isArray(obj.objectives)
+    ? obj.objectives
+        .map((item) =>
+          String(item ?? "")
+            .trim()
+            .slice(0, 180),
+        )
+        .filter(Boolean)
+        .slice(0, 4)
+    : [];
+  const slides = Array.isArray(obj.slides)
+    ? obj.slides.map((item) => {
+        if (!item || typeof item !== "object") return item;
+        const s = item as Record<string, unknown>;
+        const bullets = Array.isArray(s.bullets)
+          ? s.bullets
+              .map((b) =>
+                String(b ?? "")
+                  .trim()
+                  .slice(0, 240),
+              )
+              .filter(Boolean)
+              .slice(0, 5)
+          : s.bullets;
+        return {
+          ...s,
+          title:
+            typeof s.title === "string"
+              ? s.title.trim().slice(0, 120)
+              : s.title,
+          bullets,
+          notes:
+            typeof s.notes === "string" ? s.notes.trim().slice(0, 2000) : "",
+        };
+      })
+    : obj.slides;
+  return {
+    ...obj,
+    title:
+      typeof obj.title === "string"
+        ? obj.title.trim().slice(0, 120)
+        : obj.title,
+    objectives,
+    slides,
+  };
+}
+
+export async function generateSlideDeck(
+  model: LanguageModel,
+  prompt: string,
+  count: number,
+): Promise<SlideDeck> {
+  // Generate content only. Stable IDs and layouts are assigned by the app.
+  const schema = SlideDeckSchema.extend({
+    slides: z
+      .array(
+        SlideDeckSchema.shape.slides.element.omit({
+          id: true,
+          layout: true,
+        }),
+      )
+      .length(count),
+  });
+  let draft: z.infer<typeof schema>;
+  try {
+    const result = await generateText({
+      model,
+      prompt,
+      output: Output.object({ schema }),
+      maxRetries: 0,
+      abortSignal: AbortSignal.timeout(75_000),
+    });
+    draft = result.output;
+  } catch (error) {
+    // OpenAI-compatible gateways (e.g. FPT AI Factory) may reject `response_format`
+    // with 400/422 or even 5xx/empty APICallError; only fail fast on auth/rate-limit errors.
+    const isFatalAuthOrQuotaError =
+      APICallError.isInstance(error) &&
+      (error.statusCode === 401 ||
+        error.statusCode === 403 ||
+        error.statusCode === 429);
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    if (
+      isFatalAuthOrQuotaError ||
+      (!timedOut &&
+        !NoObjectGeneratedError.isInstance(error) &&
+        !APICallError.isInstance(error))
+    ) {
+      throw error;
+    }
+
+    const { text } = await generateText({
+      model,
+      prompt: `${prompt}\nReturn only a JSON object with no Markdown or surrounding text.`,
+      maxRetries: 0,
+      abortSignal: AbortSignal.timeout(75_000),
+    });
+    try {
+      const parsed = JSON.parse(extractJsonPayload(text));
+      draft = schema.parse(normalizeDraftDeck(parsed));
+    } catch {
+      throw new Error(
+        "The AI response could not be validated as a slide deck. Please retry generation.",
+      );
+    }
+  }
+
+  return SlideDeckSchema.parse({
+    ...draft,
+    slides: draft.slides.map((slide, index) => ({
+      ...slide,
+      id: `slide-${index + 1}`,
+      layout:
+        index === 0 ? "title" : index === count - 1 ? "summary" : "content",
+    })),
+  });
+}
 
 /** Generate a fully editable, Vietnamese-safe 16:9 PowerPoint deck. */
 export async function renderSlideDeck(deckInput: SlideDeck): Promise<Buffer> {

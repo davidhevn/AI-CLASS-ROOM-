@@ -32,6 +32,32 @@ export function createAuth(opts: CreateAuthOptions) {
     baseURL: opts.baseURL,
     trustedOrigins,
     emailAndPassword: { enabled: true },
+    user: {
+      additionalFields: {
+        role: {
+          type: "string",
+          required: false,
+          defaultValue: "teacher",
+          input: false,
+        },
+        createdByTeacherId: {
+          type: "string",
+          required: false,
+          input: false,
+        },
+        mustChangePassword: {
+          type: "boolean",
+          required: false,
+          defaultValue: false,
+          input: false,
+        },
+      },
+    },
+    rateLimit: {
+      customRules: {
+        "/sign-in/email": { window: 60, max: 5 },
+      },
+    },
     ...(opts.google
       ? {
           socialProviders: {
@@ -52,9 +78,14 @@ export function createAuth(opts: CreateAuthOptions) {
         create: {
           after: async (user) => {
             try {
+              const role = (user as { role?: string }).role;
               await db
                 .insert(userAiConfig)
-                .values({ userId: user.id })
+                .values({
+                  userId: user.id,
+                  // Sinh viên dùng SYSTEM_AI_KEY mặc định nên không qua wizard API key
+                  ...(role === "student" ? { onboardedAt: new Date() } : {}),
+                })
                 .onConflictDoNothing();
             } catch (err) {
               // Don't block signup if the row insert fails.

@@ -37,3 +37,6 @@ apps/desktop/dist-electron/
 .env*
 
 .superpowers/
+.report-work/
+Bao-cao-tien-do/
+

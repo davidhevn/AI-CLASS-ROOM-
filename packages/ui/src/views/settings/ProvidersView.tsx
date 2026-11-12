@@ -23,7 +23,9 @@ export function ProvidersView() {
 
   const catalog = catalogQ.data ?? [];
   const credentials = listQ.data ?? [];
-  const credentialByProvider = new Map(credentials.map((c) => [c.provider, c]));
+  const credentialByProvider = new Map(
+    [...credentials].reverse().map((c) => [c.provider, c]),
+  );
   const isOnboarded = !!aiConfigQ.data?.isOnboarded;
 
   return (
@@ -254,6 +256,7 @@ function CredentialForm({
   const { locale } = useLocale();
   const copy = getSettingsCopy(locale);
   const [apiKey, setApiKey] = useState("");
+  const aiConfigQ = trpc.aiConfig.get.useQuery();
   const [baseUrl, setBaseUrl] = useState(
     saved?.baseUrl ?? provider.defaultBaseUrl ?? "",
   );
@@ -271,21 +274,36 @@ function CredentialForm({
     provider.baseUrlRequired || provider.authType !== "api_key";
   const showOrg = provider.id === "openai";
 
-  const testKind: "chat" | "embed" = provider.models.some((m) =>
+  const config = aiConfigQ.data;
+  const chatModel =
+    config?.chatProvider === provider.id ? config.chatModel : null;
+  const embedModel =
+    config?.embeddingProvider === provider.id && config.embeddingDim
+      ? config.embeddingModel
+      : null;
+  const catalogChat = provider.models.find((m) =>
     m.capabilities.includes("chat"),
-  )
-    ? "chat"
-    : "embed";
-  const testModel = provider.models.find((m) =>
-    m.capabilities.includes(testKind),
   );
-  const testDim = testModel?.embedDim;
+  const catalogEmbed = provider.models.find(
+    (m) => m.capabilities.includes("embed") && m.embedDim,
+  );
+  const testKind = chatModel || (!embedModel && catalogChat) ? "chat" : "embed";
+  const testModel =
+    testKind === "chat"
+      ? (chatModel ?? catalogChat?.id)
+      : (embedModel ?? catalogEmbed?.id);
+  const testDim =
+    testKind === "embed"
+      ? embedModel
+        ? config?.embeddingDim
+        : catalogEmbed?.embedDim
+      : undefined;
 
   async function handleSave() {
     setTestResult(null);
     await upsert.mutateAsync({
       provider: provider.id,
-      label: "default",
+      label: saved?.label ?? "default",
       apiKey: apiKey.trim() || undefined,
       baseUrl: baseUrl.trim() || undefined,
       organization: organization.trim() || undefined,
@@ -303,6 +321,17 @@ function CredentialForm({
       });
       return;
     }
+    if (
+      saved &&
+      (apiKey.trim() ||
+        baseUrl.trim() !== (saved.baseUrl ?? provider.defaultBaseUrl ?? ""))
+    ) {
+      setTestResult({
+        kind: "error",
+        error: copy.providers.saveBeforeTest,
+      });
+      return;
+    }
     try {
       const result = await test.mutateAsync({
         credentialId: saved?.id,
@@ -310,8 +339,8 @@ function CredentialForm({
         apiKey: !saved ? apiKey.trim() || undefined : undefined,
         baseUrl: !saved ? baseUrl.trim() || undefined : undefined,
         kind: testKind,
-        model: testModel.id,
-        dim: testDim,
+        model: testModel,
+        dim: testDim ?? undefined,
       });
       if (result.ok) {
         setTestResult({ kind: "ok", latencyMs: result.latencyMs });
@@ -406,11 +435,18 @@ function CredentialForm({
         <button
           type="button"
           onClick={handleTest}
-          disabled={test.isPending || (!saved && !apiKey.trim())}
+          disabled={
+            test.isPending ||
+            upsert.isPending ||
+            aiConfigQ.isLoading ||
+            (!saved && showApiKeyInput && !apiKey.trim())
+          }
           className="flex items-center justify-center gap-2 h-11 px-5 border border-border-strong hover:border-fg text-fg-secondary text-[10px] font-bold uppercase tracking-widest transition-colors disabled:opacity-50 rounded-button"
         >
           <span className="material-symbols-outlined text-[14px]">bolt</span>
-          {test.isPending ? copy.providers.testingBtn : copy.providers.testConnectionBtn}
+          {test.isPending
+            ? copy.providers.testingBtn
+            : copy.providers.testConnectionBtn}
         </button>
         {saved ? (
           <button
@@ -435,9 +471,25 @@ function CredentialForm({
         </button>
       </div>
 
+      {provider.supportsCustomModels && !testModel && !aiConfigQ.isLoading ? (
+        <Link
+          href="/settings/models"
+          className="text-xs font-medium text-fg-accent underline"
+        >
+          {copy.providers.onboardingChooseModelsBtn}
+        </Link>
+      ) : null}
+
+      {testModel ? (
+        <p className="text-xs text-fg-secondary">
+          {copy.providers.testModelLabel}{" "}
+          <span className="font-mono">{testModel}</span>
+        </p>
+      ) : null}
+
       {testResult ? (
-        <div
-          className={`px-4 py-3 border text-[11px] font-mono ${
+        <output
+          className={`block px-4 py-3 border text-[11px] font-mono ${
             testResult.kind === "ok"
               ? "border-success/40 bg-success/5 text-success"
               : "border-danger/40 bg-danger/5 text-danger"
@@ -446,7 +498,7 @@ function CredentialForm({
           {testResult.kind === "ok"
             ? copy.providers.connectedLatency(testResult.latencyMs)
             : `✗ ${translateSettingsError(testResult.error, locale)}`}
-        </div>
+        </output>
       ) : upsert.isError ? (
         <div className="px-4 py-3 border border-danger/40 bg-danger/5 text-danger text-[11px] font-mono">
           ✗ {translateSettingsError(upsert.error, locale)}

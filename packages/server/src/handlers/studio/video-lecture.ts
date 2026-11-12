@@ -1,11 +1,9 @@
-import {
-  getChatModel,
-  loadUserCredential,
-  NoAiConfigError,
-} from "@notebooklm/core/ai/factory";
+import { getChatModel, NoAiConfigError } from "@notebooklm/core/ai/factory";
+import { pMap } from "@notebooklm/core/concurrency";
 import { notebooks, studioOutputs } from "@notebooklm/core/db/schema";
 import { assembleStudioSourceContent } from "@notebooklm/core/notebook-text";
 import { getR2PresignedPutUrl } from "@notebooklm/core/storage/r2";
+import { resolveTtsProvider } from "@notebooklm/core/tts";
 import type { VideoLecturePayload } from "@notebooklm/core/video-lecture";
 import { generateVideoLecture } from "@notebooklm/core/video-lecture";
 import {
@@ -19,6 +17,7 @@ import {
   hasReadySource,
   SOURCE_NOT_READY_MESSAGE,
 } from "../../source-readiness";
+import { resolveFptTtsConfig } from "./fpt-tts";
 
 const BodySchema = z.object({
   notebookId: z.string().uuid(),
@@ -33,72 +32,18 @@ const BodySchema = z.object({
     .default("modern"),
 });
 
-const FPT_TTS_DEFAULT_BASE_URL = "https://mkp-api.fptcloud.com/v1";
-const FPT_TTS_MAX_CHARS = 5_000;
-
-async function resolveFptTtsKey(
-  userId: string,
-  env: PlatformAdapter["env"],
-): Promise<string | undefined> {
-  try {
-    const credential = await loadUserCredential(userId, "openai_compatible");
-    const host = credential.baseUrl ? new URL(credential.baseUrl).hostname : "";
-    if (
-      credential.apiKey &&
-      (host.endsWith("fpt.ai") || host.endsWith("fptcloud.com"))
-    ) {
-      return credential.apiKey;
-    }
-  } catch {
-    // A custom provider is optional for video rendering. The deployment-level
-    // key below is the documented fallback for managed installations.
-  }
-  return env.FPT_TTS_API_KEY;
-}
-
 async function synthesizeLectureAudio(args: {
   userId: string;
   payload: VideoLecturePayload;
   adapter: PlatformAdapter;
 }): Promise<{ url: string; key: string }> {
-  const apiKey = await resolveFptTtsKey(args.userId, args.adapter.env);
-  if (!apiKey) {
-    throw new Error(
-      "Video rendering requires an FPT TTS key. Save an FPT AI Factory key in the OpenAI-compatible provider (using an FPT base URL) or configure FPT_TTS_API_KEY on the server.",
-    );
-  }
-  const baseUrl = (
-    args.adapter.env.FPT_TTS_BASE_URL ?? FPT_TTS_DEFAULT_BASE_URL
-  ).replace(/\/+$/, "");
-  const audioParts = await Promise.all(
-    args.payload.segments.map(async (segment) => {
-      if (segment.speechText.length > FPT_TTS_MAX_CHARS) {
-        throw new Error(
-          `Slide ${segment.order} exceeds the FPT TTS character limit.`,
-        );
-      }
-      const response = await fetch(`${baseUrl}/audio/speech`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "FPT.TTS-pro",
-          input: segment.speechText,
-          response_format: "mp3",
-          voice: "std_banmai",
-        }),
-        signal: AbortSignal.timeout(60_000),
-      });
-      if (!response.ok) {
-        const detail = await response.text().catch(() => "");
-        throw new Error(
-          `FPT TTS failed for slide ${segment.order} (${response.status}): ${detail || response.statusText}`,
-        );
-      }
-      return Buffer.from(await response.arrayBuffer());
-    }),
+  const fpt = await resolveFptTtsConfig(args.adapter.env, args.userId);
+  const tts = resolveTtsProvider({ fpt }, "fpt");
+  const audioParts = await pMap(
+    args.payload.segments,
+    async (segment) =>
+      (await tts.speak({ speaker: "Alex", text: segment.speechText })).audio,
+    { concurrency: 2 },
   );
 
   const key = `video-audio/${args.payload.id}.mp3`;

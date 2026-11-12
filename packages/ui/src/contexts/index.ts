@@ -2,7 +2,9 @@ export {
   type Auth,
   AuthProvider,
   type AuthUser,
+  getAuthRole,
   useAuth,
+  type UserRole,
 } from "./auth";
 export {
   Link,

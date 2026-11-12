@@ -15,7 +15,7 @@ import {
   maskApiKey,
 } from "@notebooklm/core/crypto/secret";
 import { userProviderCredentials } from "@notebooklm/core/db/schema";
-import { generateText } from "ai";
+import { APICallError, generateText } from "ai";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { protectedProcedure, router } from "../context";
@@ -81,7 +81,10 @@ export const providerRouter = router({
         .select()
         .from(userProviderCredentials)
         .where(eq(userProviderCredentials.userId, ctx.user.id))
-        .orderBy(desc(userProviderCredentials.updatedAt));
+        .orderBy(
+          desc(userProviderCredentials.updatedAt),
+          desc(userProviderCredentials.createdAt),
+        );
       return rows.map(maskedRow);
     }),
 
@@ -145,6 +148,10 @@ export const providerRouter = router({
       const baseUrl = input.baseUrl ?? def.defaultBaseUrl ?? null;
 
       if (existing) {
+        const credentialsChanged =
+          !!apiKeyFields ||
+          baseUrl !== existing.baseUrl ||
+          (input.organization ?? null) !== existing.organization;
         const [updated] = await ctx.adapter.db
           .update(userProviderCredentials)
           .set({
@@ -153,10 +160,15 @@ export const providerRouter = router({
             organization: input.organization ?? null,
             updatedAt: new Date(),
             // Saving = back to "unknown" until they hit Test.
-            validationStatus: apiKeyFields
+            validationStatus: credentialsChanged
               ? "unknown"
               : existing.validationStatus,
-            validationError: apiKeyFields ? null : existing.validationError,
+            validationError: credentialsChanged
+              ? null
+              : existing.validationError,
+            lastValidatedAt: credentialsChanged
+              ? null
+              : existing.lastValidatedAt,
           })
           .where(eq(userProviderCredentials.id, existing.id))
           .returning();
@@ -280,11 +292,12 @@ export const providerRouter = router({
             apiKey,
             baseUrl,
           });
-          // generateText with maxTokens=1 to keep it cheap. Some providers
-          // ignore this hint but we still pay only for one or two tokens.
           await generateText({
             model,
-            prompt: "ping",
+            prompt: "Reply with OK.",
+            maxOutputTokens: 64,
+            maxRetries: 0,
+            abortSignal: AbortSignal.timeout(25_000),
           });
         }
 
@@ -297,7 +310,6 @@ export const providerRouter = router({
               validationStatus: "ok",
               validationError: null,
               lastValidatedAt: new Date(),
-              updatedAt: new Date(),
             })
             .where(eq(userProviderCredentials.id, savedRowId));
         }
@@ -309,10 +321,12 @@ export const providerRouter = router({
           await ctx.adapter.db
             .update(userProviderCredentials)
             .set({
-              validationStatus: "invalid",
+              validationStatus:
+                APICallError.isInstance(err) && err.statusCode === 401
+                  ? "invalid"
+                  : "unknown",
               validationError: message.slice(0, 500),
               lastValidatedAt: new Date(),
-              updatedAt: new Date(),
             })
             .where(eq(userProviderCredentials.id, savedRowId));
         }

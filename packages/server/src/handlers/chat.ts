@@ -1,6 +1,9 @@
 import { loadRuntimesForTask, runAgent } from "@notebooklm/core/agent";
-import { NoAiConfigError } from "@notebooklm/core/ai/factory";
-import { messages, notebooks } from "@notebooklm/core/db/schema";
+import {
+  NoAiConfigError,
+  SystemAiNotConfiguredError,
+} from "@notebooklm/core/ai/factory";
+import { messages, sources } from "@notebooklm/core/db/schema";
 import {
   createUIMessageStream,
   createUIMessageStreamResponse,
@@ -9,6 +12,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { PlatformAdapter } from "../adapter";
+import { findClassAccess } from "../lib/access";
 
 const Body = z.object({
   notebookId: z.string().uuid(),
@@ -43,17 +47,44 @@ export async function chatHandler(
   if (!session?.user) return new Response("Unauthorized", { status: 401 });
 
   const body = Body.parse(await req.json());
-  const [nb] = await adapter.db
-    .select()
-    .from(notebooks)
-    .where(
-      and(
-        eq(notebooks.id, body.notebookId),
-        eq(notebooks.userId, session.user.id),
-      ),
-    )
-    .limit(1);
-  if (!nb) return new Response("Notebook not found", { status: 404 });
+  const access = await findClassAccess(
+    adapter.db,
+    body.notebookId,
+    session.user.id,
+  );
+  if (!access) return new Response("Notebook not found", { status: 404 });
+
+  const isStudent = access.accessRole === "student";
+  if (isStudent && !access.notebook.allowStudentAiChat) {
+    return new Response(
+      "Giáo viên đã tạm tắt tính năng hỏi đáp AI cho lớp học này.",
+      { status: 403 },
+    );
+  }
+
+  let effectiveSourceIds = body.sourceIds;
+  if (isStudent) {
+    const publishedRows = await adapter.db
+      .select({ id: sources.id })
+      .from(sources)
+      .where(
+        and(
+          eq(sources.notebookId, body.notebookId),
+          eq(sources.isPublished, true),
+        ),
+      );
+    const publishedSet = new Set(publishedRows.map((r) => r.id));
+    effectiveSourceIds =
+      body.sourceIds && body.sourceIds.length > 0
+        ? body.sourceIds.filter((id) => publishedSet.has(id))
+        : [...publishedSet];
+    if (effectiveSourceIds.length === 0) {
+      return new Response(
+        "Lớp học chưa có tài liệu công bố để hỏi đáp AI.",
+        { status: 400 },
+      );
+    }
+  }
 
   const uiMessages = body.messages as UIMessage[];
   const lastUser = [...uiMessages].reverse().find((m) => m.role === "user");
@@ -66,13 +97,16 @@ export async function chatHandler(
 
   await adapter.db.insert(messages).values({
     notebookId: body.notebookId,
+    userId: session.user.id,
     role: "user",
     content: query,
   });
 
-  // Resolve the user's runtime preference for chat. Defaults to
-  // ["ai-sdk"] if they've never opened the runtime settings UI.
-  const runtimes = await loadRuntimesForTask(session.user.id, "chat");
+  // Students use the server-configured SYSTEM_AI_KEY via ai-sdk runtime;
+  // teachers use their configured runtime preference.
+  const runtimes = isStudent
+    ? [{ id: "ai-sdk" as const }]
+    : await loadRuntimesForTask(session.user.id, "chat");
 
   // Collect citations + final text from the agent stream so we can
   // persist the assistant message after the UI stream finishes.
@@ -81,10 +115,8 @@ export async function chatHandler(
   let citationCounter = 0;
   const seenCitations = new Set<string>();
 
-  // Track if NoAiConfigError fired inside the stream — we can't swap
-  // the response after starting it, so we surface as a stream `error`
-  // chunk and let the client handle it the same as any other error.
-  let noAiConfig: NoAiConfigError | null = null;
+  // Track if NoAiConfigError / SystemAiNotConfiguredError fired inside the stream
+  let noAiConfig: Error | null = null;
 
   const stream = createUIMessageStream({
     async execute({ writer }) {
@@ -102,10 +134,11 @@ export async function chatHandler(
             userId: session.user.id,
             notebookId: body.notebookId,
             messages: uiMessages,
-            sourceIds: body.sourceIds,
+            sourceIds: effectiveSourceIds,
+            useSystemAi: isStudent,
           },
           runtimes,
-          { userId: session.user.id, signal: req.signal },
+          { userId: session.user.id, useSystemAi: isStudent, signal: req.signal },
         )) {
           if (ev.type === "text-delta") {
             finalText += ev.text;
@@ -134,6 +167,13 @@ export async function chatHandler(
             type: "error",
             errorText: `NO_AI_CONFIG:${err.role}`,
           });
+        } else if (err instanceof SystemAiNotConfiguredError) {
+          noAiConfig = err;
+          writer.write({
+            type: "error",
+            errorText:
+              "Hệ thống AI mặc định (SYSTEM_AI_KEY) chưa được cấu hình. Vui lòng liên hệ giảng viên hoặc quản trị viên.",
+          });
         } else {
           writer.write({
             type: "error",
@@ -154,6 +194,7 @@ export async function chatHandler(
       if (noAiConfig || !finalText) return;
       await adapter.db.insert(messages).values({
         notebookId: body.notebookId,
+        userId: session.user.id,
         role: "assistant",
         content: finalText,
         citations: collectedCitations,

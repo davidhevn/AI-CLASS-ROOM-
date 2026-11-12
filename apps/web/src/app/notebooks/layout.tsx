@@ -2,15 +2,11 @@ import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { userAiConfig } from "@notebooklm/core/db/schema";
-import { requireSession } from "@/lib/auth-server";
+import { getServerUserRole, requireSession } from "@/lib/auth-server";
 
 /**
- * Onboarding gate for the entire `/notebooks/*` tree. If the user has not
- * completed AI provider setup (chat + embedding), bounce them to the
- * settings page with `?onboarding=1` so the UI can show the right copy.
- *
- * The settings tree itself is intentionally not gated -- otherwise users
- * would have no way out of the redirect loop.
+ * Legacy `/notebooks/*` layout: students are redirected to `/student`,
+ * while teachers must pass onboarding before accessing courses.
  */
 export default async function NotebooksLayout({
   children,
@@ -18,6 +14,10 @@ export default async function NotebooksLayout({
   children: React.ReactNode;
 }) {
   const session = await requireSession();
+  if (getServerUserRole(session) === "student") {
+    redirect("/student");
+  }
+
   const [cfg] = await db
     .select()
     .from(userAiConfig)

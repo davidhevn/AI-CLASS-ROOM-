@@ -39,11 +39,58 @@ export function createLocalStorageProvider(
   root: string = ROOT,
 ): StorageProvider {
   const dir = path.resolve(root);
+  function resolveKey(key: string) {
+    const parts = key.split("/");
+    if (
+      parts.some(
+        (part) =>
+          !part ||
+          part === "." ||
+          part === ".." ||
+          /[\\:\x00-\x1f]|[. ]$/.test(part),
+      )
+    ) {
+      throw new Error("Invalid storage key");
+    }
+    return path.resolve(dir, ...parts);
+  }
+
+  async function verifyRealPath(target: string) {
+    const relative = path.relative(
+      await fs.realpath(dir),
+      await fs.realpath(target),
+    );
+    if (
+      relative === ".." ||
+      relative.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(relative)
+    ) {
+      throw new Error("Storage path escapes its root");
+    }
+  }
+
   return {
     name: "local",
     async upload(input: UploadInput): Promise<UploadResult> {
-      const target = path.join(dir, input.key);
-      await ensureDir(path.dirname(target));
+      const target = resolveKey(input.key);
+      await ensureDir(dir);
+      let parent = dir;
+      for (const part of input.key.split("/").slice(0, -1)) {
+        parent = path.join(parent, part);
+        await fs.mkdir(parent).catch((error) => {
+          if (error.code !== "EEXIST") throw error;
+        });
+        await verifyRealPath(parent);
+      }
+      await fs.lstat(target).then(
+        (stat) => {
+          if (!stat.isFile() || stat.isSymbolicLink())
+            throw new Error("Invalid storage target");
+        },
+        (error) => {
+          if (error.code !== "ENOENT") throw error;
+        },
+      );
       await fs.writeFile(target, await toBuffer(input.body));
       return {
         key: input.key,
@@ -52,16 +99,24 @@ export function createLocalStorageProvider(
       };
     },
     async read(key: string) {
-      const target = path.join(dir, key);
+      const target = resolveKey(key);
+      await verifyRealPath(target);
       const body = await fs.readFile(target);
       // Local storage doesn't track content-type; let the caller default it.
       return { body };
     },
     async getSignedUrl(key) {
+      resolveKey(key);
       return `/api/files/${encodeURIComponent(key)}`;
     },
     async delete(key) {
-      const target = path.join(dir, key);
+      const target = resolveKey(key);
+      try {
+        await verifyRealPath(path.dirname(target));
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+        throw error;
+      }
       await fs.rm(target, { force: true });
     },
   };

@@ -20,13 +20,19 @@ import {
   resolveTtsCredential,
   resolveTtsProvider,
   type TtsAudioContentType,
+  type TtsProviderName,
   type TtsProvidersConfig,
   TtsProviderUnavailableError,
 } from "@notebooklm/core/tts";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { PlatformAdapter } from "../../adapter";
-import { hasReadySource, SOURCE_NOT_READY_MESSAGE } from "../../source-readiness";
+import {
+  hasReadySource,
+  SOURCE_NOT_READY_MESSAGE,
+} from "../../source-readiness";
+
+import { resolveFptTtsConfig } from "./fpt-tts";
 
 const Body = z.object({
   notebookId: z.string().uuid(),
@@ -37,7 +43,7 @@ const Body = z.object({
    * provider is configured (Kokoro preferred when both are available
    * because it's local + free).
    */
-  ttsProvider: z.enum(["deepgram", "kokoro"]).optional(),
+  ttsProvider: z.enum(["deepgram", "kokoro", "fpt"]).optional(),
 });
 
 type Segment = { speaker: "Alex" | "Sam"; text: string };
@@ -61,8 +67,9 @@ type Segment = { speaker: "Alex" | "Sam"; text: string };
  *   memory pressure on the q8 weights. For real local parallelism you
  *   need worker threads with their own model copy (separate feature).
  */
-function defaultConcurrencyFor(name: "deepgram" | "kokoro", isLocal: boolean) {
+function defaultConcurrencyFor(name: TtsProviderName, isLocal: boolean) {
   if (name === "deepgram") return 8;
+  if (name === "fpt") return 2;
   if (name === "kokoro" && isLocal) return 2;
   return 4;
 }
@@ -83,6 +90,8 @@ async function buildTtsConfig(
   userId: string | undefined,
 ): Promise<TtsProvidersConfig> {
   const cfg: TtsProvidersConfig = {};
+
+  cfg.fpt = await resolveFptTtsConfig(env, userId);
 
   // Per-user Deepgram credential wins over env. The wizard's audio
   // step writes here; env-var stays as the legacy fallback for
@@ -137,10 +146,7 @@ export async function audioOverviewConfigHandler(
  * Audio overview = LLM-generated podcast script (via the harness) + TTS.
  * TTS is provider-agnostic — the handler resolves a {@link TtsProvider}
  * from `packages/core/src/tts` based on the request body and what the
- * adapter has configured. Today that's Deepgram (cloud) or Kokoro (local
- * Kokoro-FastAPI server). The split keeps the handler thin around the
- * LLM portion while the streaming / upload / DB-write orchestration stays
- * where it always was.
+ * adapter has configured: FPT AI Factory, Deepgram, or Kokoro.
  */
 export async function audioOverviewHandler(
   req: Request,
@@ -149,7 +155,14 @@ export async function audioOverviewHandler(
   const session = await adapter.auth.api.getSession({ headers: req.headers });
   if (!session?.user) return new Response("Unauthorized", { status: 401 });
 
-  const body = Body.parse(await req.json());
+  const parsed = Body.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return Response.json(
+      { error: "Invalid audio overview request." },
+      { status: 400 },
+    );
+  }
+  const body = parsed.data;
 
   const [nb] = await adapter.db
     .select()
@@ -334,24 +347,30 @@ export async function audioOverviewHandler(
           });
         };
         const userQuery = body.focus?.trim() ? body.focus.trim() : null;
-        const research = await runNotebookResearch({
-          userId: session.user.id,
-          notebookId: body.notebookId,
-          notebookTitle: nb.title,
-          notebookDescription: nb.description,
-          userQuery,
-          chatModel,
-          onEvent: onResearchEvent,
-        });
-        log(
-          `research done — fromCache=${research.fromCache} fallback=${research.fallback ?? "none"} llmCalls=${research.totalLlmCalls} durationMs=${research.durationMs}`,
-        );
+        // Match other Studio outputs on Vercel and reserve the request
+        // budget for script generation and synthesis.
+        const research = process.env.VERCEL
+          ? null
+          : await runNotebookResearch({
+              userId: session.user.id,
+              notebookId: body.notebookId,
+              notebookTitle: nb.title,
+              notebookDescription: nb.description,
+              userQuery,
+              chatModel,
+              onEvent: onResearchEvent,
+            });
+        if (research) {
+          log(
+            `research done — fromCache=${research.fromCache} fallback=${research.fallback ?? "none"} llmCalls=${research.totalLlmCalls} durationMs=${research.durationMs}`,
+          );
+        }
 
         // Phase B: render the artifact for the audio-script prompt.
         // Falls back to the legacy direct-assembly path when research
         // bailed (no embedded chunks yet, or embeddings mid-flight).
         let sourceContent: string;
-        if (research.artifact) {
+        if (research?.artifact) {
           sourceContent = renderArtifactForKind(
             research.artifact,
             "audio-script",
@@ -410,7 +429,12 @@ export async function audioOverviewHandler(
               outputKind: "audio-script",
               opts: {
                 length: body.length,
-                focus: body.focus,
+                focus:
+                  ttsProvider.name === "fpt"
+                    ? ["Use Vietnamese for all spoken dialogue.", body.focus]
+                        .filter(Boolean)
+                        .join(" ")
+                    : body.focus,
                 sourceContent,
               },
             },
@@ -592,24 +616,29 @@ export async function audioOverviewHandler(
           contentType: finalContentType,
         });
         log(`uploaded to storage — key=${storageKey}`);
+        const assetUrl =
+          adapter.storage.name === "r2"
+            ? `/api/files/${encodeURIComponent(storageKey)}`
+            : uploaded.url;
 
         await adapter.db
           .update(studioOutputs)
           .set({
             status: "ready",
-            assetUrl: uploaded.url,
+            assetUrl,
             progress: null, // job done — clear the live snapshot
             content: {
               script,
               length: body.length,
               focus: body.focus,
               ttsProvider: ttsProvider.name,
+              storageProvider: adapter.storage.name,
             },
           })
           .where(eq(studioOutputs.id, row.id));
-        log(`DONE in ${Date.now() - t0}ms — assetUrl=${uploaded.url}`);
+        log(`DONE in ${Date.now() - t0}ms`);
 
-        send("done", { id: row.id, assetUrl: uploaded.url });
+        send("done", { id: row.id, assetUrl });
       } catch (err) {
         const cancelled = isCancellation(err) || job.cancelled;
         const message = err instanceof Error ? err.message : String(err);

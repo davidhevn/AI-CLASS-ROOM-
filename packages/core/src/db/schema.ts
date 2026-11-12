@@ -18,6 +18,9 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
+  role: text("role").notNull().default("teacher"), // "teacher" | "student" | "admin"
+  createdByTeacherId: text("created_by_teacher_id"),
+  mustChangePassword: boolean("must_change_password").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
@@ -110,9 +113,36 @@ export const notebooks = pgTable("notebooks", {
     .references(() => user.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   description: text("description"),
+  joinCode: text("join_code").unique(),
+  isEnrollmentOpen: boolean("is_enrollment_open").notNull().default(true),
+  allowStudentAiChat: boolean("allow_student_ai_chat").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const classEnrollments = pgTable(
+  "class_enrollments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    notebookId: uuid("notebook_id")
+      .notNull()
+      .references(() => notebooks.id, { onDelete: "cascade" }),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("active"), // "active" | "removed"
+    joinedVia: text("joined_via").notNull().default("code"), // "teacher_created" | "code" | "invite_link"
+    joinedAt: timestamp("joined_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("class_enrollments_nb_student_uniq").on(
+      table.notebookId,
+      table.studentId,
+    ),
+    index("class_enrollments_student_idx").on(table.studentId),
+    index("class_enrollments_notebook_idx").on(table.notebookId),
+  ],
+);
 
 export const sources = pgTable(
   "sources",
@@ -130,6 +160,7 @@ export const sources = pgTable(
     storageKey: text("storage_key"),
     mimeType: text("mime_type"),
     size: integer("size"),
+    isPublished: boolean("is_published").notNull().default(true),
     error: text("error"),
     metadata: jsonb("metadata"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -183,12 +214,16 @@ export const messages = pgTable(
     notebookId: uuid("notebook_id")
       .notNull()
       .references(() => notebooks.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     role: text("role").notNull(), // user | assistant | system
     content: text("content").notNull(),
     citations: jsonb("citations"), // array of { chunkId, sourceId, snippet }
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
-  (table) => [index("messages_notebook_idx").on(table.notebookId)],
+  (table) => [
+    index("messages_notebook_idx").on(table.notebookId),
+    index("messages_notebook_user_idx").on(table.notebookId, table.userId),
+  ],
 );
 
 export const notebookRelations = relations(notebooks, ({ one, many }) => ({
@@ -258,6 +293,7 @@ export const studioOutputs = pgTable(
     content: jsonb("content"),
     assetUrl: text("asset_url"),
     status: text("status").notNull().default("ready"),
+    isPublished: boolean("is_published").notNull().default(true),
     /**
      * Live progress snapshot for in-flight generations. Updated by the
      * handler at every stage / segment so a re-opened modal can
@@ -506,6 +542,12 @@ export const exams = pgTable(
     durationMinutes: integer("duration_minutes").notNull().default(15),
     matrix: jsonb("matrix").notNull(),
     questionIds: jsonb("question_ids").notNull(),
+    isPublished: boolean("is_published").notNull().default(true),
+    maxAttempts: integer("max_attempts"),
+    showAnswersAfterSubmit: boolean("show_answers_after_submit")
+      .notNull()
+      .default(true),
+    dueAt: timestamp("due_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [index("exams_notebook_idx").on(t.notebookId)],
@@ -555,7 +597,22 @@ export const userProviderCredentialsRelations = relations(
   }),
 );
 
+export const classEnrollmentRelations = relations(
+  classEnrollments,
+  ({ one }) => ({
+    notebook: one(notebooks, {
+      fields: [classEnrollments.notebookId],
+      references: [notebooks.id],
+    }),
+    student: one(user, {
+      fields: [classEnrollments.studentId],
+      references: [user.id],
+    }),
+  }),
+);
+
 export type Notebook = typeof notebooks.$inferSelect;
+export type ClassEnrollment = typeof classEnrollments.$inferSelect;
 export type Source = typeof sources.$inferSelect;
 export type SourceChunk = typeof sourceChunks.$inferSelect;
 export type Message = typeof messages.$inferSelect;

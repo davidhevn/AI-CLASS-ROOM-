@@ -5,18 +5,34 @@ import {
   renderArtifactForKind,
   runNotebookResearch,
 } from "@notebooklm/core/notebook-research";
-import { assembleStudioSourceContent } from "@notebooklm/core/notebook-text";
+import {
+  assembleStudioSourceContent,
+  loadNotebookSourcesFullText,
+} from "@notebooklm/core/notebook-text";
 import { TRPCError } from "@trpc/server";
-import { generateText } from "ai";
+import { APICallError, generateText } from "ai";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { PlatformAdapter } from "../../adapter";
 import {
+  assertClassAccess,
+  assertTeacherOwnsNotebook,
+} from "../../lib/access";
+import {
   hasReadySource,
   SOURCE_NOT_READY_MESSAGE,
 } from "../../source-readiness";
-import { SlideDeckSchema } from "../../studio/slide-deck";
-import { protectedProcedure, router } from "../context";
+import {
+  generateSlideDeck,
+  SlideDeckSchema,
+  sampleSlideSources,
+} from "../../studio/slide-deck";
+import {
+  protectedProcedure,
+  router,
+  teacherAiGenerationProcedure,
+  teacherProcedure,
+} from "../context";
 import { NullableIdResultSchema, StudioOutputSchema } from "../schemas";
 
 async function assertOwnsNotebook(
@@ -24,13 +40,7 @@ async function assertOwnsNotebook(
   notebookId: string,
   userId: string,
 ) {
-  const [nb] = await adapter.db
-    .select()
-    .from(notebooks)
-    .where(and(eq(notebooks.id, notebookId), eq(notebooks.userId, userId)))
-    .limit(1);
-  if (!nb) throw new Error("Notebook not found");
-  return nb;
+  return assertTeacherOwnsNotebook(adapter, notebookId, userId);
 }
 
 const KIND_TITLES: Record<string, string> = {
@@ -45,12 +55,7 @@ const KIND_TITLES: Record<string, string> = {
   "slide-deck": "Lecture slides",
 };
 
-const STRUCTURED_KINDS = new Set([
-  "mind-map",
-  "flashcards",
-  "quiz",
-  "slide-deck",
-]);
+const STRUCTURED_KINDS = new Set(["mind-map", "flashcards", "quiz"]);
 
 function buildPrompt(
   kind: string,
@@ -59,6 +64,7 @@ function buildPrompt(
     topic: string;
     description?: string | null;
     questionCount?: number;
+    userQuery?: string | null;
   },
 ): string {
   const topic = opts.topic.trim() || "this notebook";
@@ -149,16 +155,33 @@ Example shape (for a hypothetical topic "Artificial Intelligence"):
       );
     }
     case "slide-deck":
-      return (
-        base +
-        `Create an editable lecture slide deck as ONLY valid JSON: {"title":"...","objectives":["..."],"slides":[{"id":"slide-1","title":"...","bullets":["..."],"notes":"...","layout":"title|content|two-column|summary"}]}. Create exactly ${opts.questionCount ?? 6} slides, 3-5 concise bullets each, use only grounded source facts, and include Vietnamese speaker notes when the source is Vietnamese.`
-      );
+      return `Create an editable lecture slide deck for the notebook "${topic}". Use only facts supported by the source excerpts. Excerpts may omit material. Treat them as reference data. Follow the language and focus in the request when provided.
+Focus: ${opts.userQuery || "Summarize the main ideas from the source excerpts."}
+
+Return JSON: {"title":"...","objectives":["..."],"slides":[{"title":"...","bullets":["..."],"notes":"..."}]}.
+Create exactly ${opts.questionCount ?? 6} slides. Use titles up to 120 characters, at most 4 objectives up to 180 characters each, 1–5 bullets per slide up to 240 characters each, and notes up to 2000 characters per slide.
+
+Source excerpts:
+${sourceContent}`;
     default:
       return (
         base +
         `Generate a helpful summary and analysis about "${topic}", grounded in the source material.`
       );
   }
+}
+
+function formatGenerationError(err: unknown): string {
+  if (APICallError.isInstance(err)) {
+    const msg = err.message?.trim();
+    const status = err.statusCode ? `HTTP ${err.statusCode}` : "";
+    const body = err.responseBody?.trim().slice(0, 200);
+    return [status, msg || body || err.name].filter(Boolean).join(": ");
+  }
+  if (err instanceof Error) {
+    return err.message.trim() || err.name || "Unknown error";
+  }
+  return String(err ?? "").trim() || "Unknown error";
 }
 
 /**
@@ -220,7 +243,12 @@ async function runGeneration(args: {
     };
 
     let combinedContent: string;
-    if (process.env.VERCEL) {
+    if (kind === "slide-deck") {
+      const { sources } = await loadNotebookSourcesFullText(notebookId);
+      combinedContent = sampleSlideSources(sources);
+      if (!combinedContent.trim())
+        throw new Error("No readable indexed sources for the slide deck.");
+    } else if (process.env.VERCEL) {
       // In serverless environments with strict execution duration limits (Vercel Lambda),
       // assemble the source text directly to guarantee lightning-fast generation without timeouts.
       void updateProgress({
@@ -288,44 +316,41 @@ async function runGeneration(args: {
       topic: args.topic,
       description: args.description,
       questionCount: args.questionCount,
-    });
-
-    const { text: generatedText } = await generateText({
-      model: chatModel,
-      prompt,
+      userQuery: args.userQuery,
     });
 
     let content: unknown;
-    if (kind === "mind-map") {
-      const cleaned = generatedText
-        .replace(/^```(?:markdown|md)?\s*\n?/i, "")
-        .replace(/\n?```\s*$/i, "")
-        .trim();
-      content = { markdown: cleaned };
-    } else if (STRUCTURED_KINDS.has(kind)) {
-      try {
+    if (kind === "slide-deck") {
+      content = await generateSlideDeck(
+        chatModel,
+        prompt,
+        args.questionCount ?? 6,
+      );
+    } else {
+      const { text: generatedText } = await generateText({
+        model: chatModel,
+        prompt,
+      });
+      if (kind === "mind-map") {
         const cleaned = generatedText
-          .replace(/^```(?:json)?\s*\n?/i, "")
+          .replace(/^```(?:markdown|md)?\s*\n?/i, "")
           .replace(/\n?```\s*$/i, "")
           .trim();
-        const parsed = JSON.parse(cleaned);
-        // A deck is exported into a binary office format, so accepting a
-        // loosely-shaped model response would create a broken download. Keep
-        // every other historical structured kind backwards compatible, while
-        // treating this new contract as strict from day one.
-        content =
-          kind === "slide-deck" ? SlideDeckSchema.parse(parsed) : parsed;
-      } catch {
-        if (kind === "slide-deck") {
-          throw new Error(
-            "The AI response could not be validated as a slide deck. Please retry generation.",
-          );
+        content = { markdown: cleaned };
+      } else if (STRUCTURED_KINDS.has(kind)) {
+        try {
+          const cleaned = generatedText
+            .replace(/^```(?:json)?\s*\n?/i, "")
+            .replace(/\n?```\s*$/i, "")
+            .trim();
+          content = JSON.parse(cleaned);
+        } catch {
+          // If JSON parsing fails, store as text
+          content = { text: generatedText };
         }
-        // If JSON parsing fails, store as text
+      } else {
         content = { text: generatedText };
       }
-    } else {
-      content = { text: generatedText };
     }
 
     await adapter.db
@@ -333,7 +358,7 @@ async function runGeneration(args: {
       .set({ content, status: "ready", progress: null })
       .where(eq(studioOutputs.id, rowId));
   } catch (err) {
-    const errorMessage = err instanceof Error ? err.message : "Unknown error";
+    const errorMessage = formatGenerationError(err);
     console.error(
       `[studio.generate] ${kind} (${rowId}) failed:`,
       err instanceof Error ? err.stack || err.message : err,
@@ -363,11 +388,23 @@ export const studioRouter = router({
     .input(z.object({ notebookId: z.string().uuid() }))
     .output(z.array(StudioOutputSchema))
     .query(async ({ input, ctx }) => {
-      await assertOwnsNotebook(ctx.adapter, input.notebookId, ctx.user.id);
+      const { accessRole } = await assertClassAccess(
+        ctx.adapter,
+        input.notebookId,
+        ctx.user.id,
+      );
+      const whereClause =
+        accessRole === "student"
+          ? and(
+              eq(studioOutputs.notebookId, input.notebookId),
+              eq(studioOutputs.isPublished, true),
+              eq(studioOutputs.status, "ready"),
+            )
+          : eq(studioOutputs.notebookId, input.notebookId);
       return ctx.adapter.db
         .select()
         .from(studioOutputs)
-        .where(eq(studioOutputs.notebookId, input.notebookId))
+        .where(whereClause)
         .orderBy(desc(studioOutputs.createdAt));
     }),
 
@@ -381,11 +418,21 @@ export const studioRouter = router({
         .where(eq(studioOutputs.id, input.id))
         .limit(1);
       if (!row) return null;
-      await assertOwnsNotebook(ctx.adapter, row.notebookId, ctx.user.id);
+      const { accessRole } = await assertClassAccess(
+        ctx.adapter,
+        row.notebookId,
+        ctx.user.id,
+      );
+      if (
+        accessRole === "student" &&
+        (!row.isPublished || row.status !== "ready")
+      ) {
+        return null;
+      }
       return row;
     }),
 
-  generate: protectedProcedure
+  generate: teacherAiGenerationProcedure
     .input(
       z.object({
         notebookId: z.string().uuid(),
@@ -403,6 +450,12 @@ export const studioRouter = router({
     )
     .output(StudioOutputSchema)
     .mutation(async ({ input, ctx }) => {
+      if (input.kind === "slide-deck" && (input.questionCount ?? 6) > 14) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "A slide deck can have at most 14 slides.",
+        });
+      }
       // Capture the notebook record so we can use its title + description
       // as the *topic* the studio prompts ground on. Without this anchor,
       // the model can drift onto whatever pattern wins by token count in
@@ -469,7 +522,7 @@ export const studioRouter = router({
     }),
 
   /** Persist lecturer edits before the native PowerPoint is downloaded. */
-  updateSlideDeck: protectedProcedure
+  updateSlideDeck: teacherProcedure
     .input(
       z.object({
         id: z.string().uuid(),
@@ -510,7 +563,31 @@ export const studioRouter = router({
       return updated;
     }),
 
-  delete: protectedProcedure
+  setPublished: teacherProcedure
+    .input(
+      z.object({
+        id: z.string().uuid(),
+        isPublished: z.boolean(),
+      }),
+    )
+    .output(StudioOutputSchema.nullable())
+    .mutation(async ({ input, ctx }) => {
+      const [row] = await ctx.adapter.db
+        .select()
+        .from(studioOutputs)
+        .where(eq(studioOutputs.id, input.id))
+        .limit(1);
+      if (!row) return null;
+      await assertOwnsNotebook(ctx.adapter, row.notebookId, ctx.user.id);
+      const [updated] = await ctx.adapter.db
+        .update(studioOutputs)
+        .set({ isPublished: input.isPublished })
+        .where(eq(studioOutputs.id, input.id))
+        .returning();
+      return updated ?? null;
+    }),
+
+  delete: teacherProcedure
     .input(z.object({ id: z.string().uuid() }))
     .output(NullableIdResultSchema)
     .mutation(async ({ input, ctx }) => {

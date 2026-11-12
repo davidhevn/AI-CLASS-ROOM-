@@ -10,19 +10,18 @@ bindCoreRuntime({ db });
 
 const prodUrl =
   process.env.NEXT_PUBLIC_BETTER_AUTH_URL ||
+  process.env.BETTER_AUTH_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "https://notebooklm-web-gilt.vercel.app");
+    : "https://aiclassroom.io.vn");
 
 const baseURL =
   process.env.NODE_ENV === "production"
     ? prodUrl
     : (process.env.BETTER_AUTH_URL || "http://localhost:3000");
 
-const trustedOrigins = [
-  "http://localhost:3000",
-  "https://notebooklm-web-gilt.vercel.app",
-];
+const trustedOrigins =
+  process.env.NODE_ENV === "production" ? [] : ["http://localhost:3000"];
 if (process.env.BETTER_AUTH_URL) trustedOrigins.push(process.env.BETTER_AUTH_URL);
 if (process.env.NEXT_PUBLIC_BETTER_AUTH_URL)
   trustedOrigins.push(process.env.NEXT_PUBLIC_BETTER_AUTH_URL);

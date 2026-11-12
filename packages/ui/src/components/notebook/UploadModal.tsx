@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useLocale } from "../../contexts";
@@ -34,9 +34,28 @@ export function UploadModal({
  const en = locale === "en";
  const [tab, setTab] = useState<Tab>(defaultTab);
  const [pending, setPending] = useState<PendingFile[]>([]);
+ const [limits, setLimits] = useState({ maxFileMiB: 4, multipartMaxFileMiB: 4 });
+ const { maxFileMiB, multipartMaxFileMiB } = limits;
  const [link, setLink] = useState("");
  const fileInputRef = useRef<HTMLInputElement>(null);
  const utils = trpc.useUtils();
+
+ useEffect(() => {
+ if (!open) return;
+ const controller = new AbortController();
+ void fetch("/api/upload", { signal: controller.signal })
+ .then(async (response) => {
+ if (!response.ok) return;
+ const { maxFileMiB: limit, multipartMaxFileMiB: multipartLimit = limit } = await response.json();
+ if (Number.isFinite(limit) && Number.isFinite(multipartLimit) && multipartLimit > 0 && multipartLimit <= limit) {
+ setLimits({ maxFileMiB: limit, multipartMaxFileMiB: multipartLimit });
+ }
+ })
+ .catch(() => {
+ // Keep the conservative limit if the server cannot report it.
+ });
+ return () => controller.abort();
+ }, [open]);
 
  // Research state
  const [query, setQuery] = useState("");
@@ -199,19 +218,60 @@ export function UploadModal({
  }, [query, mode, notebookId, addFromUrl, utils, errMsg, en, resetResearch]);
 
  async function uploadOne(p: PendingFile, idx: number) {
+ const sizeError = en
+ ? `File exceeds the ${maxFileMiB} MiB upload limit. Choose a smaller file.`
+ : `Tệp vượt giới hạn ${maxFileMiB} MiB. Hãy chọn tệp nhỏ hơn.`;
+ if (p.file.size > maxFileMiB * 1024 * 1024) {
+ setPending((prev) =>
+ prev.map((x, i) => i === idx ? { ...x, status: "error", error: sizeError } : x),
+ );
+ return;
+ }
  setPending((prev) =>
  prev.map((x, i) => (i === idx ? { ...x, status: "uploading" } : x)),
  );
+ try {
+ let res: Response;
+ if (p.file.size > multipartMaxFileMiB * 1024 * 1024) {
+ const postDirect = (body: object) => fetch("/api/upload/direct", {
+ method: "POST",
+ headers: { "Content-Type": "application/json" },
+ body: JSON.stringify(body),
+ });
+ const start = await postDirect({
+ action: "start", notebookId, filename: p.file.name,
+ mimeType: p.file.type, size: p.file.size,
+ });
+ if (!start.ok) throw new Error(await start.text());
+ const { sourceId, uploadUrl } = await start.json();
+ const put = await fetch(uploadUrl, {
+ method: "PUT",
+ headers: { "If-None-Match": "*" },
+ body: p.file,
+ credentials: "omit",
+ });
+ if (!put.ok) throw new Error(en ? "Could not upload to storage." : "Không thể tải tệp lên kho lưu trữ.");
+ res = await postDirect({ action: "finish", sourceId });
+ } else {
  const fd = new FormData();
  fd.append("notebookId", notebookId);
  fd.append("file", p.file);
- try {
- const res = await fetch("/api/upload", { method: "POST", body: fd });
+ res = await fetch("/api/upload", { method: "POST", body: fd });
+ }
+ if (res.status === 413) throw new Error(sizeError);
  if (!res.ok) throw new Error(await res.text());
+ const source = await res.json();
+ void utils.source.list.invalidate({ notebookId });
+ if (source.status === "error") {
+ throw new Error(
+ en
+ ? "File added, but processing failed. Open Sources for details and retry."
+ : "Đã thêm tệp nhưng xử lý thất bại. Mở mục Tài liệu để xem lỗi và thử lại.",
+ );
+ }
  setPending((prev) =>
  prev.map((x, i) => (i === idx ? { ...x, status: "done" } : x)),
  );
- utils.source.list.invalidate({ notebookId });
  } catch (err) {
  setPending((prev) =>
  prev.map((x, i) =>
@@ -635,7 +695,7 @@ export function UploadModal({
  {en ? " to upload" : " để tải lên"}
  </p>
  <p className="text-xs text-fg-muted">
- {en ? "PDF, TXT, MD (Max 200MB)" : "PDF, TXT, MD (Tối đa 200MB)"}
+ {en ? `PDF, TXT, MD (Max ${maxFileMiB} MiB)` : `PDF, TXT, MD (Tối đa ${maxFileMiB} MiB)`}
  </p>
  <input
  ref={fileInputRef}

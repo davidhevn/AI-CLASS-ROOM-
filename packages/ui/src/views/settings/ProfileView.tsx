@@ -1,7 +1,8 @@
 "use client";
 
 import { Button, Card, Input, Pill, Text } from "@notebooklm/ui";
-import { useAuth, useLocale } from "@notebooklm/ui/contexts";
+import { getAuthRole, useAuth, useLocale } from "@notebooklm/ui/contexts";
+import { trpc } from "@notebooklm/ui/trpc/client";
 import { useState } from "react";
 import { getSettingsCopy, translateSettingsError } from "../../i18n/settings";
 import { SettingsSection } from "./SettingsSection";
@@ -9,6 +10,7 @@ import { SettingsSection } from "./SettingsSection";
 export function ProfileView() {
   const auth = useAuth();
   const { locale } = useLocale();
+  const en = locale === "en";
   const copy = getSettingsCopy(locale);
   const user = auth.user;
   const [name, setName] = useState(user?.name ?? "");
@@ -16,6 +18,15 @@ export function ProfileView() {
   const [message, setMessage] = useState<
     { kind: "ok"; text: string } | { kind: "error"; text: string } | null
   >(null);
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwMessage, setPwMessage] = useState<
+    { kind: "ok"; text: string } | { kind: "error"; text: string } | null
+  >(null);
+  const clearMustChange = trpc.classroom.clearMustChangePassword.useMutation();
 
   if (!user) return null;
 
@@ -36,6 +47,50 @@ export function ProfileView() {
   }
 
   const initial = (user.name?.[0] ?? user.email[0] ?? "?").toUpperCase();
+  const role = getAuthRole(user);
+
+  async function handleChangePassword() {
+    if (!user || !auth.changePassword || pwSaving) return;
+    const wasTempPassword = Boolean(user.mustChangePassword);
+    if (!currentPassword || newPassword.length < 6) {
+      setPwMessage({
+        kind: "error",
+        text: en
+          ? "New password must be at least 6 characters."
+          : "Mật khẩu mới phải có ít nhất 6 ký tự.",
+      });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwMessage({
+        kind: "error",
+        text: en ? "Passwords do not match." : "Mật khẩu xác nhận không khớp.",
+      });
+      return;
+    }
+    setPwSaving(true);
+    setPwMessage(null);
+    const res = await auth.changePassword({
+      currentPassword,
+      newPassword,
+    });
+    if (res.error) {
+      setPwSaving(false);
+      setPwMessage({ kind: "error", text: res.error });
+      return;
+    }
+    if (wasTempPassword) {
+      await clearMustChange.mutateAsync().catch(() => {});
+    }
+    setPwSaving(false);
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setPwMessage({
+      kind: "ok",
+      text: en ? "Password updated successfully." : "Đổi mật khẩu thành công.",
+    });
+  }
 
   return (
     <SettingsSection
@@ -43,6 +98,25 @@ export function ProfileView() {
       title={copy.pages.profile.title}
       description={copy.pages.profile.description}
     >
+      {user.mustChangePassword && (
+        <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-200 flex items-start gap-3">
+          <span className="material-symbols-outlined text-lg shrink-0 mt-0.5">
+            key
+          </span>
+          <div>
+            <p className="font-semibold">
+              {en
+                ? "Please update your temporary password"
+                : "Vui lòng đổi mật khẩu tạm thời của bạn"}
+            </p>
+            <p className="text-xs opacity-90 mt-0.5">
+              {en
+                ? "Your teacher created this account with a temporary password. Change it below to secure your account."
+                : "Tài khoản này được giáo viên cấp mật khẩu tạm. Hãy đổi sang mật khẩu riêng bên dưới."}
+            </p>
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6 lg:gap-10">
         {/* Avatar + summary */}
         <Card variant="default" padding="lg" className="flex flex-col items-center text-center">
@@ -113,6 +187,27 @@ export function ProfileView() {
           </Field>
 
           <Field
+            label={en ? "Account role" : "Vai trò tài khoản"}
+          >
+            <Input
+              type="text"
+              value={
+                role === "student"
+                  ? en
+                    ? "Student"
+                    : "Sinh viên"
+                  : role === "admin"
+                    ? "Admin"
+                    : en
+                      ? "Teacher"
+                      : "Giáo viên"
+              }
+              readOnly
+              className="bg-accent-soft text-fg-muted cursor-not-allowed"
+            />
+          </Field>
+
+          <Field
             label={copy.profile.accountIdLabel}
             hint={copy.profile.accountIdHint}
           >
@@ -147,6 +242,69 @@ export function ProfileView() {
               </Text>
             ) : null}
           </div>
+
+          {auth.changePassword && (
+            <div className="pt-6 mt-6 border-t border-border-subtle space-y-4">
+              <h3 className="text-sm font-semibold text-fg">
+                {en ? "Change password" : "Đổi mật khẩu"}
+              </h3>
+              <Field label={en ? "Current password" : "Mật khẩu hiện tại"}>
+                <Input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+              </Field>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label={en ? "New password" : "Mật khẩu mới"}>
+                  <Input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                </Field>
+                <Field label={en ? "Confirm new password" : "Xác nhận mật khẩu mới"}>
+                  <Input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                </Field>
+              </div>
+              <div className="flex items-center gap-4">
+                <Button
+                  variant="soft"
+                  size="md"
+                  onClick={handleChangePassword}
+                  disabled={pwSaving}
+                  className="uppercase tracking-widest text-[10px] font-bold"
+                >
+                  <span className="material-symbols-outlined text-[14px]">
+                    lock_reset
+                  </span>
+                  {pwSaving
+                    ? en
+                      ? "Updating..."
+                      : "Đang cập nhật..."
+                    : en
+                      ? "Update password"
+                      : "Cập nhật mật khẩu"}
+                </Button>
+                {pwMessage ? (
+                  <Text
+                    variant="caption"
+                    tone={pwMessage.kind === "ok" ? "success" : "danger"}
+                    as="span"
+                  >
+                    {pwMessage.text}
+                  </Text>
+                ) : null}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </SettingsSection>

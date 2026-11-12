@@ -19,6 +19,8 @@ import {
 import { trpc } from "@notebooklm/ui/trpc/client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrandLogo } from "../../components/BrandLogo";
+import { ClassRosterGradebookTab } from "../teacher/ClassRosterGradebookTab";
+import { ClassSharingModal } from "../teacher/ClassSharingModal";
 
 export function NotebookView({ id }: { id: string }) {
   // ── Hooks (stable order on every render — Rules of Hooks) ──
@@ -45,6 +47,10 @@ export function NotebookView({ id }: { id: string }) {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [deepOpen, setDeepOpen] = useState(false);
   const [deepQuery, setDeepQuery] = useState<string | undefined>(undefined);
+  const [sharingOpen, setSharingOpen] = useState(false);
+  const [workspaceView, setWorkspaceView] = useState<"studio" | "roster">(
+    "studio",
+  );
   // Source selection model — track EXCLUSIONS, derive selected from the
   // current source list. Default state (no exclusions) means "every source
   // is part of the chat's RAG scope"; the user toggles a checkbox off to
@@ -306,7 +312,7 @@ export function NotebookView({ id }: { id: string }) {
         className="min-h-screen flex items-center justify-center flex-col gap-3"
       >
         <p>{en ? "Course not found." : "Không tìm thấy lớp học."}</p>
-        <Link href="/notebooks" className="text-blue-600 hover:underline">
+        <Link href="/teacher" className="text-blue-600 hover:underline">
           {en ? "Back to courses" : "Quay lại danh sách lớp học"}
         </Link>
       </main>
@@ -319,7 +325,7 @@ export function NotebookView({ id }: { id: string }) {
     (source) => source.status === "ready",
   ).length;
   const pendingSourceCount = sources.filter((source) =>
-    ["pending", "parsing", "embedding"].includes(source.status),
+    ["uploading", "pending", "parsing", "embedding"].includes(source.status),
   ).length;
   const sourceReadiness = {
     totalSourceCount: sources.length,
@@ -333,7 +339,7 @@ export function NotebookView({ id }: { id: string }) {
       <header className="h-16 flex items-center justify-between px-4 shrink-0 bg-canvas dark:bg-canvas">
         <div className="flex items-center gap-3 min-w-0">
           <Link
-            href="/notebooks"
+            href="/teacher"
             className="p-2 rounded-full hover:bg-border-subtle dark:hover:bg-elevated transition-colors shrink-0"
             title={en ? "Back to courses" : "Quay lại danh sách lớp học"}
             aria-label={en ? "Back to courses" : "Quay lại danh sách lớp học"}
@@ -453,18 +459,46 @@ export function NotebookView({ id }: { id: string }) {
           <button
             type="button"
             onClick={() =>
-              showToast(
-                en
-                  ? "Course sharing is coming soon"
-                  : "Tính năng chia sẻ lớp học sắp ra mắt",
-              )
+              setWorkspaceView((v) => (v === "studio" ? "roster" : "studio"))
             }
-            className="hidden md:flex items-center gap-1 px-3 py-1.5 rounded-full hover:bg-border-subtle dark:hover:bg-elevated transition-colors border border-transparent hover:border-border-subtle dark:hover:border-border-strong"
-            title={en ? "Share course" : "Chia sẻ lớp học"}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-colors border text-xs sm:text-sm font-medium ${
+              workspaceView === "roster"
+                ? "bg-accent text-fg-on-accent border-accent"
+                : "bg-surface hover:bg-border-subtle dark:hover:bg-elevated text-fg-secondary border-border-subtle"
+            }`}
+            title={
+              en
+                ? "Students & Gradebook"
+                : "Quản lý sinh viên & Bảng điểm"
+            }
+          >
+            <span className="material-symbols-outlined text-[18px]">
+              {workspaceView === "roster" ? "auto_awesome" : "groups"}
+            </span>
+            <span className="hidden sm:inline">
+              {workspaceView === "roster"
+                ? en
+                  ? "Studio Workspace"
+                  : "Soạn giảng & Studio"
+                : en
+                  ? "Students & Grades"
+                  : "Sinh viên & Điểm"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSharingOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:bg-border-subtle dark:hover:bg-elevated transition-colors border border-border-subtle bg-surface text-xs sm:text-sm font-medium"
+            title={en ? "Share class & join code" : "Chia sẻ lớp & mã tham gia"}
             aria-label={en ? "Share course" : "Chia sẻ lớp học"}
           >
-            <span className="material-symbols-outlined text-lg">share</span>
-            <span className="text-sm">{en ? "Share" : "Chia sẻ"}</span>
+            <span className="material-symbols-outlined text-lg text-fg-accent">
+              share
+            </span>
+            <span className="hidden md:inline">
+              {n.joinCode ? `${en ? "Code" : "Mã"}: ${n.joinCode}` : en ? "Share" : "Chia sẻ"}
+            </span>
           </button>
 
           {/* Settings dropdown */}
@@ -609,6 +643,10 @@ export function NotebookView({ id }: { id: string }) {
       </header>
 
       <main id="main-content" className="flex-1 flex flex-col overflow-hidden">
+        {workspaceView === "roster" ? (
+          <ClassRosterGradebookTab notebookId={id} />
+        ) : (
+          <>
         {/* Desktop layout: 3-panel with resize handles */}
         <div className="flex-1 hidden md:flex px-3 pb-3 overflow-hidden">
           <aside
@@ -748,6 +786,8 @@ export function NotebookView({ id }: { id: string }) {
             ))}
           </div>
         </div>
+          </>
+        )}
       </main>
 
       {noteOpen && (
@@ -825,6 +865,11 @@ export function NotebookView({ id }: { id: string }) {
         onClose={() => setDeepOpen(false)}
         notebookId={id}
         initialQuery={deepQuery}
+      />
+      <ClassSharingModal
+        notebookId={id}
+        open={sharingOpen}
+        onClose={() => setSharingOpen(false)}
       />
       <Toast />
     </div>

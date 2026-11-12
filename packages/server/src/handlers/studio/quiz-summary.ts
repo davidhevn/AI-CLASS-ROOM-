@@ -1,6 +1,10 @@
 import { loadRuntimesForTask, runAgent } from "@notebooklm/core/agent";
-import { NoAiConfigError } from "@notebooklm/core/ai/factory";
+import {
+  NoAiConfigError,
+  SystemAiNotConfiguredError,
+} from "@notebooklm/core/ai/factory";
 import type { PlatformAdapter } from "../../adapter";
+import { getUserRole } from "../../lib/access";
 
 interface QuizQuestion {
   question: string;
@@ -30,7 +34,10 @@ export async function quizSummaryHandler(
   };
   const { questions, answers } = body;
 
-  const runtimes = await loadRuntimesForTask(session.user.id, "studio");
+  const isStudent = getUserRole(session.user) === "student";
+  const runtimes = isStudent
+    ? [{ id: "ai-sdk" as const }]
+    : await loadRuntimesForTask(session.user.id, "studio");
 
   let summary = "";
   try {
@@ -39,19 +46,22 @@ export async function quizSummaryHandler(
         kind: "studio",
         userId: session.user.id,
         outputKind: "quiz-summary",
-        opts: { questions, answers },
+        opts: { questions, answers, useSystemAi: isStudent },
       },
       runtimes,
-      { userId: session.user.id, signal: req.signal },
+      { userId: session.user.id, useSystemAi: isStudent, signal: req.signal },
     )) {
       if (ev.type === "done" && typeof ev.finalText === "string") {
         summary = ev.finalText;
       }
     }
   } catch (err) {
-    if (err instanceof NoAiConfigError) {
+    if (
+      err instanceof NoAiConfigError ||
+      err instanceof SystemAiNotConfiguredError
+    ) {
       return Response.json(
-        { error: "NO_AI_CONFIG", role: err.role },
+        { error: err.code },
         { status: 412 },
       );
     }

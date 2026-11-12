@@ -10,6 +10,7 @@
     "./db/migrate-vector-indexes": "./src/db/migrate-vector-indexes.ts",
     "./db/migrate-backfill-embeddings": "./src/db/migrate-backfill-embeddings.ts",
     "./db/migrate-question-bank": "./src/db/migrate-question-bank.ts",
+    "./db/migrate-rbac-classroom": "./src/db/migrate-rbac-classroom.ts",
     "./question-bank": "./src/question-bank.ts",
     "./moodle-export": "./src/moodle-export.ts",
     "./video-lecture": "./src/video-lecture/index.ts",

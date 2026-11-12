@@ -44,6 +44,15 @@ const envSchema = z.object({
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
   GOOGLE_GEMINI_API_KEY: z.string().optional(),
 
+  // System-wide default AI configuration for student accounts
+  SYSTEM_AI_KEY: z.string().optional(),
+  SYSTEM_AI_PROVIDER: z.string().optional(),
+  SYSTEM_AI_CHAT_MODEL: z.string().optional(),
+  SYSTEM_AI_BASE_URL: z.string().optional(),
+  SYSTEM_EMBED_PROVIDER: z.string().optional(),
+  SYSTEM_EMBED_MODEL: z.string().optional(),
+  SYSTEM_EMBED_DIM: z.coerce.number().int().positive().optional(),
+
   // OAuth
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),

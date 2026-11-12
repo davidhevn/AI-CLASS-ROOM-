@@ -1,7 +1,12 @@
 "use client";
 
 import { Spinner, Text, cn } from "@notebooklm/ui";
-import { Link, useLocale, useRouter } from "@notebooklm/ui/contexts";
+import {
+  Link,
+  useAuth,
+  useLocale,
+  useRouter,
+} from "@notebooklm/ui/contexts";
 import { trpc } from "@notebooklm/ui/trpc/client";
 import { getSettingsCopy } from "../../i18n/settings";
 
@@ -36,8 +41,11 @@ type SectionGroup = {
   sections: Section[];
 };
 
-function settingsGroups(copy: ReturnType<typeof getSettingsCopy>): SectionGroup[] {
-  return [
+function settingsGroups(
+  copy: ReturnType<typeof getSettingsCopy>,
+  isStudent: boolean,
+): SectionGroup[] {
+  const allGroups: SectionGroup[] = [
   {
     label: copy.nav.groups[0],
     sections: [
@@ -89,6 +97,10 @@ function settingsGroups(copy: ReturnType<typeof getSettingsCopy>): SectionGroup[
     ],
   },
   ];
+  if (isStudent) {
+    return [allGroups[0]!, allGroups[3]!];
+  }
+  return allGroups;
 }
 
 /**
@@ -97,10 +109,10 @@ function settingsGroups(copy: ReturnType<typeof getSettingsCopy>): SectionGroup[
  * deduplicates the observers — one set of observers per query, not
  * two.
  */
-function useSettingsStatus() {
-  const aiCfgQ = trpc.aiConfig.get.useQuery();
-  const providerListQ = trpc.provider.list.useQuery();
-  const searchListQ = trpc.searchConfig.list.useQuery();
+function useSettingsStatus(enabled: boolean) {
+  const aiCfgQ = trpc.aiConfig.get.useQuery(undefined, { enabled });
+  const providerListQ = trpc.provider.list.useQuery(undefined, { enabled });
+  const searchListQ = trpc.searchConfig.list.useQuery(undefined, { enabled });
   return {
     status: computeStatus({
       aiCfg: aiCfgQ.data,
@@ -108,16 +120,19 @@ function useSettingsStatus() {
       search: searchListQ.data,
     }),
     loading:
-      aiCfgQ.isPending || providerListQ.isPending || searchListQ.isPending,
+      enabled &&
+      (aiCfgQ.isPending || providerListQ.isPending || searchListQ.isPending),
   };
 }
 
 export function SettingsNav() {
   const { pathname } = useRouter();
   const { locale } = useLocale();
+  const auth = useAuth();
+  const isStudent = auth.user?.role === "student";
   const copy = getSettingsCopy(locale);
-  const groups = settingsGroups(copy);
-  const { status } = useSettingsStatus();
+  const groups = settingsGroups(copy, isStudent);
+  const { status } = useSettingsStatus(!isStudent);
 
   return (
     <nav
@@ -166,9 +181,11 @@ export function SettingsNav() {
 export function SettingsSidebar() {
   const { pathname } = useRouter();
   const { locale } = useLocale();
+  const auth = useAuth();
+  const isStudent = auth.user?.role === "student";
   const copy = getSettingsCopy(locale);
-  const groups = settingsGroups(copy);
-  const { status, loading } = useSettingsStatus();
+  const groups = settingsGroups(copy, isStudent);
+  const { status, loading } = useSettingsStatus(!isStudent);
 
   return (
     <aside

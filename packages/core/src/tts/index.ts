@@ -1,6 +1,7 @@
 import { audioFileExtension, concatAudio } from "./concat-audio";
 import { resolveTtsCredential } from "./credentials";
 import { createDeepgramTtsProvider } from "./deepgram";
+import { createFptTtsProvider } from "./fpt";
 import { createKokoroHttpTtsProvider } from "./kokoro-http";
 import { createKokoroLocalTtsProvider } from "./kokoro-local";
 import {
@@ -20,12 +21,12 @@ export {
 };
 export type { ResolvedTtsCredential, TtsCredentialName } from "./credentials";
 export type {
+  Speaker,
   TtsAudioContentType,
   TtsProvider,
   TtsProviderName,
   TtsResult,
   TtsSegment,
-  Speaker,
 } from "./types";
 
 /**
@@ -36,6 +37,7 @@ export type {
  * either.
  */
 export type TtsProvidersConfig = {
+  fpt?: { apiKey: string; baseUrl: string };
   deepgram?: { apiKey: string; baseUrl?: string };
   kokoro?: {
     /** When set, route through Kokoro-FastAPI at this URL. */
@@ -63,7 +65,7 @@ export type TtsProvidersConfig = {
 
 /**
  * Resolve a concrete provider by name. If `requested` is omitted, the
- * first configured provider in priority order [kokoro → deepgram] wins
+ * first configured provider in priority order [kokoro → deepgram → fpt] wins
  * (local first, since Kokoro is free and offline).
  *
  * For the `kokoro` provider the resolver picks the backend automatically:
@@ -81,14 +83,20 @@ export function resolveTtsProvider(
     !!cfg.kokoro && (cfg.kokoro.baseUrl || !cfg.kokoro.disableLocal);
   const want: TtsProviderName | undefined =
     requested ??
-    (kokoroAvailable ? "kokoro" : cfg.deepgram ? "deepgram" : undefined);
+    (kokoroAvailable
+      ? "kokoro"
+      : cfg.deepgram
+        ? "deepgram"
+        : cfg.fpt
+          ? "fpt"
+          : undefined);
 
   if (!want) {
     throw new TtsProviderUnavailableError(
       "deepgram",
       "No TTS provider configured. Install kokoro-js (desktop), set " +
         "KOKORO_BASE_URL (server with Kokoro-FastAPI), or set " +
-        "DEEPGRAM_API_KEY.",
+        "DEEPGRAM_API_KEY, or connect an FPT AI Factory key.",
     );
   }
 
@@ -127,6 +135,16 @@ export function resolveTtsProvider(
     return createDeepgramTtsProvider(cfg.deepgram);
   }
 
+  if (want === "fpt") {
+    if (!cfg.fpt) {
+      throw new TtsProviderUnavailableError(
+        "fpt",
+        "FPT TTS is not configured. Connect an FPT AI Factory key.",
+      );
+    }
+    return createFptTtsProvider(cfg.fpt);
+  }
+
   throw new TtsProviderUnavailableError(
     want,
     `Unknown TTS provider: ${want satisfies never}`,
@@ -145,6 +163,7 @@ export function availableTtsProviders(
     out.push("kokoro");
   }
   if (cfg.deepgram) out.push("deepgram");
+  if (cfg.fpt) out.push("fpt");
   return out;
 }
 

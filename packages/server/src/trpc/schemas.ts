@@ -23,6 +23,9 @@ export const NotebookSchema = z.object({
   userId: z.string(),
   title: z.string(),
   description: z.string().nullable(),
+  joinCode: z.string().nullable(),
+  isEnrollmentOpen: z.boolean(),
+  allowStudentAiChat: z.boolean(),
   createdAt: dateLike,
   updatedAt: dateLike,
 });
@@ -40,6 +43,7 @@ export const SourceSchema = z.object({
   storageKey: z.string().nullable(),
   mimeType: z.string().nullable(),
   size: z.number().nullable(),
+  isPublished: z.boolean(),
   error: z.string().nullable(),
   metadata: z.unknown().nullable(),
   createdAt: dateLike,
@@ -50,6 +54,7 @@ export type Source = z.infer<typeof SourceSchema>;
 export const MessageSchema = z.object({
   id: z.string().uuid(),
   notebookId: z.string().uuid(),
+  userId: z.string().nullable(),
   role: z.string(),
   content: z.string(),
   citations: z.unknown().nullable(),
@@ -65,6 +70,7 @@ export const StudioOutputSchema = z.object({
   content: z.unknown().nullable(),
   assetUrl: z.string().nullable(),
   status: z.string(),
+  isPublished: z.boolean(),
   progress: z.unknown().nullable(),
   createdAt: dateLike,
 });

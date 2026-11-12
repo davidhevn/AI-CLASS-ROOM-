@@ -27,7 +27,7 @@ export function SettingsChrome() {
           </Link>
           <span className="hidden sm:inline-block h-4 w-px bg-border-subtle" />
           <Link
-            href="/notebooks"
+            href={user.role === "student" ? "/student" : "/teacher"}
             className="hidden sm:inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold uppercase tracking-widest text-fg-muted hover:text-fg transition-colors"
           >
             <span className="material-symbols-outlined text-[14px]">

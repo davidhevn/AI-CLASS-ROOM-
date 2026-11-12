@@ -16,6 +16,16 @@ export function AuthBridge({ children }: { children: ReactNode }) {
             email: session.data.user.email,
             image: session.data.user.image,
             emailVerified: session.data.user.emailVerified,
+            role: (() => {
+              const r = (session.data.user as { role?: string }).role;
+              return r === "student" || r === "admin" || r === "teacher"
+                ? r
+                : "teacher";
+            })(),
+            mustChangePassword: Boolean(
+              (session.data.user as { mustChangePassword?: boolean })
+                .mustChangePassword,
+            ),
           }
         : null,
       status: session.isPending
@@ -47,6 +57,21 @@ export function AuthBridge({ children }: { children: ReactNode }) {
           return {};
         } catch (err) {
           return { error: err instanceof Error ? err.message : "Update failed" };
+        }
+      },
+      async changePassword(input) {
+        try {
+          const r = await authClient.changePassword({
+            currentPassword: input.currentPassword,
+            newPassword: input.newPassword,
+            revokeOtherSessions: false,
+          });
+          return { error: r.error?.message };
+        } catch (err) {
+          return {
+            error:
+              err instanceof Error ? err.message : "Password change failed",
+          };
         }
       },
     }),

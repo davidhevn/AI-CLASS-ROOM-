@@ -1,5 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { loadRuntimesForTask, runAgent } from "./agent";
+import { getSystemEmbedHandle } from "./ai/factory";
+import type { SupportedEmbedDim } from "./ai/providers";
 import { sourceChunks, sources } from "./db/schema";
 import { embeddingTableForDim, embedQueryFor } from "./ingest/embed";
 import { coreDb } from "./runtime";
@@ -62,12 +64,18 @@ function extractPgErrorReason(err: unknown): string {
  * `runExpand` for the LLM call. The harness's silent error fallback
  * matches the pre-harness `try/catch -> [query]` behaviour. */
 
-async function expandQuery(userId: string, query: string): Promise<string[]> {
-  const runtimes = await loadRuntimesForTask(userId, "rerank");
+async function expandQuery(
+  userId: string,
+  query: string,
+  useSystemAi?: boolean,
+): Promise<string[]> {
+  const runtimes = useSystemAi
+    ? [{ id: "ai-sdk" as const }]
+    : await loadRuntimesForTask(userId, "rerank");
   for await (const ev of runAgent(
-    { kind: "rerank", userId, query, candidates: [], topK: 0 },
+    { kind: "rerank", userId, query, candidates: [], topK: 0, useSystemAi },
     runtimes,
-    { userId },
+    { userId, useSystemAi },
   )) {
     if (ev.type === "done") {
       const obj = ev.finalObject as { queries?: string[] } | undefined;
@@ -94,14 +102,17 @@ async function rerankChunks(
     similarity: number;
   }[],
   topK: number,
+  useSystemAi?: boolean,
 ): Promise<typeof chunks> {
   if (chunks.length <= topK) return chunks;
 
-  const runtimes = await loadRuntimesForTask(userId, "rerank");
+  const runtimes = useSystemAi
+    ? [{ id: "ai-sdk" as const }]
+    : await loadRuntimesForTask(userId, "rerank");
   for await (const ev of runAgent(
-    { kind: "rerank", userId, query, candidates: chunks, topK },
+    { kind: "rerank", userId, query, candidates: chunks, topK, useSystemAi },
     runtimes,
-    { userId },
+    { userId, useSystemAi },
   )) {
     if (ev.type === "done") {
       const obj = ev.finalObject as { sorted?: typeof chunks } | undefined;
@@ -119,27 +130,18 @@ export async function retrieveForQuery(params: {
   query: string;
   topK?: number;
   sourceIds?: string[];
+  useSystemAi?: boolean;
 }): Promise<RetrievedChunk[]> {
   const topK = params.topK ?? 12;
   const db = coreDb();
 
-  // Step 1: Expand query (using the user's chat model).
-  const expandedQueries = await expandQuery(params.userId, params.query);
+  // Step 1: Expand query (using either system AI for students or user's chat model).
+  const expandedQueries = await expandQuery(
+    params.userId,
+    params.query,
+    params.useSystemAi,
+  );
 
-  // Step 2: Embed the primary query using the user's CURRENT embedding model.
-  // The dim/model tells us which chunk_embeddings_<dim> table to query.
-  const embedded = await embedQueryFor(params.userId, expandedQueries[0]);
-  const queryVecJson = JSON.stringify(embedded.vector);
-  const embTable = embeddingTableForDim(embedded.dim);
-
-  // Step 3a: Vector search through the per-dim embedding table, restricted
-  // to chunks embedded with the user's currently-active model.
-  // Use drizzle's `inArray` instead of raw `sql\`= ANY(...)\``: with
-  // PGlite, drizzle interpolates a JS array as a tuple `($3, $4, ...)`
-  // rather than a real postgres array literal, and the planner rejects
-  // the query with `42809: op ANY/ALL (array) requires array on right
-  // side`. `inArray` generates `IN (...)` which works the same way in
-  // PGlite + postgres.js + standard postgres.
   const baseWhere =
     params.sourceIds && params.sourceIds.length > 0
       ? and(
@@ -148,84 +150,117 @@ export async function retrieveForQuery(params: {
         )
       : eq(sourceChunks.notebookId, params.notebookId);
 
-  const distance = sql<number>`${embTable.embedding} <=> ${queryVecJson}::vector`;
+  // Step 2: Embed the primary query.
+  // For students (`useSystemAi`), use system embed handle only when compatible;
+  // otherwise fall back gracefully to keyword/chunk retrieval without failing.
+  let embedded: {
+    vector: number[];
+    model: string;
+    dim: SupportedEmbedDim;
+  } | null = null;
 
-  // Wrap the vector query so the actual postgres reason — which drizzle
-  // hides inside its "Failed query: <SQL>" wrapper — surfaces in both
-  // the server log and the error that bubbles to the client. Without
-  // this, the client banner shows pages of vector params but no reason.
-  let newResults: Awaited<ReturnType<typeof runVectorQuery>>;
-  try {
-    newResults = await runVectorQuery();
-  } catch (err) {
-    const reason = extractPgErrorReason(err);
-    // biome-ignore lint/suspicious/noConsole: surface the real DB
-    // error in the api-server's stderr so it shows up in the dev
-    // terminal / desktop.log alongside the failing query.
-    console.error(
-      `[retrieve] vector query failed (dim=${embedded.dim}, model=${embedded.model}, sources=${params.sourceIds?.length ?? "all"}): ${reason}`,
-    );
-    // Repack with the postgres reason in the top-level message so the
-    // client's chat-error banner can show it without having to walk
-    // a cause chain that doesn't always survive serialization.
-    throw new Error(`Retrieval failed: ${reason}`, { cause: err });
+  if (params.useSystemAi) {
+    const sysEmbed = getSystemEmbedHandle();
+    if (sysEmbed) {
+      try {
+        const [vector] = await sysEmbed.embed([expandedQueries[0]]);
+        if (vector?.length) {
+          embedded = {
+            vector,
+            model: sysEmbed.model,
+            dim: sysEmbed.dim as SupportedEmbedDim,
+          };
+        }
+      } catch (err) {
+        console.warn("[retrieve] system embed fallback to keyword search", err);
+      }
+    }
+  } else {
+    embedded = await embedQueryFor(params.userId, expandedQueries[0]);
   }
 
-  function runVectorQuery() {
-    return db
-      .select({
-        chunkId: sourceChunks.id,
-        sourceId: sourceChunks.sourceId,
-        content: sourceChunks.content,
-        metadata: sourceChunks.metadata,
-        similarity: sql<number>`1 - (${distance})`,
-        sourceTitle: sources.title,
-      })
-      .from(embTable)
-      .innerJoin(sourceChunks, eq(sourceChunks.id, embTable.chunkId))
-      .leftJoin(sources, eq(sources.id, sourceChunks.sourceId))
-      .where(and(baseWhere, eq(embTable.model, embedded.model)))
-      .orderBy(distance)
-      .limit(topK * 2);
-  }
-
-  // Step 3b: Legacy fallback (dual-write window). For chunks that have not
-  // yet been migrated -- `embedding_dim IS NULL` and `embedding` populated --
-  // query the legacy 768-dim column. Only safe when the user's current model
-  // is also 768-dim, since otherwise the vectors live in different spaces.
+  let newResults: {
+    chunkId: string;
+    sourceId: string;
+    content: string;
+    metadata: unknown;
+    similarity: number;
+    sourceTitle: string | null;
+  }[] = [];
   let legacyResults: typeof newResults = [];
-  if (embedded.dim === 768) {
-    const legacyDistance = sql<number>`${sourceChunks.embedding} <=> ${queryVecJson}::vector`;
-    legacyResults = await db
-      .select({
-        chunkId: sourceChunks.id,
-        sourceId: sourceChunks.sourceId,
-        content: sourceChunks.content,
-        metadata: sourceChunks.metadata,
-        similarity: sql<number>`1 - (${legacyDistance})`,
-        sourceTitle: sources.title,
-      })
-      .from(sourceChunks)
-      .leftJoin(sources, eq(sources.id, sourceChunks.sourceId))
-      .where(
-        and(
-          baseWhere,
-          isNotNull(sourceChunks.embedding),
-          isNull(sourceChunks.embeddingDim),
-        ),
-      )
-      .orderBy(legacyDistance)
-      .limit(topK * 2);
+
+  if (embedded) {
+    const queryVecJson = JSON.stringify(embedded.vector);
+    const embTable = embeddingTableForDim(embedded.dim);
+    const distance = sql<number>`${embTable.embedding} <=> ${queryVecJson}::vector`;
+
+    const runVectorQuery = () =>
+      db
+        .select({
+          chunkId: sourceChunks.id,
+          sourceId: sourceChunks.sourceId,
+          content: sourceChunks.content,
+          metadata: sourceChunks.metadata,
+          similarity: sql<number>`1 - (${distance})`,
+          sourceTitle: sources.title,
+        })
+        .from(embTable)
+        .innerJoin(sourceChunks, eq(sourceChunks.id, embTable.chunkId))
+        .leftJoin(sources, eq(sources.id, sourceChunks.sourceId))
+        .where(and(baseWhere, eq(embTable.model, embedded.model)))
+        .orderBy(distance)
+        .limit(topK * 2);
+
+    try {
+      newResults = await runVectorQuery();
+    } catch (err) {
+      const reason = extractPgErrorReason(err);
+      console.error(
+        `[retrieve] vector query failed (dim=${embedded.dim}, model=${embedded.model}, sources=${params.sourceIds?.length ?? "all"}): ${reason}`,
+      );
+      if (!params.useSystemAi) {
+        throw new Error(`Retrieval failed: ${reason}`, { cause: err });
+      }
+    }
+
+    // Step 3b: Legacy fallback (dual-write window) for 768-dim chunks.
+    if (embedded.dim === 768) {
+      const legacyDistance = sql<number>`${sourceChunks.embedding} <=> ${queryVecJson}::vector`;
+      legacyResults = await db
+        .select({
+          chunkId: sourceChunks.id,
+          sourceId: sourceChunks.sourceId,
+          content: sourceChunks.content,
+          metadata: sourceChunks.metadata,
+          similarity: sql<number>`1 - (${legacyDistance})`,
+          sourceTitle: sources.title,
+        })
+        .from(sourceChunks)
+        .leftJoin(sources, eq(sources.id, sourceChunks.sourceId))
+        .where(
+          and(
+            baseWhere,
+            isNotNull(sourceChunks.embedding),
+            isNull(sourceChunks.embeddingDim),
+          ),
+        )
+        .orderBy(legacyDistance)
+        .limit(topK * 2);
+    }
   }
 
-  // Step 4: Keyword boost -- additional results matching keywords.
-  const keywords = params.query
+  // Step 4: Keyword boost -- additional results matching keywords (expanded + raw).
+  const keywords = [...expandedQueries, params.query]
+    .join(" ")
     .toLowerCase()
-    .split(/\s+/)
-    .filter((w) => w.length > 3);
+    .split(/[\s,.;:!?()[\]{}"']+/)
+    .filter((w) => w.length >= 2);
+  const uniqueKeywords = [...new Set(keywords)].slice(0, 8);
   let keywordResults: typeof newResults = [];
-  if (keywords.length > 0) {
-    const keywordPattern = keywords.slice(0, 5).join("|");
+  if (uniqueKeywords.length > 0) {
+    const keywordPattern = uniqueKeywords
+      .map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("|");
     try {
       keywordResults = await db
         .select({
@@ -241,10 +276,33 @@ export async function retrieveForQuery(params: {
         .where(
           and(baseWhere, sql`${sourceChunks.content} ~* ${keywordPattern}`),
         )
-        .limit(topK);
+        .limit(topK * 2);
     } catch {
       // keyword search failed, that's ok
     }
+  }
+
+  // If system-AI student chat had neither vector hits nor keyword hits, fetch leading chunks
+  // from selected sources so the AI tutor can still answer overview/summary questions.
+  if (
+    params.useSystemAi &&
+    newResults.length === 0 &&
+    legacyResults.length === 0 &&
+    keywordResults.length === 0
+  ) {
+    keywordResults = await db
+      .select({
+        chunkId: sourceChunks.id,
+        sourceId: sourceChunks.sourceId,
+        content: sourceChunks.content,
+        metadata: sourceChunks.metadata,
+        similarity: sql<number>`0.35`,
+        sourceTitle: sources.title,
+      })
+      .from(sourceChunks)
+      .leftJoin(sources, eq(sources.id, sourceChunks.sourceId))
+      .where(baseWhere)
+      .limit(topK);
   }
 
   // Step 5: Merge and deduplicate (vector wins over keyword on collision).
@@ -257,9 +315,16 @@ export async function retrieveForQuery(params: {
     }
   }
 
-  // Step 6: Filter by minimum similarity threshold.
+  // Step 6: Filter by minimum similarity threshold, but keep a floor of top
+  // candidates so cross-lingual queries (e.g. Vietnamese questions on English
+  // sources) don't starve the LLM down to 1-2 chunks.
   const MIN_SIMILARITY = 0.3;
-  const filtered = merged.filter((r) => r.similarity >= MIN_SIMILARITY);
+  const thresholded = merged.filter((r) => r.similarity >= MIN_SIMILARITY);
+  const minFloor = Math.min(4, merged.length);
+  const filtered =
+    thresholded.length >= minFloor
+      ? thresholded
+      : merged.slice(0, Math.min(topK, merged.length));
 
   const candidates = filtered.slice(0, topK * 2).map((r) => ({
     chunkId: r.chunkId,
@@ -275,6 +340,7 @@ export async function retrieveForQuery(params: {
     params.query,
     candidates,
     topK,
+    params.useSystemAi,
   );
 
   return reranked.map((r) => ({

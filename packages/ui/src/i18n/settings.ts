@@ -8,7 +8,12 @@ type SettingsCopy = {
     title: string;
     groups: readonly string[];
     sections: readonly string[];
-    status: { configured: string; needsAttention: string; notConfigured: string; active: string };
+    status: {
+      configured: string;
+      needsAttention: string;
+      notConfigured: string;
+      active: string;
+    };
   };
   chrome: { library: string; signOut: string };
   pages: {
@@ -79,6 +84,8 @@ type SettingsCopy = {
     builtInParagraph1: string;
     builtInParagraph2: (count: number, label: string) => string;
     noModelsError: string;
+    saveBeforeTest: string;
+    testModelLabel: string;
     confirmDelete: (label: string) => string;
     apiKeyLabel: string;
     getApiKeyLabel: string;
@@ -173,8 +180,20 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
     nav: {
       ariaLabel: "Các mục cài đặt",
       title: "Cài đặt",
-      groups: ["Tài khoản", "Trí tuệ nhân tạo", "Tính năng", "Không gian làm việc"],
-      sections: ["Hồ sơ", "Nhà cung cấp AI", "Mô hình", "Tác nhân lập trình", "Tìm kiếm web", "Giao diện"],
+      groups: [
+        "Tài khoản",
+        "Trí tuệ nhân tạo",
+        "Tính năng",
+        "Không gian làm việc",
+      ],
+      sections: [
+        "Hồ sơ",
+        "Nhà cung cấp AI",
+        "Mô hình",
+        "Tác nhân lập trình",
+        "Tìm kiếm web",
+        "Giao diện",
+      ],
       status: {
         configured: "Đã cấu hình",
         needsAttention: "Cần chú ý",
@@ -187,32 +206,38 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
       profile: {
         tagline: "Cài đặt · Hồ sơ",
         title: "Hồ sơ của bạn",
-        description: "Tên hiển thị và email được dùng trong toàn bộ AI Class Room và các lớp học bạn tạo.",
+        description:
+          "Tên hiển thị và email được dùng trong toàn bộ AI Class Room và các lớp học bạn tạo.",
       },
       providers: {
         tagline: "Cài đặt · Nhà cung cấp AI",
         title: "Nhà cung cấp AI",
-        description: "Dùng khóa API của bạn. Khóa đã lưu được mã hoá khi lưu trữ và không bao giờ được gửi về trình duyệt ở dạng rõ.",
+        description:
+          "Dùng khóa API của bạn. Khóa đã lưu được mã hoá khi lưu trữ và không bao giờ được gửi về trình duyệt ở dạng rõ.",
       },
       models: {
         tagline: "Cài đặt · Mô hình",
         title: "Mô hình đang sử dụng",
-        description: "Chọn mô hình trò chuyện và embedding dùng cho trò chuyện, nghiên cứu sâu, truy xuất và xử lý tài liệu.",
+        description:
+          "Chọn mô hình trò chuyện và embedding dùng cho trò chuyện, nghiên cứu sâu, truy xuất và xử lý tài liệu.",
       },
       agents: {
         tagline: "Cài đặt · Tác nhân lập trình",
         title: "Tác nhân lập trình",
-        description: "Dùng CLI bạn đã cài để xử lý trò chuyện. Tác nhân tự quản lý cơ chế xác thực của mình.",
+        description:
+          "Dùng CLI bạn đã cài để xử lý trò chuyện. Tác nhân tự quản lý cơ chế xác thực của mình.",
       },
       search: {
         tagline: "Cài đặt · Tìm kiếm web",
         title: "Tìm kiếm web",
-        description: "Chọn nhà cung cấp dùng khi nghiên cứu sâu cần dữ liệu trên web. Kéo để đổi thứ tự dự phòng.",
+        description:
+          "Chọn nhà cung cấp dùng khi nghiên cứu sâu cần dữ liệu trên web. Kéo để đổi thứ tự dự phòng.",
       },
       appearance: {
         tagline: "Cài đặt · Giao diện",
         title: "Giao diện",
-        description: "Chọn hệ thiết kế và chế độ hiển thị. Các tuỳ chọn này chỉ được lưu trên thiết bị hiện tại.",
+        description:
+          "Chọn hệ thiết kế và chế độ hiển thị. Các tuỳ chọn này chỉ được lưu trên thiết bị hiện tại.",
       },
     },
     common: {
@@ -227,7 +252,8 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
     },
     language: {
       title: "Ngôn ngữ",
-      description: "Chọn ngôn ngữ hiển thị. Lựa chọn này được đồng bộ với tài khoản của bạn.",
+      description:
+        "Chọn ngôn ngữ hiển thị. Lựa chọn này được đồng bộ với tài khoản của bạn.",
       vietnamese: "Tiếng Việt",
       english: "English",
       saved: "Đã lưu ngôn ngữ hiển thị.",
@@ -273,7 +299,8 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
       displayNameLabel: "Tên hiển thị",
       displayNamePlaceholder: "Bạn muốn được gọi là gì?",
       emailLabel: "Email",
-      emailHint: "Dùng để đăng nhập. Hiện chưa hỗ trợ đổi email; hãy liên hệ hỗ trợ nếu cần.",
+      emailHint:
+        "Dùng để đăng nhập. Hiện chưa hỗ trợ đổi email; hãy liên hệ hỗ trợ nếu cần.",
       accountIdLabel: "Mã tài khoản",
       accountIdHint: "Mã định danh nội bộ khi cần hỗ trợ.",
       saveChanges: "Lưu thay đổi",
@@ -297,7 +324,11 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
         "Chạy mô hình sentence-transformers ONNX ngay trong ứng dụng — không cần API key, GPU, Docker hay cài Ollama. Mô hình chỉ tải một lần khi dùng đầu tiên và sau đó được lưu cục bộ để dùng ngoại tuyến.",
       builtInParagraph2: (count, label) =>
         `Chọn một trong ${count} mô hình tích hợp ở mục Mô hình để bắt đầu dùng ${label}. Mô hình mặc định hoạt động tốt trên CPU của hầu hết máy tính xách tay.`,
-      noModelsError: "Nhà cung cấp này chưa có mô hình nào được đăng ký.",
+      noModelsError:
+        "Hãy chọn mô hình của nhà cung cấp này trong Cài đặt → Mô hình trước khi kiểm tra.",
+      saveBeforeTest:
+        "Hãy lưu khóa hoặc Base URL vừa thay đổi trước khi kiểm tra.",
+      testModelLabel: "Mô hình dùng để kiểm tra",
       confirmDelete: (label) => `Xoá thông tin xác thực của ${label}?`,
       apiKeyLabel: "API Key",
       getApiKeyLabel: "Lấy khóa API",
@@ -313,7 +344,8 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
     },
     models: {
       onboardedSuffix: " · Đã thiết lập",
-      noCredentialsNotice: "Bạn chưa thêm thông tin xác thực cho nhà cung cấp AI nào.",
+      noCredentialsNotice:
+        "Bạn chưa thêm thông tin xác thực cho nhà cung cấp AI nào.",
       addProviderLink: "Thêm nhà cung cấp →",
       chatTag: "Trò chuyện",
       chatTitle: "Mô hình trò chuyện",
@@ -371,7 +403,8 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
       useThisAgentBtn: "Dùng tác nhân này",
       items: {
         claude: {
-          tagline: "Tác nhân lập trình của Anthropic — dùng xác thực CLI hiện có",
+          tagline:
+            "Tác nhân lập trình của Anthropic — dùng xác thực CLI hiện có",
           notes:
             "Hỗ trợ đầy đủ trò chuyện, nghiên cứu và Studio qua Claude Agent SDK. Cần đăng nhập CLI `claude` trên máy này.",
         },
@@ -400,13 +433,15 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
       savingBtn: "Đang lưu…",
       confirmDelete: (label) => `Xoá thông tin xác thực đã lưu của ${label}?`,
       needHelpPrefix: "Cần trợ giúp?",
-      zeroProvidersTitle: "Chưa có nhà cung cấp tìm kiếm web nào đang hoạt động",
+      zeroProvidersTitle:
+        "Chưa có nhà cung cấp tìm kiếm web nào đang hoạt động",
       zeroProvidersDescription:
         "Nghiên cứu sâu cần ít nhất một nhà cung cấp để lấy nguồn từ web. Hãy bật một nhà cung cấp bên dưới và thêm khóa API, hoặc tự lưu trữ SearxNG rồi nhập URL máy chủ.",
       providerDescriptions: {
         tavily: "API tìm kiếm được tối ưu cho tác nhân AI và nghiên cứu sâu.",
         exa: "Tìm kiếm ngữ nghĩa neural cho bài báo, tài liệu nghiên cứu và trang web.",
-        searxng: "Máy chủ tìm kiếm tổng hợp tự lưu trữ — không cần khóa API bên thứ ba.",
+        searxng:
+          "Máy chủ tìm kiếm tổng hợp tự lưu trữ — không cần khóa API bên thứ ba.",
       },
       fieldLabels: {
         apiKey: "API Key",
@@ -415,7 +450,8 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
       fieldHints: {
         tavily_apiKey: "Lấy khóa tại app.tavily.com. Bắt đầu bằng tvly-...",
         exa_apiKey: "Lấy khóa tại dashboard.exa.ai.",
-        searxng_baseUrl: "Bật định dạng đầu ra JSON trong settings.yml của SearxNG.",
+        searxng_baseUrl:
+          "Bật định dạng đầu ra JSON trong settings.yml của SearxNG.",
       },
     },
   },
@@ -423,8 +459,20 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
     nav: {
       ariaLabel: "Settings sections",
       title: "Settings",
-      groups: ["Account", "Artificial intelligence", "Capabilities", "Workspace"],
-      sections: ["Profile", "AI Providers", "Models", "Coding Agents", "Web Search", "Appearance"],
+      groups: [
+        "Account",
+        "Artificial intelligence",
+        "Capabilities",
+        "Workspace",
+      ],
+      sections: [
+        "Profile",
+        "AI Providers",
+        "Models",
+        "Coding Agents",
+        "Web Search",
+        "Appearance",
+      ],
       status: {
         configured: "Configured",
         needsAttention: "Needs attention",
@@ -437,32 +485,38 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
       profile: {
         tagline: "Settings · Profile",
         title: "Your Profile",
-        description: "Your display name and email used across AI Class Room and the classes you create.",
+        description:
+          "Your display name and email used across AI Class Room and the classes you create.",
       },
       providers: {
         tagline: "Settings · AI Providers",
         title: "AI Providers",
-        description: "Bring your own API keys. Saved keys are encrypted at rest and never sent back to the browser in plaintext.",
+        description:
+          "Bring your own API keys. Saved keys are encrypted at rest and never sent back to the browser in plaintext.",
       },
       models: {
         tagline: "Settings · Models",
         title: "Active Models",
-        description: "Choose the chat and embedding models used for chat, deep research, retrieval, and document processing.",
+        description:
+          "Choose the chat and embedding models used for chat, deep research, retrieval, and document processing.",
       },
       agents: {
         tagline: "Settings · Coding Agents",
         title: "Coding Agents",
-        description: "Route chat through a CLI you already have installed. Agents manage their own authentication.",
+        description:
+          "Route chat through a CLI you already have installed. Agents manage their own authentication.",
       },
       search: {
         tagline: "Settings · Web Search",
         title: "Web Search",
-        description: "Choose providers used when deep research needs live web data. Drag to reorder the fallback chain.",
+        description:
+          "Choose providers used when deep research needs live web data. Drag to reorder the fallback chain.",
       },
       appearance: {
         tagline: "Settings · Appearance",
         title: "Appearance",
-        description: "Choose your design system and display mode. These visual preferences are stored on this device.",
+        description:
+          "Choose your design system and display mode. These visual preferences are stored on this device.",
       },
     },
     common: {
@@ -477,11 +531,13 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
     },
     language: {
       title: "Language",
-      description: "Choose the display language. This preference syncs with your account.",
+      description:
+        "Choose the display language. This preference syncs with your account.",
       vietnamese: "Tiếng Việt",
       english: "English",
       saved: "Display language saved.",
-      saveFailed: "Couldn't save the language. Your previous choice was restored.",
+      saveFailed:
+        "Couldn't save the language. Your previous choice was restored.",
     },
     appearance: {
       designSystemHeading: "Design system",
@@ -490,15 +546,18 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
       themes: {
         light: {
           label: "Light",
-          description: "Bright and crisp, ideal for daytime study and teaching.",
+          description:
+            "Bright and crisp, ideal for daytime study and teaching.",
         },
         dark: {
           label: "Dark",
-          description: "Easier on the eyes for evening study and research sessions.",
+          description:
+            "Easier on the eyes for evening study and research sessions.",
         },
         system: {
           label: "System",
-          description: "Automatically matches your device's appearance setting.",
+          description:
+            "Automatically matches your device's appearance setting.",
         },
       },
       designSystems: {
@@ -523,7 +582,8 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
       displayNameLabel: "Display name",
       displayNamePlaceholder: "How would you like to be called?",
       emailLabel: "Email",
-      emailHint: "Used for signing in. Changing email isn't supported yet; contact support if needed.",
+      emailHint:
+        "Used for signing in. Changing email isn't supported yet; contact support if needed.",
       accountIdLabel: "Account ID",
       accountIdHint: "Internal identifier used when contacting support.",
       saveChanges: "Save changes",
@@ -547,7 +607,10 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
         "Runs an ONNX sentence-transformers model right inside the app — no API key, GPU, Docker, or Ollama required. The model downloads once on first use and is cached locally for offline use.",
       builtInParagraph2: (count, label) =>
         `Pick one of the ${count} built-in models in the Models tab to start using ${label}. The default model runs smoothly on most laptop CPUs.`,
-      noModelsError: "This provider has no registered models yet.",
+      noModelsError:
+        "Choose a model for this provider in Settings → Models before testing.",
+      saveBeforeTest: "Save the updated API key or base URL before testing.",
+      testModelLabel: "Model used for testing",
       confirmDelete: (label) => `Delete saved credentials for ${label}?`,
       apiKeyLabel: "API Key",
       getApiKeyLabel: "Get API key",
@@ -563,7 +626,8 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
     },
     models: {
       onboardedSuffix: " · Onboarded",
-      noCredentialsNotice: "You haven't added credentials for any AI provider yet.",
+      noCredentialsNotice:
+        "You haven't added credentials for any AI provider yet.",
       addProviderLink: "Add a provider →",
       chatTag: "Chat",
       chatTitle: "Chat model",
@@ -656,7 +720,8 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
       providerDescriptions: {
         tavily: "Search API purpose-built for AI agents and deep research.",
         exa: "Neural semantic search for articles, research papers, and web pages.",
-        searxng: "Self-hosted metasearch engine — no third-party API key required.",
+        searxng:
+          "Self-hosted metasearch engine — no third-party API key required.",
       },
       fieldLabels: {
         apiKey: "API Key",
@@ -665,7 +730,8 @@ const copy: Record<SettingsLocale, SettingsCopy> = {
       fieldHints: {
         tavily_apiKey: "Get a key at app.tavily.com. Starts with tvly-...",
         exa_apiKey: "Get a key at dashboard.exa.ai.",
-        searxng_baseUrl: "Enable the JSON output format in SearxNG's settings.yml.",
+        searxng_baseUrl:
+          "Enable the JSON output format in SearxNG's settings.yml.",
       },
     },
   },
@@ -693,7 +759,11 @@ export function translateSettingsError(
       ? "Your session has expired. Please sign in again."
       : "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.";
   }
-  if (/CREDENTIAL_DECRYPT_FAILED|unable to authenticate data|unsupported state/i.test(detail)) {
+  if (
+    /CREDENTIAL_DECRYPT_FAILED|unable to authenticate data|unsupported state/i.test(
+      detail,
+    )
+  ) {
     return locale === "en"
       ? "The saved API key could not be read. Save the key again in Providers."
       : "Không thể đọc khóa API đã lưu. Vui lòng lưu lại khóa trong Nhà cung cấp AI.";

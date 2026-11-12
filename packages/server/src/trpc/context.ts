@@ -2,6 +2,8 @@ import { userAiConfig } from "@notebooklm/core/db/schema";
 import { initTRPC, TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import type { PlatformAdapter } from "../adapter";
+import { getUserRole, isTeacherRole } from "../lib/access";
+import { consumeAiQuota } from "../rate-limit";
 
 export type Context = {
   adapter: PlatformAdapter;
@@ -43,7 +45,47 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.user) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
   }
-  return next({ ctx: { ...ctx, user: ctx.user } });
+  return next({ ctx: { ...ctx, user: ctx.user, role: getUserRole(ctx.user) } });
+});
+
+export const teacherProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (!isTeacherRole(ctx.role)) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Chỉ tài khoản Giáo viên mới có quyền thực hiện thao tác này.",
+    });
+  }
+  return next({ ctx });
+});
+
+export const studentProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (ctx.role !== "student") {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Chức năng này dành riêng cho tài khoản Sinh viên.",
+    });
+  }
+  return next({ ctx });
+});
+
+export const aiGenerationProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (!consumeAiQuota(ctx.user.id, "generation")) {
+    throw new TRPCError({
+      code: "TOO_MANY_REQUESTS",
+      message: "Too many AI requests. Try again in a minute.",
+    });
+  }
+  return next();
+});
+
+export const teacherAiGenerationProcedure = teacherProcedure.use(({ ctx, next }) => {
+  if (!consumeAiQuota(ctx.user.id, "generation")) {
+    throw new TRPCError({
+      code: "TOO_MANY_REQUESTS",
+      message: "Too many AI requests. Try again in a minute.",
+    });
+  }
+  return next();
 });
 
 /**

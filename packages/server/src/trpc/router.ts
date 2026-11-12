@@ -1,5 +1,6 @@
 import { router } from "./context";
 import { aiConfigRouter } from "./routers/aiConfig";
+import { classroomRouter } from "./routers/classroom";
 import { messageRouter } from "./routers/message";
 import { notebookRouter } from "./routers/notebook";
 import { providerRouter } from "./routers/provider";
@@ -13,6 +14,7 @@ import { ttsConfigRouter } from "./routers/ttsConfig";
 
 export const appRouter = router({
   notebook: notebookRouter,
+  classroom: classroomRouter,
   source: sourceRouter,
   message: messageRouter,
   search: searchRouter,
