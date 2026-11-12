@@ -280,7 +280,7 @@ export const classroomRouter = router({
       z.object({
         name: z.string().min(1).max(120),
         email: z.string().email(),
-        password: z.string().min(8).max(128),
+        password: z.string().min(6).max(128),
         notebookId: z.string().uuid().optional(),
       }),
     )
@@ -310,7 +310,7 @@ export const classroomRouter = router({
             z.object({
               name: z.string().min(1).max(120),
               email: z.string().email(),
-              password: z.string().min(8).max(128),
+              password: z.string().min(6).max(128),
             }),
           )
           .min(1)
@@ -433,7 +433,7 @@ export const classroomRouter = router({
     .input(
       z.object({
         studentId: z.string().min(1),
-        newPassword: z.string().min(8).max(128),
+        newPassword: z.string().min(6).max(128),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -451,7 +451,7 @@ export const classroomRouter = router({
       const hashedPassword = await hashPassword(input.newPassword);
       const now = new Date();
 
-      await ctx.adapter.db.transaction(async (tx) => {
+      const runUpdate = async (tx: typeof ctx.adapter.db) => {
         const updated = await tx
           .update(account)
           .set({ password: hashedPassword, updatedAt: now })
@@ -480,7 +480,13 @@ export const classroomRouter = router({
           .set({ mustChangePassword: true, updatedAt: now })
           .where(eq(user.id, input.studentId));
         await tx.delete(session).where(eq(session.userId, input.studentId));
-      });
+      };
+
+      if (typeof ctx.adapter.db.transaction === "function") {
+        await ctx.adapter.db.transaction(runUpdate);
+      } else {
+        await runUpdate(ctx.adapter.db);
+      }
 
       return { ok: true };
     }),

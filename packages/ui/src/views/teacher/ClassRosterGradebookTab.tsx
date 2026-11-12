@@ -628,17 +628,34 @@ export function ClassRosterGradebookTab({ notebookId }: Props) {
             onClick={() => setResetTarget(null)}
           />
           <div className="relative w-full max-w-sm rounded-2xl bg-surface border border-border-subtle shadow-2xl p-5 space-y-4">
-            <h3 className="text-sm font-bold text-fg">
-              {en
-                ? `Reset password: ${resetTarget.name}`
-                : `Đặt lại mật khẩu: ${resetTarget.name}`}
-            </h3>
-            <input
-              type="text"
-              value={resetPasswordVal}
-              onChange={(e) => setResetPasswordVal(e.target.value)}
-              className="w-full text-sm font-mono px-3 py-2.5 rounded-xl bg-elevated border border-border-subtle text-fg"
-            />
+            <div>
+              <h3 className="text-sm font-bold text-fg">
+                {en
+                  ? `Reset password: ${resetTarget.name}`
+                  : `Đặt lại mật khẩu: ${resetTarget.name}`}
+              </h3>
+              <p className="text-xs text-fg-muted mt-0.5">
+                {en ? "Minimum 6 characters" : "Tối thiểu 6 ký tự"}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                minLength={6}
+                value={resetPasswordVal}
+                onChange={(e) => setResetPasswordVal(e.target.value)}
+                placeholder="Nhập mật khẩu..."
+                className="flex-1 text-sm font-mono px-3 py-2.5 rounded-xl bg-elevated border border-border-subtle text-fg"
+              />
+              <button
+                type="button"
+                onClick={() => setResetPasswordVal(generateTempPassword())}
+                className="px-3 rounded-xl border border-border-subtle bg-elevated text-xs font-semibold shrink-0"
+                title={en ? "Random" : "Tạo ngẫu nhiên"}
+              >
+                {en ? "Random" : "Ngẫu nhiên"}
+              </button>
+            </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
@@ -658,7 +675,13 @@ export function ClassRosterGradebookTab({ notebookId }: Props) {
                 }
                 className="px-4 py-2 rounded-xl bg-accent text-fg-on-accent text-xs font-semibold disabled:opacity-50"
               >
-                {en ? "Save password" : "Lưu mật khẩu mới"}
+                {resetPwMut.isPending
+                  ? en
+                    ? "Saving..."
+                    : "Đang lưu..."
+                  : en
+                    ? "Save password"
+                    : "Lưu mật khẩu mới"}
               </button>
             </div>
           </div>
