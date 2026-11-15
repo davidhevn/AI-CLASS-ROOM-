@@ -6,16 +6,9 @@
 FFmpeg Container để tạo MP4. Container chỉ nhận URL R2 có chữ ký; nó không nhận
 khoá FPT hay R2 credential.
 
-## Trạng thái đã xác minh — 2026-11-08
+## Trạng thái đã xác minh — 2026-11-15
 
-- Worker `ai-classroom-video-renderer` đã được upload.
-- Queue `ai-classroom-video-render` và DLQ
-  `ai-classroom-video-render-dlq` đã được tạo.
-- R2 chưa được kích hoạt trên tài khoản Cloudflare hiện tại.
-- Cloudflare Containers không dùng được cho đến khi tài khoản bật Workers Paid.
-
-Vì vậy MP4 render và tải MP4 chưa được bật production. Không đặt
-`VIDEO_RENDERER_URL` vào Vercel trước khi phần còn lại hoàn tất.
+Đã tải và phát MP4 ngắn 101,17 giây từ production. Bản sửa bố cục phụ đề trong commit 9bab4b6 đang chờ dựng và triển khai lại container. Chỉ tiêu video đầu ra 10 phút dưới 5 phút, giọng mẫu và lip-sync cần kiểm chứng riêng.
 
 ## Điều kiện trước khi bật production
 
@@ -68,12 +61,9 @@ This Cloudflare Worker accepts signed jobs from the web app, sends them through
 a Queue, and invokes an FFmpeg Container to create MP4. The Container receives
 only presigned R2 URLs, never FPT keys or R2 credentials.
 
-### Verified status — 2026-11-08
+### Verified status — 2026-11-15
 
-The Worker and the render/DLQ queues exist. R2 is not activated for the current
-account, and Containers require Workers Paid. MP4 rendering and download are
-therefore not enabled in production; do not set `VIDEO_RENDERER_URL` in Vercel
-until the prerequisites below are complete.
+A 101.17-second MP4 was downloaded from production and played successfully. The subtitle layout fix in commit 9bab4b6 awaits a new container deployment. The ten-minute timing target, reference voice and lip-sync still require verification.
 
 ### Production prerequisites
 
