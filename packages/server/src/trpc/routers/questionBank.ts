@@ -392,7 +392,26 @@ export const questionBankRouter = router({
         language: input.language,
         avoid: existing.slice(-40).map((e) => e.question),
       });
-      const { text } = await generateText({ model: chatModel, prompt });
+      let text: string;
+      const generationSignal = AbortSignal.timeout(120_000);
+      try {
+        ({ text } = await generateText({
+          model: chatModel,
+          prompt,
+          maxRetries: 0,
+          abortSignal: generationSignal,
+        }));
+      } catch (error) {
+        if (generationSignal.aborted) {
+          throw new TRPCError({
+            code: "TIMEOUT",
+            message: input.language === "en"
+              ? "Question generation took too long. Try fewer questions or another model."
+              : "Sinh câu hỏi quá thời gian chờ. Hãy giảm số câu hoặc chọn mô hình khác rồi thử lại.",
+          });
+        }
+        throw error;
+      }
       const generated = normalizeGenerated(
         extractJsonArray(text),
         chunks.length,
@@ -865,6 +884,7 @@ export const questionBankRouter = router({
       let totalScore = 0;
       let maxScore = 0;
       const gradingDetails: Array<Record<string, unknown>> = [];
+      const gradingSignal = AbortSignal.timeout(180_000);
 
       for (const q of questions) {
         maxScore += 10;
@@ -941,6 +961,8 @@ Yêu cầu:
               const { text } = await generateText({
                 model: chatModel,
                 prompt,
+                maxRetries: 0,
+                abortSignal: gradingSignal,
               });
               const parsed = extractJsonArray(text);
               const grade = z

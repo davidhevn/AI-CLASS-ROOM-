@@ -127,6 +127,10 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
     },
   });
   const createExamMutation = trpc.questionBank.createExam.useMutation({
+    onError: (error) => {
+      showToast(error.message);
+      utils.questionBank.stats.invalidate({ notebookId });
+    },
     onSuccess: () => {
       utils.questionBank.listExams.invalidate({ notebookId });
       utils.questionBank.stats.invalidate({ notebookId });
@@ -210,6 +214,11 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
     evaluate: 0,
     create: 0,
   });
+
+  const examQuestionCount = BLOOM_LEVELS.reduce((sum, level) => sum + examMatrix[level], 0);
+  const hasExamShortage = BLOOM_LEVELS.some(
+    (level) => examMatrix[level] > (statsQuery.data?.byBloom?.[level]?.usable ?? 0),
+  );
 
   // State for Taking Exam
   const [activeExamId, setActiveExamId] = useState<string | null>(null);
@@ -1329,7 +1338,8 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                     </p>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                       {BLOOM_LEVELS.map((level) => {
-                        const usable = statsQuery.data?.byBloom?.[level]?.usable || 0;
+                        const usable = statsQuery.data?.byBloom?.[level]?.usable ?? 0;
+                        const missing = examMatrix[level] - usable;
                         return (
                           <div
                             key={level}
@@ -1342,17 +1352,23 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                               <span className="text-[10px] text-fg-muted">
                                 {en ? `Available: ${usable}` : `Có sẵn: ${usable} câu`}
                               </span>
+                              {statsQuery.data && missing > 0 && (
+                                <span className="block text-xs text-red-600 dark:text-red-400">
+                                  {en ? `Short by ${missing}` : `Thiếu ${missing} câu`}
+                                </span>
+                              )}
                             </div>
                             <input
                               type="number"
                               min={0}
                               max={usable}
                               aria-label={bloomLabels[level]}
-                              value={examMatrix[level] || 0}
+                              aria-invalid={!!statsQuery.data && missing > 0}
+                              value={examMatrix[level]}
                               onChange={(e) =>
                                 setExamMatrix((m) => ({
                                   ...m,
-                                  [level]: Math.max(0, Number(e.target.value)),
+                                  [level]: Math.max(0, Math.trunc(Number(e.target.value))),
                                 }))
                               }
                               className="w-12 text-center text-xs p-1 rounded bg-surface border border-border-subtle text-fg font-bold"
@@ -1369,7 +1385,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                         {en ? "Total questions in exam:" : "Tổng số câu hỏi trong đề:"}
                       </span>
                       <span className="font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                        {BLOOM_LEVELS.reduce((s, l) => s + (examMatrix[l] || 0), 0)}{" "}
+                        {examQuestionCount}{" "}
                         {en ? "questions" : "câu"}
                       </span>
                     </div>
@@ -1386,7 +1402,9 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                         type="button"
                         disabled={
                           createExamMutation.isPending ||
-                          BLOOM_LEVELS.reduce((s, l) => s + (examMatrix[l] || 0), 0) < 1
+                          !statsQuery.data ||
+                          hasExamShortage ||
+                          examQuestionCount < 1
                         }
                         onClick={() =>
                           createExamMutation.mutate({

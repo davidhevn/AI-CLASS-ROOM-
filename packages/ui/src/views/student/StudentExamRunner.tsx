@@ -1,5 +1,7 @@
 "use client";
 
+import type { AppRouter } from "@notebooklm/server";
+import type { inferRouterOutputs } from "@trpc/server";
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "../../contexts";
 import { trpc } from "../../trpc/client";
@@ -12,19 +14,7 @@ type Props = {
   onCancel: () => void;
 };
 
-type SubmitResult = {
-  score: number;
-  maxScore: number;
-  percent: number;
-  showAnswersAfterSubmit: boolean;
-  breakdown: {
-    questionId: string;
-    score: number;
-    maxScore: number;
-    feedback?: string;
-    correctAnswer?: unknown;
-  }[];
-};
+type SubmitResult = inferRouterOutputs<AppRouter>["questionBank"]["submitExam"];
 
 export function StudentExamRunner({
   examId,
@@ -71,7 +61,7 @@ export function StudentExamRunner({
 
     try {
       const res = await submitMut.mutateAsync({ examId, answers });
-      setResult(res as unknown as SubmitResult);
+      setResult(res);
       utils.questionBank.listAttempts.invalidate({ notebookId });
       utils.classroom.studentDashboardSummary.invalidate();
       onSubmitted();
@@ -162,7 +152,12 @@ export function StudentExamRunner({
 
         <div className="space-y-3">
           {questions.map((q, idx) => {
-            const item = result.breakdown.find((b) => b.questionId === q.id);
+            const item = result.gradingDetails.find(
+              (b) => b.questionId === q.id,
+            );
+            const score = typeof item?.score === "number" ? item.score : null;
+            const maxScore =
+              typeof item?.maxScore === "number" ? item.maxScore : null;
             return (
               <div
                 key={q.id}
@@ -173,15 +168,15 @@ export function StudentExamRunner({
                     {en ? `Question ${idx + 1}: ` : `Câu ${idx + 1}: `}
                     {q.question}
                   </p>
-                  {item && (
+                  {score !== null && maxScore !== null && (
                     <span
                       className={`px-2 py-0.5 rounded-full text-xs font-bold shrink-0 ${
-                        item.score >= item.maxScore
+                        score >= maxScore
                           ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                           : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                       }`}
                     >
-                      {item.score}/{item.maxScore}
+                      {score}/{maxScore}
                     </span>
                   )}
                 </div>
@@ -217,7 +212,9 @@ export function StudentExamRunner({
         <div className="flex items-center justify-between gap-2 border-b border-border-subtle pb-3">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
-              {en ? `Question ${idx + 1} of ${totalQuestions}` : `Câu ${idx + 1} / ${totalQuestions}`}
+              {en
+                ? `Question ${idx + 1} of ${totalQuestions}`
+                : `Câu ${idx + 1} / ${totalQuestions}`}
             </span>
             <span className="text-[11px] uppercase tracking-wider text-fg-muted font-semibold">
               {q.type === "mcq"
