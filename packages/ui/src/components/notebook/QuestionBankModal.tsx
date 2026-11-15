@@ -336,8 +336,8 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
     URL.revokeObjectURL(url);
     showToast(
       en
-        ? "Exported Moodle XML quiz package ready for LMS import!"
-        : "Đã xuất bộ đề chuẩn Moodle XML sẵn sàng nạp vào LMS ICTU!",
+        ? "Moodle XML exported. Rubric questions require teacher grading in Moodle."
+        : "Đã xuất Moodle XML. Câu có rubric cần giảng viên chấm trên Moodle.",
     );
   };
 
@@ -359,7 +359,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
     link.download = `moodle_gift_${notebookId.slice(0, 8)}.gift.txt`;
     link.click();
     URL.revokeObjectURL(url);
-    showToast(en ? "Exported GIFT format quiz for Moodle!" : "Đã xuất bộ đề định dạng GIFT cho Moodle!");
+    showToast(en ? "GIFT exported. Use Moodle XML to retain rubric grading instructions." : "Đã xuất GIFT. Dùng Moodle XML để giữ hướng dẫn chấm rubric.");
   };
 
   // Handler for Export CSV with Watermark
@@ -477,7 +477,7 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                   {en ? "AI Class Room — Question Bank & Exams" : "AI Class Room — Ngân hàng câu hỏi & Đề thi"}
                 </h2>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                  Bloom 85%+ • Moodle LMS
+                  {en ? "6 Bloom levels • Moodle XML" : "6 bậc Bloom • Moodle XML"}
                 </span>
               </div>
               <p className="text-xs text-fg-muted">
@@ -1179,8 +1179,8 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                   </h4>
                   <p className="text-xs text-fg-muted mt-0.5">
                     {en
-                      ? "Export Moodle XML/GIFT for E-Learning LMS or download a watermarked CSV."
-                      : "Xuất câu hỏi chuẩn Moodle XML/GIFT cho hệ thống E-Learning ICTU hoặc tải CSV có Watermark bảo mật."}
+                      ? "Export Moodle XML/GIFT or CSV. Rubric questions become teacher-graded essays in Moodle; XML retains grading instructions."
+                      : "Xuất Moodle XML/GIFT hoặc CSV. Câu có rubric được chuyển thành tự luận do giảng viên chấm trên Moodle; XML giữ hướng dẫn chấm."}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">

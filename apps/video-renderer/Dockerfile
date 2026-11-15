@@ -5,7 +5,7 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY src/container-server.mjs ./container-server.mjs
+COPY src/container-server.mjs src/render-layout.mjs ./
 
 ENV PORT=8080
 EXPOSE 8080

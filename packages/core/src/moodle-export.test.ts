@@ -42,7 +42,7 @@ describe("Moodle Export (XML & GIFT) + Watermark", () => {
     expect(wm.notice).toContain("AI Class Room");
   });
 
-  test("exportToMoodleXml generates valid XML with category, multichoice and shortanswer", () => {
+  test("exports rubric answers as teacher-graded essays, not exact-match short answers", () => {
     const xml = exportToMoodleXml(sampleQuestions, "Kiểm tra FPT AI");
     expect(xml).toContain(`<?xml version="1.0" encoding="UTF-8"?>`);
     expect(xml).toContain(`<quiz>`);
@@ -51,10 +51,41 @@ describe("Moodle Export (XML & GIFT) + Watermark", () => {
     expect(xml).toContain(`<question type="multichoice">`);
     expect(xml).toContain(`fraction="100"`);
     expect(xml).toContain(`fraction="0"`);
-    expect(xml).toContain(`<question type="shortanswer">`);
+    expect(xml).toContain(`<question type="essay">`);
+    expect(xml).not.toContain(`<question type="shortanswer">`);
+    expect(xml).toContain(`<graderinfo format="html">`);
+    const essay = xml.split('<question type="essay">')[1];
+    expect(essay).not.toContain('<answer fraction="100"');
+    expect(essay).toContain("Nêu được tính song song");
     expect(xml).toContain(`Self-Attention cho phép tính toán song song`);
     expect(xml).toContain(`ICTU`);
     expect(xml).toContain(`</quiz>`);
+  });
+
+  test("preserves exact-match answers when no rubric is present", () => {
+    const question = { ...sampleQuestions[1]!, modelAnswer: "Hà Nội", rubric: null };
+    const xml = exportToMoodleXml([question]);
+    expect(xml).toContain('<question type="shortanswer">');
+    expect(xml).toContain('<answer fraction="100" format="plain_text">');
+    expect(xml).toContain('<text>Hà Nội</text>');
+    expect(exportToGift([question])).toContain('=Hà Nội');
+  });
+
+  test("exports GIFT rubric questions with an empty essay response block", () => {
+    const gift = exportToGift([sampleQuestions[1]!]);
+    expect(gift).toContain('RNN. {}');
+    expect(gift).not.toContain('=Self-Attention');
+    expect(gift).toContain('// Rubric:');
+  });
+
+  test("escapes custom metadata that could break XML comments or CDATA", () => {
+    const xml = exportToMoodleXml(sampleQuestions, 'A & B', {
+      ...buildWatermark('ID--123-'),
+      systemName: 'A < B', notice: 'Test ]]> & -- end-',
+    });
+    expect(xml).not.toContain('<!-- Test ]]> & --');
+    expect(xml).toContain('Test ]]&gt; &amp; -- end-');
+    expect(xml).toContain('A &lt; B ICTU');
   });
 
   test("exportToGift generates valid GIFT syntax", () => {

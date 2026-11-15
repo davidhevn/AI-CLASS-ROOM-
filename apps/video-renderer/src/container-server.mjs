@@ -3,11 +3,10 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { buildOverlayAss, VIDEO_LAYOUT } from "./render-layout.mjs";
 
 const port = Number(process.env.PORT || 8080);
 const sharedToken = process.env.CONTAINER_SHARED_SECRET;
-const font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
-const fontBold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf";
 
 function run(command, args) {
   return new Promise((resolve, reject) => {
@@ -27,15 +26,6 @@ function run(command, args) {
   });
 }
 
-function asText(value, fallback = "") {
-  return typeof value === "string" ? value : fallback;
-}
-
-function asSegments(value) {
-  if (!Array.isArray(value)) return [];
-  return value.filter((segment) => segment && typeof segment === "object");
-}
-
 async function render(manifest) {
   const directory = await mkdtemp(join(tmpdir(), "ai-classroom-render-"));
   try {
@@ -46,44 +36,15 @@ async function render(manifest) {
       );
     const audioFile = join(directory, "narration.mp3");
     const videoFile = join(directory, "lecture.mp4");
-    const srtFile = join(directory, "subtitles.srt");
-    const titleFile = join(directory, "title.txt");
+    const overlayFile = join(directory, "overlay.ass");
     await writeFile(audioFile, Buffer.from(await audioResponse.arrayBuffer()));
-    await writeFile(srtFile, asText(manifest.payload?.srtContent));
-    await writeFile(
-      titleFile,
-      asText(manifest.payload?.topic, "AI Class Room"),
-    );
-
+    await writeFile(overlayFile, buildOverlayAss(manifest.payload));
+    const { card, captions } = VIDEO_LAYOUT;
     const filters = [
-      `drawtext=fontfile=${fontBold}:textfile=${titleFile}:fontcolor=white:fontsize=50:x=84:y=90`,
-      `drawtext=fontfile=${font}:text='AI CLASS ROOM':fontcolor=0xFF3B81:fontsize=22:x=86:y=48`,
+      `drawbox=x=${card.x}:y=${card.y}:w=${card.width}:h=${card.height}:color=0x16213E@0.90:t=fill`,
+      `drawbox=x=0:y=${captions.top}:w=1280:h=${captions.height}:color=0x070B16:t=fill`,
+      `ass=${overlayFile}`,
     ];
-    const segments = asSegments(manifest.payload?.segments);
-    for (let index = 0; index < segments.length; index += 1) {
-      const segment = segments[index];
-      const cardFile = join(directory, `slide-${index}.txt`);
-      const title = asText(segment.title, `Phần ${index + 1}`);
-      const bullets = Array.isArray(segment.slideBullets)
-        ? segment.slideBullets
-            .filter((item) => typeof item === "string")
-            .map((item) => `• ${item}`)
-            .join("\n")
-        : "";
-      await writeFile(cardFile, `${title}\n\n${bullets}`);
-      const start = Math.max(0, Number(segment.startSeconds) || 0);
-      const end = Math.max(
-        start + 0.1,
-        Number(segment.endSeconds) || start + 12,
-      );
-      filters.push(
-        `drawbox=x=82:y=220:w=1116:h=310:color=0x16213E@0.90:t=fill:enable='between(t,${start},${end})'`,
-        `drawtext=fontfile=${font}:textfile=${cardFile}:fontcolor=0xE5E7EB:fontsize=30:line_spacing=18:x=122:y=270:enable='between(t,${start},${end})'`,
-      );
-    }
-    filters.push(
-      `subtitles=${srtFile}:force_style='FontName=DejaVu Sans,FontSize=20,PrimaryColour=&H00FFFFFF,OutlineColour=&H00111827,BorderStyle=1,Outline=2,Alignment=2,MarginV=46'`,
-    );
     const duration = Math.max(
       1,
       Number(manifest.payload?.totalDurationSeconds) || 1,

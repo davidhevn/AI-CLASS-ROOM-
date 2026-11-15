@@ -37,18 +37,19 @@ export function generateSubtitleCues(segments: LectureSegment[]): LectureSubtitl
     const rawSentences = speech.split(/(?<=[.!?;\n])\s+/).filter(Boolean);
     const sentences = rawSentences.length > 0 ? rawSentences : [speech];
 
-    const segStart = seg.startSeconds;
-    const segDuration = seg.durationSeconds;
-    const totalChars = sentences.reduce((sum, s) => sum + s.length, 0) || 1;
-
-    let currentOffset = segStart;
+    const segStart = Math.max(0, seg.startSeconds);
+    const segEnd = Math.max(segStart, seg.endSeconds);
+    const segDuration = segEnd - segStart;
+    if (!Number.isFinite(segDuration) || segDuration <= 0 || !speech) continue;
+    const totalChars = sentences.reduce((sum, sentence) => sum + sentence.length, 0);
+    let consumedChars = 0;
 
     for (const sent of sentences) {
-      // Phân bổ thời lượng theo độ dài câu
-      const sentenceRatio = Math.max(0.1, sent.length / totalChars);
-      const sentDuration = Math.max(2.0, segDuration * sentenceRatio);
-      const start = currentOffset;
-      const end = Math.min(seg.endSeconds, start + sentDuration);
+      // Allocate the actual segment duration proportionally. A minimum of two
+      // seconds per sentence used to exhaust short segments and drop later cues.
+      const start = segStart + (segDuration * consumedChars) / totalChars;
+      consumedChars += sent.length;
+      const end = segStart + (segDuration * consumedChars) / totalChars;
 
       cues.push({
         id: `cue-${cueIndex++}`,
@@ -58,8 +59,6 @@ export function generateSubtitleCues(segments: LectureSegment[]): LectureSubtitl
         endFormatted: formatVttTimestamp(end),
         text: sent.trim(),
       });
-
-      currentOffset = end;
     }
   }
 

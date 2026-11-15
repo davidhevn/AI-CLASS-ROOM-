@@ -1,6 +1,6 @@
 /**
  * Module xuất dữ liệu chuẩn LMS Moodle (Moodle XML & GIFT Format)
- * kèm Watermark bảo mật nội dung sinh bởi AI (AI Class Room — F5).
+ * kèm nhãn nguồn học liệu (nhãn này không phải cơ chế bảo mật).
  */
 
 import { BLOOM_LABELS_VI, type BloomLevel } from "./question-bank";
@@ -59,8 +59,18 @@ function escapeGift(text: string): string {
     .trim();
 }
 
+// Moodle shortanswer matches text; it cannot reproduce rubric-based AI grading.
+// Keep rubric questions as teacher-graded essays instead of marking paraphrases wrong.
+export function requiresMoodleManualGrading(q: ExportableQuestion): boolean {
+  return q.type === "short" && !!q.rubric?.trim();
+}
+
+function xmlComment(text: string): string {
+  return text.replace(/--/g, "—").replace(/-$/, "—");
+}
+
 /**
- * Xuất danh sách câu hỏi ra định dạng Moodle XML chuẩn quốc tế.
+ * Xuất danh sách câu hỏi ra định dạng trao đổi Moodle XML.
  * Giáo viên có thể nhập trực tiếp vào Moodle qua menu "Question Bank -> Import -> Moodle XML format".
  */
 export function exportToMoodleXml(
@@ -74,9 +84,9 @@ export function exportToMoodleXml(
   lines.push(`<?xml version="1.0" encoding="UTF-8"?>`);
   lines.push(`<quiz>`);
   lines.push(`  <!-- ======================================================== -->`);
-  lines.push(`  <!-- ${wm.systemName} — ${wm.institution} -->`);
-  lines.push(`  <!-- ${wm.notice} -->`);
-  lines.push(`  <!-- Document ID: ${wm.documentId} | Generated: ${wm.generatedAt} -->`);
+  lines.push(`  <!-- ${xmlComment(`${wm.systemName} — ${wm.institution}`)} -->`);
+  lines.push(`  <!-- ${xmlComment(wm.notice)} -->`);
+  lines.push(`  <!-- ${xmlComment(`Document ID: ${wm.documentId} | Generated: ${wm.generatedAt}`)} -->`);
   lines.push(`  <!-- ======================================================== -->`);
   lines.push(``);
 
@@ -86,7 +96,7 @@ export function exportToMoodleXml(
   lines.push(`      <text>$course$/${escapeXml(categoryName)}</text>`);
   lines.push(`    </category>`);
   lines.push(`    <info format="html">`);
-  lines.push(`      <text><![CDATA[<p>${wm.notice}</p>]]></text>`);
+  lines.push(`      <text><![CDATA[<p>${escapeXml(wm.notice)}</p>]]></text>`);
   lines.push(`    </info>`);
   lines.push(`  </question>`);
   lines.push(``);
@@ -94,7 +104,7 @@ export function exportToMoodleXml(
   questions.forEach((q, idx) => {
     const qName = `Câu ${idx + 1} [${q.bloomLevel}]`;
     const bloomVi = BLOOM_LABELS_VI[q.bloomLevel as BloomLevel] || q.bloomLevel;
-    const watermarkFooter = `<hr/><p><small><em>${wm.systemName} ICTU | Bloom: ${bloomVi} | ID: ${q.id}</em></small></p>`;
+    const watermarkFooter = `<hr/><p><small><em>${escapeXml(wm.systemName)} ICTU | Bloom: ${escapeXml(bloomVi)} | ID: ${escapeXml(q.id)}</em></small></p>`;
 
     if (q.type === "mcq" && q.options && q.options.length === 4) {
       lines.push(`  <question type="multichoice">`);
@@ -131,8 +141,8 @@ export function exportToMoodleXml(
       lines.push(`  </question>`);
       lines.push(``);
     } else {
-      // Short answer question
-      lines.push(`  <question type="shortanswer">`);
+      const manualGrading = requiresMoodleManualGrading(q);
+      lines.push(`  <question type="${manualGrading ? "essay" : "shortanswer"}">`);
       lines.push(`    <name><text>${escapeXml(qName)}</text></name>`);
       lines.push(`    <questiontext format="html">`);
       lines.push(`      <text><![CDATA[<p>${escapeXml(q.question)}</p>]]></text>`);
@@ -141,8 +151,17 @@ export function exportToMoodleXml(
       lines.push(`      <text><![CDATA[<p><strong>Đáp án mẫu:</strong> ${escapeXml(q.modelAnswer || "")}</p>${q.rubric ? `<p><strong>Rubric:</strong> ${escapeXml(q.rubric)}</p>` : ""}${watermarkFooter}]]></text>`);
       lines.push(`    </generalfeedback>`);
       lines.push(`    <defaultgrade>1.0000000</defaultgrade>`);
-      lines.push(`    <usecase>0</usecase>`);
-      if (q.modelAnswer) {
+      if (manualGrading) {
+        lines.push(`    <responseformat>editor</responseformat>`);
+        lines.push(`    <responserequired>1</responserequired>`);
+        lines.push(`    <responsefieldlines>10</responsefieldlines>`);
+        lines.push(`    <attachments>0</attachments>`);
+        lines.push(`    <attachmentsrequired>0</attachmentsrequired>`);
+        lines.push(`    <graderinfo format="html"><text><![CDATA[<p><strong>Rubric:</strong> ${escapeXml(q.rubric || "")}</p><p><strong>Đáp án mẫu:</strong> ${escapeXml(q.modelAnswer || "")}</p><p>Giảng viên chấm trên Moodle; tệp này không tích hợp bộ chấm AI của AI Class Room.</p>]]></text></graderinfo>`);
+      } else {
+        lines.push(`    <usecase>0</usecase>`);
+      }
+      if (!manualGrading && q.modelAnswer) {
         lines.push(`    <answer fraction="100" format="plain_text">`);
         lines.push(`      <text>${escapeXml(q.modelAnswer)}</text>`);
         lines.push(`      <feedback format="html"><text><![CDATA[<p>Chính xác theo đáp án mẫu.</p>]]></text></feedback>`);
@@ -200,6 +219,12 @@ export function exportToGift(
         lines.push(`  #### ${escapeGift(q.explanation)}`);
       }
       lines.push(`}`);
+      lines.push(``);
+    } else if (requiresMoodleManualGrading(q)) {
+      // GIFT essays must have an empty response block. Use XML to preserve grader info.
+      lines.push(`// Rubric: ${escapeGift(q.rubric || "").replace(/\r?\n/g, " | ")}`);
+      lines.push(`// Model answer: ${escapeGift(q.modelAnswer || "").replace(/\r?\n/g, " | ")}`);
+      lines.push(`::${qTitle}:: ${cleanQuestion} {}`);
       lines.push(``);
     } else {
       // Short answer
