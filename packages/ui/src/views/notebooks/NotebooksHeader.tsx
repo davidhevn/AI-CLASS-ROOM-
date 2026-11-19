@@ -53,13 +53,13 @@ export function NotebooksHeader({
         <Text variant="lead" tone="secondary" className="max-w-md lg:text-left">
           {en ? (
             <>
-              AI learning workspaces with course materials, lip-sync video
+              AI learning workspaces with course materials, pedagogical video
               lectures, and dedicated Bloom question banks.{" "}
               <span className="text-fg">Create a new one in seconds.</span>
             </>
           ) : (
             <>
-              Không gian học tập AI với tài liệu, video bài giảng lip-sync và
+              Không gian học tập AI với tài liệu, video bài giảng sư phạm và
               ngân hàng câu hỏi Bloom riêng biệt.{" "}
               <span className="text-fg">Tạo mới chỉ trong vài giây.</span>
             </>

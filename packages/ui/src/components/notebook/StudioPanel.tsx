@@ -496,7 +496,7 @@ export function StudioPanel({
                       {en ? "Video lesson" : "Video bài giảng"}
                     </h3>
                     <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-white/20 text-white shrink-0">
-                      Lip-sync AI
+                      {en ? "AI Studio" : "Studio AI"}
                     </span>
                   </div>
                   <p className="text-white/85 text-xs leading-snug mt-0.5">

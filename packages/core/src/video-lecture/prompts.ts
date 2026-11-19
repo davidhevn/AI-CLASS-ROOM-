@@ -5,13 +5,17 @@
 export function buildVideoLecturePrompt(opts: {
   topic: string;
   sourceContent: string;
-  length: "short" | "medium" | "long";
+  length: "short" | "medium" | "long" | "extended";
   teacherName: string;
   teacherTitle: string;
 }): string {
-  const segmentCount = opts.length === "short" ? "3 đến 4" : opts.length === "medium" ? "5 đến 6" : "7 đến 8";
-  const secondsPerSegment = opts.length === "short" ? 25 : opts.length === "medium" ? 40 : 60;
-
+  const presets = {
+    short: { count: "3 đến 4", seconds: 25 },
+    medium: { count: "5 đến 6", seconds: 40 },
+    long: { count: "7 đến 8", seconds: 60 },
+    extended: { count: "4", seconds: 70 },
+  };
+  const { count: segmentCount, seconds: secondsPerSegment } = presets[opts.length];
   return `Bạn là ${opts.teacherName}, ${opts.teacherTitle}.
 Nhiệm vụ của bạn là soạn kịch bản bài giảng VIDEO trực quan, chuyên nghiệp, truyền cảm hứng và chuẩn sư phạm về chủ đề: "${opts.topic}".
 

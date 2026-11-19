@@ -208,16 +208,22 @@ export async function assembleStudioSourceContent(opts: {
     };
   }
 
-  // Strategy 1: full content fits the budget — concatenate raw chunks
-  // with a per-source `# Title` header so the downstream prompt can see
-  // document boundaries.
-  if (totalChars <= budgetChars) {
-    const content = readable
-      .map((s) => `# ${s.title ?? "Untitled source"}\n\n${s.fullText}`)
-      .join("\n\n---\n\n");
+  // Strategy 1: full content fits the budget, OR video-lecture which directly
+  // samples the first budgetChars without running a slow multi-turn map-reduce
+  // summariser (video-lecture prompt only consumes the top source content).
+  if (opts.kind === "video-lecture" || totalChars <= budgetChars) {
+    let accumulated = 0;
+    const pieces: string[] = [];
+    for (const s of readable) {
+      if (accumulated >= budgetChars) break;
+      const sliceLen = Math.max(0, budgetChars - accumulated);
+      const piece = s.fullText.slice(0, sliceLen);
+      pieces.push(`# ${s.title ?? "Untitled source"}\n\n${piece}`);
+      accumulated += piece.length;
+    }
     return {
-      content,
-      strategy: "full",
+      content: pieces.join("\n\n---\n\n"),
+      strategy: totalChars <= budgetChars ? "full" : "truncated",
       totalChars,
       budgetChars,
       skippedSourceCount,
@@ -242,7 +248,7 @@ export async function assembleStudioSourceContent(opts: {
             kind: opts.kind,
             topic: opts.topic,
             title: s.title ?? "Untitled source",
-            text: s.fullText,
+            text: s.fullText.length > 40_000 ? s.fullText.slice(0, 40_000) : s.fullText,
           }),
         });
         return { title: s.title, summary: text.trim() };

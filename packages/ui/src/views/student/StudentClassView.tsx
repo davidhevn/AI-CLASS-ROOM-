@@ -58,6 +58,10 @@ export function StudentClassView({
     { notebookId: id },
     { enabled: !!auth.user },
   );
+  const watchQ = trpc.studio.myVideoProgress.useQuery(
+    { notebookId: id },
+    { enabled: !!auth.user && tab === "studio" },
+  );
   const examsQ = trpc.questionBank.listExams.useQuery(
     { notebookId: id },
     { enabled: !!auth.user },
@@ -352,7 +356,16 @@ export function StudentClassView({
                     >
                       <p className="truncate">{out.title}</p>
                       <p className="text-[10px] text-fg-muted uppercase mt-0.5">
-                        {out.kind}
+                        {out.kind === "video-lecture" && !watchQ.isError
+                          ? (() => {
+                              const item = watchQ.data?.find((row) => row.id === out.id);
+                              if (watchQ.isPending) return en ? "Loading progress…" : "Đang tải tiến độ…";
+                              if (!item || item.status === "not_started") return en ? "Not started" : "Chưa xem";
+                              return item.status === "completed"
+                                ? (en ? "Completed" : "Đã hoàn thành")
+                                : `${en ? "In progress" : "Đang học"} · ${item.percent}%`;
+                            })()
+                          : out.kind}
                       </p>
                     </button>
                   ))

@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -306,6 +307,17 @@ export const studioOutputs = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [index("studio_outputs_notebook_idx").on(table.notebookId)],
+);
+
+export const videoWatchProgress = pgTable(
+  "video_watch_progress",
+  {
+    videoId: uuid("video_id").notNull().references(() => studioOutputs.id, { onDelete: "cascade" }),
+    studentId: text("student_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    watched: jsonb("watched").$type<number[]>().notNull(),
+    positionMs: integer("position_ms").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.videoId, table.studentId] })],
 );
 
 /**

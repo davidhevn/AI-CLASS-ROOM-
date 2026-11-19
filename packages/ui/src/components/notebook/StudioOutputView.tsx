@@ -1214,6 +1214,9 @@ export function StudioOutputView({
     return (
       <div className="p-4 sm:p-6">
         <VideoLecturePlayer
+          key={output.id}
+          videoId={output.id}
+          progressNotebookId={readOnly ? output.notebookId : undefined}
           content={content as Record<string, unknown> | null}
           assetUrl={output.assetUrl}
         />

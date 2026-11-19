@@ -44,6 +44,7 @@ export function NotebookView({ id }: { id: string }) {
   );
   const [sourcesWidth, setSourcesWidth] = useState(320);
   const [studioWidth, setStudioWidth] = useState(320);
+  const [studioWide, setStudioWide] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [deepOpen, setDeepOpen] = useState(false);
   const [deepQuery, setDeepQuery] = useState<string | undefined>(undefined);
@@ -685,13 +686,26 @@ export function NotebookView({ id }: { id: string }) {
           <ResizeHandle
             side="left"
             width={studioWidth}
-            setWidth={setStudioWidth}
+            setWidth={(width) => {
+              setStudioWide(false);
+              setStudioWidth(width);
+            }}
           />
 
           <aside
             className="panel-resizable bg-surface rounded-2xl flex flex-col border border-border-subtle dark:border-transparent shadow-sm shrink-0"
-            style={{ width: studioWidth }}
+            style={{ width: studioWide ? "clamp(320px, 46vw, 680px)" : studioWidth }}
           >
+            <button
+              type="button"
+              aria-pressed={studioWide}
+              onClick={() => setStudioWide((wide) => !wide)}
+              className="self-end mr-3 mt-2 rounded-md px-2 py-1 text-xs text-fg-secondary hover:bg-elevated"
+            >
+              {studioWide
+                ? (en ? "Restore Studio width" : "Thu gọn Studio")
+                : (en ? "Widen Studio" : "Mở rộng Studio")}
+            </button>
             <StudioPanel
               notebookId={id}
               onMindmapNodeClick={handleMindmapNodeClick}

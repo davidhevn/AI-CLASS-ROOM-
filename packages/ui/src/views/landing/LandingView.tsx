@@ -13,7 +13,7 @@ import { BrandLogo } from "../../components/BrandLogo";
 /* ------------------------------------------------------------------ */
 
 const ROTATING_WORDS = [
-  "video bài giảng lip-sync.",
+  "video bài giảng sư phạm.",
   "ngân hàng câu hỏi Bloom.",
   "chấm điểm tự động.",
   "hỏi–đáp trích mốc video.",
@@ -22,7 +22,7 @@ const ROTATING_WORDS = [
 
 const MARQUEE_ROW_1 = [
   "VIDEO BÀI GIẢNG AI",
-  "GIẢNG VIÊN LIP-SYNC",
+  "GIẢNG VIÊN AI ĐỒNG HÀNH",
   "THANG NHẬN THỨC BLOOM",
   "CHẤM ĐIỂM TỰ ĐỘNG",
   "HỎI ĐÁP NGỮ CẢNH",
@@ -201,7 +201,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Video bài giảng AI và phụ đề được tạo ra như thế nào?",
-    a: "Từ tài liệu nguồn của lớp học, Video Lecture Studio tự động tổng hợp kịch bản theo từng phân đoạn slide, kết hợp giọng đọc AI, đồng bộ khẩu hình hình đại diện giảng viên (lip-sync) và xuất kèm phụ đề chuẩn WebVTT/SRT.",
+    a: "Từ tài liệu nguồn của lớp học, Video Lecture Studio tự động tổng hợp kịch bản theo từng phân đoạn slide, kết hợp giọng đọc AI, hình đại diện giảng viên đồng hành và xuất kèm phụ đề chuẩn WebVTT/SRT.",
   },
   {
     q: "Ngân hàng câu hỏi phân loại theo thang nhận thức Bloom hoạt động ra sao?",

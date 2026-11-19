@@ -24,10 +24,27 @@ function requireR2Config() {
 
 function client(requestChecksumCalculation?: "WHEN_REQUIRED") {
   const cfg = requireR2Config();
+  const localEndpoint = process.env.QA_R2_ENDPOINT;
+  if (localEndpoint) {
+    const url = new URL(localEndpoint);
+    if (
+      process.env.VERCEL ||
+      url.protocol !== "http:" ||
+      url.hostname !== "127.0.0.1" ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    ) {
+      throw new Error("QA R2 endpoint must be isolated on loopback");
+    }
+  }
   return new S3Client({
+    forcePathStyle: Boolean(localEndpoint),
     region: "auto",
     requestChecksumCalculation,
-    endpoint: `https://${cfg.accountId}.r2.cloudflarestorage.com`,
+    endpoint:
+      localEndpoint ?? `https://${cfg.accountId}.r2.cloudflarestorage.com`,
     credentials: {
       accessKeyId: cfg.accessKeyId,
       secretAccessKey: cfg.secretAccessKey,

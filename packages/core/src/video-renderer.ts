@@ -6,9 +6,15 @@ export const VIDEO_RENDERER_MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
 export type VideoRenderManifest = {
   version: 1;
+  recoveryOnly?: boolean;
   outputId: string;
   callbackUrl: string;
+  mode?: "standard" | "avatar_lipsync";
   audioUrl: string;
+  avatarAssetId?: string;
+  avatarNotebookId?: string;
+  avatarSha256?: string;
+  avatarVersion?: number;
   outputUploadUrl: string;
   outputAssetUrl: string;
   payload: VideoLecturePayload;
@@ -18,6 +24,8 @@ export type VideoRenderCallback = {
   version: 1;
   outputId: string;
   status: "ready" | "error";
+  claimId?: string;
+  avatarAssetId?: string;
   assetUrl?: string;
   error?: string;
   durationSeconds?: number;

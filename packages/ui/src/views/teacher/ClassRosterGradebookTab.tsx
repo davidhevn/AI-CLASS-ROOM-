@@ -50,6 +50,10 @@ export function ClassRosterGradebookTab({ notebookId }: Props) {
     { notebookId },
     { enabled: subTab === "gradebook" },
   );
+  const videoProgressQ = trpc.studio.classVideoProgress.useQuery(
+    { notebookId },
+    { enabled: subTab === "gradebook" },
+  );
 
   const createStudentMut = trpc.classroom.createStudentAccount.useMutation({
     onSuccess: () => {
@@ -504,6 +508,23 @@ export function ClassRosterGradebookTab({ notebookId }: Props) {
         )}
 
         {/* Gradebook Matrix */}
+        {subTab === "gradebook" && (
+          <section className="mx-4 mb-4 rounded-xl border border-border-subtle p-4 text-sm text-fg">
+            <h3 className="mb-2 font-semibold">{en ? "Video watch progress" : "Tiến độ xem video"}</h3>
+            {videoProgressQ.isPending ? (en ? "Loading…" : "Đang tải…")
+              : videoProgressQ.isError ? (en ? "Could not load progress." : "Không tải được tiến độ.")
+              : videoProgressQ.data?.length ? (
+                <ul className="space-y-2">
+                  {videoProgressQ.data.map((item) => (
+                    <li key={`${item.studentId}-${item.videoId}`} className="break-words">
+                      {item.studentName} · {item.title} · {item.percent}%
+                      {item.status === "completed" && (en ? " · Completed" : " · Đã hoàn thành")}
+                    </li>
+                  ))}
+                </ul>
+              ) : (en ? "No viewing activity recorded." : "Chưa ghi nhận lượt xem.")}
+          </section>
+        )}
         {subTab === "gradebook" && (
           <div className="bg-surface border border-border-subtle rounded-2xl overflow-hidden">
             {gradebookQ.isPending ? (
