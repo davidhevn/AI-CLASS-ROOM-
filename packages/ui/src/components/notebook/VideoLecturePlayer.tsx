@@ -57,10 +57,6 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
     "timeline" | "subtitles" | "teacher"
   >("timeline");
   const [mouthOpen, setMouthOpen] = useState(false);
-  const [lipSyncEnabled, setLipSyncEnabled] = useState(true);
-  const [mouthYPercent, setMouthYPercent] = useState(69);
-  const [mouthShape, setMouthShape] = useState<number>(0);
-  const [showLipSyncAdjust, setShowLipSyncAdjust] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mediaMessage, setMediaMessage] = useState<string | null>(null);
 
@@ -115,31 +111,20 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
     };
   }, [isPlaying, playbackRate, totalDuration, mediaUrl]);
 
-  // Xác định thời điểm giảng viên đang nói (đang phát VÀ có phụ đề câu nói)
-  const isSpeaking =
-    isPlaying && Boolean(currentSubtitle && currentSubtitle.trim().length > 0);
-
-  // Hiệu ứng Lip-sync khẩu hình giáo viên chuyển động nhịp nhàng theo câu nói
+  // Hiệu ứng Lip-sync khẩu hình giáo viên chuyển động khi đang phát
   useEffect(() => {
     let mouthInterval: NodeJS.Timeout | null = null;
-    if (isSpeaking && lipSyncEnabled) {
-      // Chu kỳ khẩu hình âm tiết: nguyên âm A/E (2, 4), O/U (3), phụ âm khép nhẹ (1, 0)
-      const shapes = [1, 2, 0, 2, 3, 1, 4, 2, 0, 3];
-      let idx = 0;
+    if (isPlaying && !mediaUrl) {
       mouthInterval = setInterval(() => {
-        const shape = shapes[idx % shapes.length];
-        setMouthShape(shape);
-        setMouthOpen(shape > 0);
-        idx++;
-      }, 140 / playbackRate);
+        setMouthOpen((prev) => !prev);
+      }, 180 / playbackRate);
     } else {
-      setMouthShape(0);
       setMouthOpen(false);
     }
     return () => {
       if (mouthInterval) clearInterval(mouthInterval);
     };
-  }, [isSpeaking, lipSyncEnabled, playbackRate]);
+  }, [isPlaying, playbackRate, mediaUrl]);
 
   // Lắng nghe sự kiện click vào timestamp từ khung Chat Hỏi-đáp
   useEffect(() => {
@@ -346,159 +331,7 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
                 src={`data:text/vtt;charset=utf-8,${encodeURIComponent(vttContent)}`}
               />
             </video>
-
-            {/* ── DYNAMIC LIP-SYNC & AUDIO WAVE OVERLAY ON MP4 VIDEO ── */}
-            {lipSyncEnabled && (
-              <div className="absolute inset-0 z-40 pointer-events-none overflow-hidden select-none">
-                {/* Target Avatar Card Area in 1280x720 video (x: 930, y: 215, w: 220, h: 220) */}
-                <div
-                  className="absolute"
-                  style={{
-                    left: "72.656%",
-                    top: "29.861%",
-                    width: "17.188%",
-                    height: "30.556%",
-                  }}
-                >
-                  {/* Subtle pulsing speaking glow border around avatar */}
-                  {isSpeaking && (
-                    <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-r from-rose-500/50 via-purple-500/40 to-pink-500/50 opacity-80 blur-[3px] animate-pulse" />
-                  )}
-
-                  {/* Speaking indicator tag */}
-                  {isSpeaking && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600/90 text-white text-[9px] font-bold shadow-md tracking-wider uppercase animate-pulse">
-                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
-                      {en ? "Speaking" : "Đang giảng"}
-                    </div>
-                  )}
-
-                  {/* Animated Mouth Cavity Overlay */}
-                  <div
-                    className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center transition-all duration-100 ease-out"
-                    style={{
-                      top: `${mouthYPercent}%`,
-                    }}
-                  >
-                    <div
-                      className="relative rounded-full transition-all duration-100 ease-out overflow-hidden flex items-center justify-center shadow-md"
-                      style={{
-                        width:
-                          mouthShape === 0
-                            ? "20px"
-                            : mouthShape === 1
-                              ? "26px"
-                              : mouthShape === 2
-                                ? "30px"
-                                : mouthShape === 3
-                                  ? "24px"
-                                  : "33px",
-                        height:
-                          mouthShape === 0
-                            ? "2px"
-                            : mouthShape === 1
-                              ? "8px"
-                              : mouthShape === 2
-                                ? "13px"
-                                : mouthShape === 3
-                                  ? "15px"
-                                  : "16px",
-                        backgroundColor: "#2e0e0e",
-                        border: "1.5px solid rgba(168, 50, 50, 0.75)",
-                        boxShadow: "inset 0 2px 4px rgba(0, 0, 0, 0.85)",
-                        opacity: mouthShape === 0 ? 0 : 0.95,
-                        transform: mouthShape === 0 ? "scale(0.8)" : "scale(1)",
-                      }}
-                    >
-                      {/* Upper teeth row */}
-                      {mouthShape > 0 && (
-                        <div
-                          className="absolute top-0 inset-x-1 rounded-b-sm bg-white/95 shadow-sm transition-all"
-                          style={{
-                            height: mouthShape >= 2 ? "3px" : "1.5px",
-                          }}
-                        />
-                      )}
-                      {/* Tongue hint */}
-                      {mouthShape >= 2 && (
-                        <div className="absolute bottom-0 w-3/5 h-2 rounded-t-full bg-rose-500/85 transition-all" />
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
             <div className="absolute right-3 top-3 z-50 flex items-center gap-1 rounded-lg border border-white/15 bg-black/65 p-1 text-white shadow-lg backdrop-blur">
-              {/* Toggle Lip-Sync button */}
-              <button
-                type="button"
-                onClick={() => setLipSyncEnabled((prev) => !prev)}
-                title={
-                  lipSyncEnabled
-                    ? en
-                      ? "Disable Lip-Sync"
-                      : "Tắt khẩu hình AI"
-                    : en
-                      ? "Enable Lip-Sync"
-                      : "Bật khẩu hình AI"
-                }
-                aria-label={lipSyncEnabled ? "Disable Lip-Sync" : "Enable Lip-Sync"}
-                className={`flex items-center gap-1 rounded px-2 py-1 text-xs font-bold transition-colors ${
-                  lipSyncEnabled
-                    ? "bg-rose-600/90 text-white shadow-sm"
-                    : "text-white/60 hover:bg-white/15 hover:text-white"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[15px]">
-                  record_voice_over
-                </span>
-                <span className="hidden sm:inline text-[10px]">
-                  {lipSyncEnabled ? "Khẩu hình ON" : "Khẩu hình OFF"}
-                </span>
-              </button>
-
-              {/* Adjust mouth Y slider popover toggle */}
-              {lipSyncEnabled && (
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setShowLipSyncAdjust((prev) => !prev)}
-                    title={en ? "Adjust mouth position" : "Chỉnh vị trí khuôn miệng"}
-                    aria-label="Adjust mouth position"
-                    className={`rounded p-1.5 transition-colors ${
-                      showLipSyncAdjust
-                        ? "bg-white/25 text-white"
-                        : "text-white/70 hover:bg-white/15 hover:text-white"
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-[16px]">
-                      tune
-                    </span>
-                  </button>
-                  {showLipSyncAdjust && (
-                    <div className="absolute right-0 top-10 z-50 p-3 rounded-2xl bg-black/90 border border-white/20 shadow-2xl backdrop-blur-md text-white w-56 space-y-2 select-none">
-                      <div className="flex items-center justify-between text-xs font-semibold">
-                        <span>{en ? "Mouth position Y" : "Vị trí khẩu hình Y"}</span>
-                        <span className="font-mono text-[11px] text-rose-400 font-bold">{mouthYPercent}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="55"
-                        max="85"
-                        value={mouthYPercent}
-                        onChange={(e) => setMouthYPercent(Number(e.target.value))}
-                        className="w-full accent-rose-500 cursor-pointer"
-                      />
-                      <p className="text-[10px] text-zinc-400 leading-tight">
-                        {en
-                          ? "Drag to align precisely with the avatar mouth."
-                          : "Kéo thanh trượt để khớp chính xác vị trí miệng của ảnh chân dung."}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
               <button
                 type="button"
                 onClick={() => void downloadVideo()}
