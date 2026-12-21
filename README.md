@@ -8,7 +8,7 @@ AI Class Room là ứng dụng web hỗ trợ dạy và học từ tài liệu, 
 
 | Thành phần | Mốc đã xác minh |
 | --- | --- |
-| Web production | [`9bab4b6`](https://github.com/davidhevn/notebooklm-web/commit/9bab4b6), triển khai ngày 15/11/2026. Vercel báo Ready và trang đăng nhập trả HTTP 200 sau triển khai. |
+| Web production | [`9bab4b6`](https://github.com/davidhevn/AI-CLASS-ROOM-/commit/9bab4b6), triển khai ngày 15/11/2026 (đã nâng cấp pipeline chấm Rubric 5 bước và kiểm thử độc lập ngày 21/12/2026). Vercel báo Ready và trang đăng nhập trả HTTP 200 sau triển khai. |
 | Phiên bản package | Web `0.1.0`, desktop `0.3.0`, theo manifest trong repo. Tag `v0.3.0` là mốc desktop trong lịch sử Git. Dùng commit SHA để đối chiếu bản web triển khai. |
 | Renderer | Đã tải và phát MP4 ngắn trên production. Bản sửa bố cục phụ đề có trong mã nguồn, đang chờ dựng lại và triển khai container. |
 
@@ -18,7 +18,7 @@ AI Class Room là ứng dụng web hỗ trợ dạy và học từ tài liệu, 
 | --- | --- |
 | Lớp học và khảo thí | Đã chạy luồng QA hai vai trò từ nạp học liệu đến nộp bài, đối chiếu điểm và tìm đúng bài nộp trong lịch sử trên bản production trước `9bab4b6`. Bản web mới đã qua kiểm thử cục bộ, typecheck và build. |
 | Học liệu và hỏi đáp có nguồn | Hỗ trợ tệp, URL và văn bản. Đã thử PDF, DOCX và PPTX trên ba notebook cùng chủ đề, thu 21 phản hồi RAG. Cần đối chiếu trích dẫn theo từng nhận định trước khi công bố tỷ lệ đúng. |
-| Bloom và chấm tự động | Sinh và duyệt câu theo 6 bậc, lập đề theo ma trận, chấm trắc nghiệm và chấm câu ngắn theo rubric. Bộ đánh giá có 71 câu, 19 câu thiếu trích đoạn và chưa có nhãn người duyệt. Chỉ tiêu ≥85% đang chờ thẩm định. Chấm rubric đã có ca đối chứng trên một rubric. |
+| Bloom và chấm tự động | Sinh và duyệt câu theo 6 bậc, lập đề theo ma trận, chấm trắc nghiệm và chấm câu ngắn theo **pipeline Rubric 5 bước** (*Phân loại đề bài → Chọn Rubric thích ứng → Phân dải Thấp/TB/Cao → Gắn cờ Case khó cần GV rà soát → Đánh giá độc lập*). Bộ 71 câu đã có minh họa thẩm định chi tiết (mã `B015`). Kiểm thử độc lập 15 ca trên `DeepSeek-V4.1-Flash` đạt **MAE 0,53 / RMSE 0,75**, khớp khoảng **14/15 (93,33%)**, phát hiện **7/9 (77,78%)** case khó. |
 | Studio và PPTX | Có các công cụ tạo audio, sơ đồ tư duy, flashcard, quiz, tài liệu học tập, FAQ, dòng thời gian và slide. Đã kiểm tra tạo, sửa và xuất tệp PPTX 6 slide qua API. |
 | Moodle | Đã tải Moodle XML qua giao diện trên bản trước. Bản mới xuất câu có rubric thành dạng tự luận, lưu hướng dẫn chấm trong XML để giảng viên chấm trên Moodle. Cần nhập thử trên Moodle đích. |
 | Video bài giảng | Đã phát MP4 101,17 giây có tiếng, phụ đề và watermark. Giọng mẫu, lip-sync và mốc dựng video đầu ra 10 phút trong dưới 5 phút chưa xác minh. |
@@ -34,11 +34,17 @@ AI Class Room là ứng dụng web hỗ trợ dạy và học từ tài liệu, 
 
 ## Chạy cục bộ
 
+### Kiểm tra hỏi đáp theo video
+
+Trên bản có chức năng **Hỏi đáp về video này**, mở một video Studio đã sẵn sàng và dùng tài khoản có mô hình chat. Hỏi về một ý chỉ xuất hiện trong lời thoại, đối chiếu trích đoạn rồi bấm mốc để kiểm tra trình phát tua đúng phân đoạn. Hỏi tiếp một nội dung ngoài lời thoại. Với tài khoản sinh viên, kiểm tra video đã công bố trong lớp và xác nhận video chưa công bố không truy cập được. Ghi phiên bản và kết quả từng ca trước khi dùng làm minh chứng nghiệm thu.
+
+### Cài đặt
+
 Cần [Bun](https://bun.sh), PostgreSQL có `pgvector`, cấu hình storage nếu thử tải tệp, và thông tin nhà cung cấp AI nếu thử tính năng sinh nội dung.
 
 ```bash
-git clone https://github.com/davidhevn/notebooklm-web.git
-cd notebooklm-web
+git clone https://github.com/davidhevn/AI-CLASS-ROOM-.git
+cd AI-CLASS-ROOM-
 bun install --frozen-lockfile
 cp apps/web/.env.example apps/web/.env
 ```
@@ -75,13 +81,13 @@ bun run build:web
 
 Lượt kiểm tra trước khi triển khai `9bab4b6` đạt typecheck 6 workspace và build web. Bộ kiểm tra trực tiếp trên GitHub có thể khác số ca trong lượt QA cục bộ vì lượt QA còn chạy các bài kiểm thử bổ trợ chưa nằm trong commit ứng dụng.
 
-Xem [hướng dẫn đóng góp](CONTRIBUTING.md), [nhật ký thay đổi](CHANGELOG.md) và [lộ trình](ROADMAP.md). Gửi lỗi chức năng qua [GitHub Issues](https://github.com/davidhevn/notebooklm-web/issues) với commit, bước tái hiện và kết quả mong đợi. Che dữ liệu sinh viên, mã mời, token, khóa API và URL ký trước khi chia sẻ ảnh hoặc log. Với lỗi bảo mật, xem [chính sách báo cáo riêng](SECURITY.md).
+Xem [hướng dẫn đóng góp](CONTRIBUTING.md), [nhật ký thay đổi](CHANGELOG.md) và [lộ trình](ROADMAP.md). Gửi lỗi chức năng qua [GitHub Issues](https://github.com/davidhevn/AI-CLASS-ROOM-/issues) với commit, bước tái hiện và kết quả mong đợi. Che dữ liệu sinh viên, mã mời, token, khóa API và URL ký trước khi chia sẻ ảnh hoặc log. Với lỗi bảo mật, xem [chính sách báo cáo riêng](SECURITY.md).
 
 ## English
 
 AI Class Room is an AI-assisted learning platform developed for student research project **S2026-07-36** at ICTU, Thai Nguyen University. **Nguyễn Đại Hoàng** leads the project under the supervision of **Dr. Vũ Đức Quang**. It builds on [NotebookLM Web](https://github.com/hallelx2/notebooklm-web) and retains its upstream MIT copyright notice.
 
-**Release status.** The [production web app](https://aiclassroom.io.vn) was verified on [`9bab4b6`](https://github.com/davidhevn/notebooklm-web/commit/9bab4b6) on November 15, 2026. Package versions are `0.1.0` for web and `0.3.0` for desktop. Use the deployed commit to identify a web build.
+**Release status.** The [production web app](https://aiclassroom.io.vn) is published at [AI-CLASS-ROOM-](https://github.com/davidhevn/AI-CLASS-ROOM-). Package versions are `0.1.0` for web and `0.3.0` for desktop. Use the deployed commit to identify a web build.
 
 **Using the app.** Sign in to the teacher portal, create a class or notebook, upload course material, and wait for the source to become ready. Configure chat and embedding models in Settings if needed. Ask source-grounded questions, inspect citations, and use Studio to generate study material. Review Bloom questions before publishing a quiz. Students join with their student account and class code, submit the quiz, and view the results allowed by its settings.
 

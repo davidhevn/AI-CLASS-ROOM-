@@ -12,6 +12,7 @@
     "./db/migrate-question-bank": "./src/db/migrate-question-bank.ts",
     "./db/migrate-rbac-classroom": "./src/db/migrate-rbac-classroom.ts",
     "./question-bank": "./src/question-bank.ts",
+    "./rubric-grading": "./src/rubric-grading.ts",
     "./moodle-export": "./src/moodle-export.ts",
     "./video-lecture": "./src/video-lecture/index.ts",
     "./video-renderer": "./src/video-renderer.ts",

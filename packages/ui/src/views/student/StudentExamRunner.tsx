@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  HARD_CASE_REASON_LABELS_EN,
+  HARD_CASE_REASON_LABELS_VI,
+  type HardCaseReason,
+  QUESTION_CATEGORY_LABELS_EN,
+  QUESTION_CATEGORY_LABELS_VI,
+  type QuestionCategory,
+  SCORE_BAND_LABELS_EN,
+  SCORE_BAND_LABELS_VI,
+  type ScoreBand,
+} from "@notebooklm/core/rubric-grading";
 import type { AppRouter } from "@notebooklm/server";
 import type { inferRouterOutputs } from "@trpc/server";
 import { useEffect, useRef, useState } from "react";
@@ -180,6 +191,102 @@ export function StudentExamRunner({
                     </span>
                   )}
                 </div>
+                {(() => {
+                  const category =
+                    typeof item?.questionCategory === "string"
+                      ? (item.questionCategory as QuestionCategory)
+                      : null;
+                  const band =
+                    typeof item?.scoreBand === "string"
+                      ? (item.scoreBand as ScoreBand)
+                      : null;
+                  const needsReview = item?.needsTeacherReview === true;
+                  const reasons = Array.isArray(item?.hardCaseReasons)
+                    ? (item.hardCaseReasons as HardCaseReason[])
+                    : [];
+                  const matched = Array.isArray(item?.matchedCriteria)
+                    ? item.matchedCriteria.filter(
+                        (s): s is string => typeof s === "string" && s.length > 0,
+                      )
+                    : [];
+                  const missing = Array.isArray(item?.missingCriteria)
+                    ? item.missingCriteria.filter(
+                        (s): s is string => typeof s === "string" && s.length > 0,
+                      )
+                    : [];
+                  const bandClass =
+                    band === "high"
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                      : band === "medium"
+                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                        : "bg-rose-500/15 text-rose-700 dark:text-rose-300";
+                  if (
+                    !category &&
+                    !band &&
+                    !needsReview &&
+                    matched.length === 0 &&
+                    missing.length === 0
+                  ) {
+                    return null;
+                  }
+                  return (
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {category && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                            {en
+                              ? (QUESTION_CATEGORY_LABELS_EN[category] ??
+                                category)
+                              : (QUESTION_CATEGORY_LABELS_VI[category] ??
+                                category)}
+                          </span>
+                        )}
+                        {band && (
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${bandClass}`}
+                          >
+                            {en
+                              ? `Band: ${SCORE_BAND_LABELS_EN[band] ?? band}`
+                              : `Mức: ${SCORE_BAND_LABELS_VI[band] ?? band}`}
+                          </span>
+                        )}
+                        {needsReview && (
+                          <span
+                            className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/30"
+                            title={reasons
+                              .map((r) =>
+                                en
+                                  ? (HARD_CASE_REASON_LABELS_EN[r] ?? r)
+                                  : (HARD_CASE_REASON_LABELS_VI[r] ?? r),
+                              )
+                              .join(" • ")}
+                          >
+                            {en
+                              ? "Hard case • Teacher review"
+                              : "Case khó • Cần GV rà soát"}
+                          </span>
+                        )}
+                      </div>
+                      {result.showAnswersAfterSubmit &&
+                        (matched.length > 0 || missing.length > 0) && (
+                          <div className="text-[11px] space-y-1 px-1">
+                            {matched.length > 0 && (
+                              <p className="text-emerald-700 dark:text-emerald-300">
+                                <b>{en ? "Met:" : "Đạt:"}</b>{" "}
+                                {matched.join("; ")}
+                              </p>
+                            )}
+                            {missing.length > 0 && (
+                              <p className="text-rose-700 dark:text-rose-300">
+                                <b>{en ? "Missing:" : "Thiếu:"}</b>{" "}
+                                {missing.join("; ")}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                    </div>
+                  );
+                })()}
                 {typeof item?.feedback === "string" && item.feedback && (
                   <p className="text-xs text-fg-secondary bg-elevated rounded-xl p-3">
                     {item.feedback}

@@ -13,6 +13,17 @@ import {
   exportToMoodleXml,
   type ExportableQuestion,
 } from "@notebooklm/core/moodle-export";
+import {
+  HARD_CASE_REASON_LABELS_EN,
+  HARD_CASE_REASON_LABELS_VI,
+  type HardCaseReason,
+  QUESTION_CATEGORY_LABELS_EN,
+  QUESTION_CATEGORY_LABELS_VI,
+  type QuestionCategory,
+  SCORE_BAND_LABELS_EN,
+  SCORE_BAND_LABELS_VI,
+  type ScoreBand,
+} from "@notebooklm/core/rubric-grading";
 import { formatLocaleTag, useLocale } from "../../contexts/locale";
 import { trpc } from "../../trpc/client";
 import { showToast } from "./Toast";
@@ -59,6 +70,15 @@ interface GradeDetailItem {
   modelAnswer?: string;
   rubric?: string;
   explanation?: string;
+  questionCategory?: string;
+  scoreBand?: string;
+  rubricSource?: string;
+  confidence?: string;
+  matchedCriteria?: string[];
+  missingCriteria?: string[];
+  isHardCase?: boolean;
+  hardCaseReasons?: string[];
+  needsTeacherReview?: boolean;
 }
 
 interface ExamSubmission {
@@ -1824,9 +1844,45 @@ export function QuestionBankModal({ open, onClose, notebookId }: Props) {
                       {/* AI Teacher Feedback & Grading for this question */}
                       {examSubmitted && gradeInfo && (
                         <div className="mt-3 p-3 rounded-lg bg-elevated border border-border-subtle text-xs space-y-1.5">
-                          <div className="flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400">
+                          <div className="flex flex-wrap items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400">
                             <span className="material-symbols-outlined text-[16px]">psychology</span>
                             <span>{en ? "AI Instructor Feedback:" : "Nhận xét của Giảng viên AI:"}</span>
+                            {gradeInfo.questionCategory && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                                {en
+                                  ? (QUESTION_CATEGORY_LABELS_EN[gradeInfo.questionCategory as QuestionCategory] ?? gradeInfo.questionCategory)
+                                  : (QUESTION_CATEGORY_LABELS_VI[gradeInfo.questionCategory as QuestionCategory] ?? gradeInfo.questionCategory)}
+                              </span>
+                            )}
+                            {gradeInfo.scoreBand && (
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                  gradeInfo.scoreBand === "high"
+                                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                    : gradeInfo.scoreBand === "medium"
+                                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                      : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                                }`}
+                              >
+                                {en
+                                  ? `Band: ${SCORE_BAND_LABELS_EN[gradeInfo.scoreBand as ScoreBand] ?? gradeInfo.scoreBand}`
+                                  : `Mức: ${SCORE_BAND_LABELS_VI[gradeInfo.scoreBand as ScoreBand] ?? gradeInfo.scoreBand}`}
+                              </span>
+                            )}
+                            {gradeInfo.needsTeacherReview && (
+                              <span
+                                className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/30"
+                                title={(gradeInfo.hardCaseReasons ?? [])
+                                  .map((r) =>
+                                    en
+                                      ? (HARD_CASE_REASON_LABELS_EN[r as HardCaseReason] ?? r)
+                                      : (HARD_CASE_REASON_LABELS_VI[r as HardCaseReason] ?? r),
+                                  )
+                                  .join(" • ")}
+                              >
+                                {en ? "Hard case • Teacher review" : "Case khó • Cần GV rà soát"}
+                              </span>
+                            )}
                           </div>
                           <p className="text-fg leading-relaxed">
                             {gradeInfo.feedback}

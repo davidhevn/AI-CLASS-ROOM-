@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  HARD_CASE_REASON_LABELS_EN,
+  HARD_CASE_REASON_LABELS_VI,
+  type HardCaseReason,
+  QUESTION_CATEGORY_LABELS_EN,
+  QUESTION_CATEGORY_LABELS_VI,
+  type QuestionCategory,
+  SCORE_BAND_LABELS_EN,
+  SCORE_BAND_LABELS_VI,
+  type ScoreBand,
+} from "@notebooklm/core/rubric-grading";
 import { useState } from "react";
 import { formatLocaleTag, useLocale } from "../../contexts";
 import { trpc } from "../../trpc/client";
@@ -13,9 +24,17 @@ type SubTab = "roster" | "gradebook";
 
 type GradeBreakdownItem = {
   questionId: string;
+  type?: string;
   score: number;
   maxScore: number;
   feedback?: string;
+  questionCategory?: string;
+  scoreBand?: string;
+  rubricSource?: string;
+  confidence?: string;
+  isHardCase?: boolean;
+  hardCaseReasons?: string[];
+  needsTeacherReview?: boolean;
 };
 
 export function ClassRosterGradebookTab({ notebookId }: Props) {
@@ -586,6 +605,11 @@ export function ClassRosterGradebookTab({ notebookId }: Props) {
                             const best = stAttempts
                               .filter((a) => a.examId === ex.id)
                               .sort((a, b) => b.percent - a.percent)[0];
+                            const hasHardCase = best
+                              ? (best.gradingDetails ?? []).some(
+                                  (d) => d.needsTeacherReview === true,
+                                )
+                              : false;
                             return (
                               <td key={ex.id} className="px-4 py-3 text-center">
                                 {best ? (
@@ -605,19 +629,65 @@ export function ClassRosterGradebookTab({ notebookId }: Props) {
                                           questionId: String(
                                             d.questionId ?? "",
                                           ),
+                                          type:
+                                            typeof d.type === "string"
+                                              ? d.type
+                                              : undefined,
                                           score: Number(d.score ?? 0),
                                           maxScore: Number(d.maxScore ?? 1),
                                           feedback:
                                             typeof d.feedback === "string"
                                               ? d.feedback
                                               : undefined,
+                                          questionCategory:
+                                            typeof d.questionCategory ===
+                                            "string"
+                                              ? d.questionCategory
+                                              : undefined,
+                                          scoreBand:
+                                            typeof d.scoreBand === "string"
+                                              ? d.scoreBand
+                                              : undefined,
+                                          rubricSource:
+                                            typeof d.rubricSource === "string"
+                                              ? d.rubricSource
+                                              : undefined,
+                                          confidence:
+                                            typeof d.confidence === "string"
+                                              ? d.confidence
+                                              : undefined,
+                                          isHardCase: d.isHardCase === true,
+                                          hardCaseReasons: Array.isArray(
+                                            d.hardCaseReasons,
+                                          )
+                                            ? d.hardCaseReasons.filter(
+                                                (r): r is string =>
+                                                  typeof r === "string",
+                                              )
+                                            : undefined,
+                                          needsTeacherReview:
+                                            d.needsTeacherReview === true,
                                         })),
                                       })
                                     }
-                                    className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-semibold transition-colors"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-semibold transition-colors"
                                   >
-                                    {best.score}/{best.maxScore} ({best.percent}
-                                    %)
+                                    <span>
+                                      {best.score}/{best.maxScore} (
+                                      {best.percent}%)
+                                    </span>
+                                    {hasHardCase && (
+                                      <span
+                                        className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[10px] font-bold"
+                                        title={
+                                          en
+                                            ? "Contains hard case(s) needing review"
+                                            : "Có câu case khó cần rà soát"
+                                        }
+                                      >
+                                        !
+                                      </span>
+                                    )}
                                   </button>
                                 ) : (
                                   <span className="text-fg-muted">—</span>
@@ -745,24 +815,81 @@ export function ClassRosterGradebookTab({ notebookId }: Props) {
                     : "Không có chi tiết từng câu."}
                 </p>
               ) : (
-                selectedAttempt.breakdown.map((b, idx) => (
-                  <div
-                    key={b.questionId || idx}
-                    className="p-3 rounded-xl border border-border-subtle bg-elevated text-xs space-y-1"
-                  >
-                    <div className="flex items-center justify-between font-semibold">
-                      <span>
-                        {en ? `Question ${idx + 1}` : `Câu ${idx + 1}`}
-                      </span>
-                      <span className="text-emerald-600 dark:text-emerald-400">
-                        {b.score}/{b.maxScore}
-                      </span>
+                selectedAttempt.breakdown.map((b, idx) => {
+                  const category = b.questionCategory as
+                    | QuestionCategory
+                    | undefined;
+                  const band = b.scoreBand as ScoreBand | undefined;
+                  const reasons = (b.hardCaseReasons ?? []) as HardCaseReason[];
+                  const bandClass =
+                    band === "high"
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                      : band === "medium"
+                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                        : "bg-rose-500/15 text-rose-700 dark:text-rose-300";
+                  return (
+                    <div
+                      key={b.questionId || idx}
+                      className={`p-3 rounded-xl border text-xs space-y-1.5 ${
+                        b.needsTeacherReview
+                          ? "border-amber-500/40 bg-amber-500/5"
+                          : "border-border-subtle bg-elevated"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-semibold">
+                        <span>
+                          {en ? `Question ${idx + 1}` : `Câu ${idx + 1}`}
+                        </span>
+                        <span className="text-emerald-600 dark:text-emerald-400">
+                          {b.score}/{b.maxScore}
+                        </span>
+                      </div>
+                      {(category || band || b.needsTeacherReview) && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {category && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                              {en
+                                ? (QUESTION_CATEGORY_LABELS_EN[category] ??
+                                  category)
+                                : (QUESTION_CATEGORY_LABELS_VI[category] ??
+                                  category)}
+                            </span>
+                          )}
+                          {band && (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${bandClass}`}
+                            >
+                              {en
+                                ? `Band: ${SCORE_BAND_LABELS_EN[band] ?? band}`
+                                : `Mức: ${SCORE_BAND_LABELS_VI[band] ?? band}`}
+                            </span>
+                          )}
+                          {b.needsTeacherReview && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-800 dark:text-amber-200">
+                              {en
+                                ? "Hard case • Needs review"
+                                : "Case khó • Cần GV rà soát"}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {b.needsTeacherReview && reasons.length > 0 && (
+                        <p className="text-[11px] text-amber-800 dark:text-amber-200">
+                          {reasons
+                            .map((r) =>
+                              en
+                                ? (HARD_CASE_REASON_LABELS_EN[r] ?? r)
+                                : (HARD_CASE_REASON_LABELS_VI[r] ?? r),
+                            )
+                            .join(" • ")}
+                        </p>
+                      )}
+                      {b.feedback && (
+                        <p className="text-fg-secondary">{b.feedback}</p>
+                      )}
                     </div>
-                    {b.feedback && (
-                      <p className="text-fg-secondary">{b.feedback}</p>
-                    )}
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>
