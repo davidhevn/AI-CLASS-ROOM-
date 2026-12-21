@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { fitMindmapToContainer } from "./mindmap-fit";
 
 /**
  * Interactive mind map rendered with markmap.
@@ -66,17 +67,16 @@ export function MindMapRenderer({ markdown, onNodeClick }: Props) {
  [onNodeClick],
  );
 
- /* Re-fit the map after toggling fullscreen so it fills the new bounds */
- const toggleFullscreen = useCallback(() => {
- setIsFullscreen((prev) => {
- const next = !prev;
- if (next) {
- // Small delay so the container has resized before fitting
- setTimeout(() => mmRef.current?.fit?.(), 120);
- }
- return next;
- });
- }, []);
+  /* Re-fit the map after toggling fullscreen so it fills the new bounds */
+  const toggleFullscreen = useCallback(() => {
+    setIsFullscreen((prev) => {
+      const next = !prev;
+      setTimeout(() => {
+        fitMindmapToContainer(svgRef.current, mmRef.current);
+      }, 120);
+      return next;
+    });
+  }, []);
 
  useEffect(() => {
  let disposed = false;
@@ -102,6 +102,12 @@ export function MindMapRenderer({ markdown, onNodeClick }: Props) {
  // Clear previous render
  svgRef.current.innerHTML = "";
 
+ // Create markmap — set concrete pixel bounds first to avoid relative SVGLength errors
+ const initRect = svgRef.current.getBoundingClientRect();
+ if (initRect.width > 0 && initRect.height > 0) {
+ svgRef.current.setAttribute("width", String(Math.round(initRect.width)));
+ svgRef.current.setAttribute("height", String(Math.round(initRect.height)));
+ }
  // Create markmap — MUST pass root as third arg
  const mm = Markmap.create(
  svgRef.current,
@@ -135,6 +141,9 @@ export function MindMapRenderer({ markdown, onNodeClick }: Props) {
 
  mmRef.current = mm as unknown as MarkmapInstance;
  setLoading(false);
+ setTimeout(() => {
+ if (!disposed) fitMindmapToContainer(svgRef.current, mmRef.current);
+ }, 60);
 
  // Add the chat-send click listener in CAPTURE phase so it runs
  // BEFORE markmap's own delegated click handlers — that way when
@@ -185,7 +194,7 @@ export function MindMapRenderer({ markdown, onNodeClick }: Props) {
  {!loading && (
  <div className="absolute top-3 right-3 flex items-center gap-1 z-20">
  <button
- onClick={() => mmRef.current?.fit?.()}
+ onClick={() => fitMindmapToContainer(svgRef.current, mmRef.current)}
  className="p-1.5 rounded-lg bg-elevated/80 backdrop-blur-sm border border-border-subtle hover:bg-border-strong transition-colors shadow-sm"
  title="Fit to view"
  >

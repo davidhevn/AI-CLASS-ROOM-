@@ -11,6 +11,7 @@ import {
 import { trpc } from "../../trpc/client";
 import { BrandLogo } from "../../components/BrandLogo";
 import { ChatPanel } from "../../components/notebook/ChatPanel";
+import { StudioExpandedModal } from "../../components/notebook/StudioExpandedModal";
 import { StudioOutputView } from "../../components/notebook/StudioOutputView";
 import { Toast } from "../../components/notebook/Toast";
 import { ThemeToggle } from "../../components/ThemeToggle";
@@ -45,6 +46,7 @@ export function StudentClassView({
     () => new Set(),
   );
   const [selectedStudioId, setSelectedStudioId] = useState<string | null>(null);
+  const [isStudioExpanded, setIsStudioExpanded] = useState(false);
 
   const overviewQ = trpc.classroom.getClassOverview.useQuery(
     { notebookId: id },
@@ -347,7 +349,10 @@ export function StudentClassView({
                     <button
                       key={out.id}
                       type="button"
-                      onClick={() => setSelectedStudioId(out.id)}
+                      onClick={() => {
+                        setIsStudioExpanded(false);
+                        setSelectedStudioId(out.id);
+                      }}
                       className={`w-full text-left px-3 py-2.5 rounded-xl text-xs transition-colors ${
                         selectedStudio?.id === out.id
                           ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold"
@@ -373,9 +378,69 @@ export function StudentClassView({
               </div>
             </aside>
 
-            <div className="flex-1 bg-surface rounded-2xl border border-border-subtle overflow-y-auto">
+            <div className="flex-1 bg-surface rounded-2xl border border-border-subtle flex flex-col overflow-hidden">
               {selectedStudio ? (
-                <StudioOutputView output={selectedStudio} readOnly />
+                <>
+                  <div className="px-4 py-2.5 border-b border-border-subtle flex items-center justify-between gap-2 shrink-0">
+                    <h3 className="text-sm font-semibold text-fg-primary truncate">
+                      {selectedStudio.title}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setIsStudioExpanded(true)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-accent-soft text-xs font-medium text-fg-muted hover:text-fg-secondary transition-colors shrink-0"
+                      title={en ? "Expand" : "Mở to"}
+                      aria-label={en ? "Expand" : "Mở to"}
+                    >
+                      <span className="material-symbols-outlined text-[15px]">
+                        open_in_full
+                      </span>
+                      <span>{en ? "Expand" : "Mở to"}</span>
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-y-auto min-h-0">
+                    {isStudioExpanded ? (
+                      <div className="h-full flex items-center justify-center p-6 text-xs text-fg-muted">
+                        {en
+                          ? "Viewing in expanded mode"
+                          : "Đang hiển thị ở chế độ mở rộng"}
+                      </div>
+                    ) : (
+                      <StudioOutputView output={selectedStudio} readOnly />
+                    )}
+                  </div>
+                  <StudioExpandedModal
+                    open={isStudioExpanded}
+                    title={selectedStudio.title}
+                    kindLabel={
+                      selectedStudio.kind === "mind-map"
+                        ? en ? "Mind Map" : "Sơ đồ tư duy"
+                        : selectedStudio.kind === "video-lecture"
+                          ? en ? "Video lesson" : "Video bài giảng"
+                          : selectedStudio.kind === "slide-deck"
+                            ? en ? "Lecture slides" : "Slide bài giảng"
+                            : selectedStudio.kind === "flashcards"
+                              ? en ? "Flashcards" : "Thẻ ghi nhớ"
+                              : selectedStudio.kind === "study-guide"
+                                ? en ? "Study guide" : "Hướng dẫn ôn tập"
+                                : selectedStudio.kind === "briefing-doc"
+                                  ? en ? "Briefing doc" : "Tài liệu tóm tắt"
+                                  : selectedStudio.kind === "faq"
+                                    ? en ? "FAQ" : "Câu hỏi thường gặp"
+                                    : selectedStudio.kind === "timeline"
+                                      ? en ? "Timeline" : "Dòng thời gian"
+                                      : selectedStudio.kind === "audio-overview"
+                                        ? en ? "Audio overview" : "Bản tin âm thanh"
+                                        : selectedStudio.kind
+                    }
+                    kindIcon="auto_awesome"
+                    badgeClassName="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    en={en}
+                    onCollapse={() => setIsStudioExpanded(false)}
+                  >
+                    <StudioOutputView output={selectedStudio} readOnly />
+                  </StudioExpandedModal>
+                </>
               ) : (
                 <div className="h-full flex items-center justify-center text-sm text-fg-muted p-8">
                   {en

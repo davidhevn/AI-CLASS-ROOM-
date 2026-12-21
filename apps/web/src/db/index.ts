@@ -18,6 +18,21 @@ function buildDb(): WebDatabase {
         "or in the Vercel project's env vars (Preview + Production).",
     );
   }
+  if (process.env.AICLASSROOM_QA_WS_PORT) {
+    const target = new URL(url);
+    const port = Number(process.env.AICLASSROOM_QA_WS_PORT);
+    if (
+      process.env.VERCEL ||
+      target.hostname !== "127.0.0.1" ||
+      target.pathname !== "/aiclassroom_phase8_qa" ||
+      !Number.isInteger(port) || port < 1024 || port > 65535
+    ) {
+      throw new Error("QA WebSocket bridge requires the isolated loopback database");
+    }
+    neonConfig.wsProxy = () => `127.0.0.1:${port}/postgres`;
+    neonConfig.useSecureWebSocket = false;
+    neonConfig.pipelineConnect = false;
+  }
   const pool = new Pool({ connectionString: url });
   const instance = drizzle(pool, { schema });
   bindCoreRuntime({ db: instance });

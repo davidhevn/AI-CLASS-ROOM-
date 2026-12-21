@@ -47,6 +47,7 @@ export type PlatformAdapter = {
     TAVILY_API_KEY?: string;
     SERPAPI_KEY?: string;
     /** Cloudflare Worker base URL for background MP4 rendering. */
+    VIDEO_AVATAR_ENABLED?: boolean;
     VIDEO_RENDERER_URL?: string;
     /** Shared HMAC secret for Vercel <-> Cloudflare renderer requests. */
     VIDEO_RENDERER_SHARED_SECRET?: string;

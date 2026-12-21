@@ -50,12 +50,12 @@ describe("Video Lecture Subtitles & Avatars", () => {
 
   it("resolves preset and custom teacher avatars", () => {
     const preset = resolveTeacherAvatar("avatar-male-hoang");
-    expect(preset.name).toBe("Thầy Đại Hoàng");
+    expect(preset.name).toBe("Nguyễn Đại Hoàng");
     expect(preset.avatarUrl).toContain("unsplash.com");
 
     const custom = resolveTeacherAvatar("avatar-custom", "data:image/png;base64,sampleImageData");
     expect(custom.id).toBe("avatar-custom");
     expect(custom.avatarUrl).toBe("data:image/png;base64,sampleImageData");
-    expect(custom.name).toBe("Giáo viên (Tùy chỉnh)");
+    expect(custom.name).toBe("Nguyễn Đại Hoàng");
   });
 });

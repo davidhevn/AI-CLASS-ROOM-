@@ -7,6 +7,7 @@ import { AudioOverviewModal } from "./AudioOverviewModal";
 import { QuestionBankModal } from "./QuestionBankModal";
 import { QuizConfigModal } from "./QuizConfigModal";
 import { SlideDeckModal } from "./SlideDeckModal";
+import { StudioExpandedModal } from "./StudioExpandedModal";
 import { StudioOutputView } from "./StudioOutputView";
 import { VideoLectureModal } from "./VideoLectureModal";
 
@@ -238,6 +239,7 @@ export function StudioPanel({
   const [selectedOutput, setSelectedOutput] = useState<StudioOutput | null>(
     null,
   );
+  const [isExpanded, setIsExpanded] = useState(false);
   const [audioModalOpen, setAudioModalOpen] = useState(false);
   const [audioReattachId, setAudioReattachId] = useState<string | null>(null);
   const [quizModalOpen, setQuizModalOpen] = useState(false);
@@ -337,13 +339,71 @@ export function StudioPanel({
     const badgeColor =
       KIND_BADGE_COLORS[selectedOutput.kind] ??
       "bg-accent-soft dark:bg-gray-500/15 text-fg-muted";
+    const kindLabel = kindLabels[selectedOutput.kind] ?? selectedOutput.kind;
+    const kindIcon = KIND_ICONS[selectedOutput.kind] ?? "auto_awesome";
+
+    const publishToggle = selectedOutput.status === "ready" && (
+      <button
+        type="button"
+        onClick={() =>
+          setPublished.mutate({
+            id: selectedOutput.id,
+            isPublished: !(selectedOutput.isPublished ?? true),
+          })
+        }
+        disabled={setPublished.isPending}
+        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border transition-colors ${
+          selectedOutput.isPublished !== false
+            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+            : "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
+        }`}
+      >
+        {selectedOutput.isPublished !== false
+          ? en
+            ? "Published"
+            : "Đã mở SV"
+          : en
+            ? "Draft"
+            : "Bản nháp"}
+      </button>
+    );
+
+    const deleteButton = (
+      <button
+        type="button"
+        onClick={() => {
+          setIsExpanded(false);
+          handleDelete(selectedOutput.id);
+        }}
+        className="p-1 rounded-full hover:bg-red-100 dark:hover:bg-red-500/10 text-red-500 transition-colors shrink-0"
+        title={en ? "Delete material" : "Xoá học liệu"}
+        aria-label={en ? "Delete material" : "Xoá học liệu"}
+      >
+        <span className="material-symbols-outlined text-[16px]">delete</span>
+      </button>
+    );
+
+    const outputContent = (
+      <StudioOutputView
+        output={selectedOutput}
+        onNodeClick={onMindmapNodeClick}
+        onSaveSlideDeck={(content) =>
+          updateSlideDeck.mutate({ id: selectedOutput.id, content })
+        }
+        isSavingSlideDeck={updateSlideDeck.isPending}
+      />
+    );
+
     return (
       <>
         <div className="p-3 border-b border-border-subtle shrink-0">
           <div className="flex items-center gap-1.5 text-xs">
             <button
               type="button"
-              onClick={() => setSelectedOutput(null)}
+              onClick={() => {
+                setIsExpanded(false);
+                setSelectedOutput(null);
+              }}
               className="flex items-center gap-1 text-fg-muted hover:text-blue-600 dark:hover:text-fg-accent transition-colors font-medium"
             >
               <span className="material-symbols-outlined text-[14px]">
@@ -356,9 +416,9 @@ export function StudioPanel({
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${badgeColor}`}
             >
               <span className="material-symbols-outlined text-[12px]">
-                {KIND_ICONS[selectedOutput.kind] ?? "auto_awesome"}
+                {kindIcon}
               </span>
-              {kindLabels[selectedOutput.kind] ?? selectedOutput.kind}
+              {kindLabel}
             </span>
           </div>
           <div className="flex items-center justify-between mt-2 gap-2">
@@ -366,55 +426,66 @@ export function StudioPanel({
               {selectedOutput.title}
             </h3>
             <div className="flex items-center gap-1 shrink-0">
-              {selectedOutput.status === "ready" && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPublished.mutate({
-                      id: selectedOutput.id,
-                      isPublished: !(selectedOutput.isPublished ?? true),
-                    })
-                  }
-                  disabled={setPublished.isPending}
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border transition-colors ${
-                    selectedOutput.isPublished !== false
-                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
-                      : "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
-                  }`}
-                >
-                  {selectedOutput.isPublished !== false
-                    ? en
-                      ? "Published"
-                      : "Đã mở SV"
-                    : en
-                      ? "Draft"
-                      : "Bản nháp"}
-                </button>
-              )}
+              {publishToggle}
               <button
                 type="button"
-                onClick={() => handleDelete(selectedOutput.id)}
-                className="p-1 rounded-full hover:bg-red-100 dark:hover:bg-red-500/10 text-red-500 transition-colors shrink-0"
-                title={en ? "Delete material" : "Xoá học liệu"}
-                aria-label={en ? "Delete material" : "Xoá học liệu"}
+                onClick={() => setIsExpanded(true)}
+                className="p-1 rounded-full hover:bg-accent-soft text-fg-muted hover:text-fg-secondary transition-colors shrink-0"
+                title={en ? "Expand" : "Mở to"}
+                aria-label={en ? "Expand" : "Mở to"}
               >
                 <span className="material-symbols-outlined text-[16px]">
-                  delete
+                  open_in_full
                 </span>
               </button>
+              {deleteButton}
             </div>
           </div>
         </div>
         <div className="flex-1 overflow-y-auto min-h-0">
-          <StudioOutputView
-            output={selectedOutput}
-            onNodeClick={onMindmapNodeClick}
-            onSaveSlideDeck={(content) =>
-              updateSlideDeck.mutate({ id: selectedOutput.id, content })
-            }
-            isSavingSlideDeck={updateSlideDeck.isPending}
-          />
+          {isExpanded ? (
+            <div className="h-full flex flex-col items-center justify-center p-6 text-center text-xs text-fg-muted gap-2">
+              <span className="material-symbols-outlined text-2xl text-fg-accent">
+                open_in_full
+              </span>
+              <p>
+                {en
+                  ? "Viewing in expanded mode"
+                  : "Đang hiển thị ở chế độ mở rộng"}
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsExpanded(false)}
+                className="px-3 py-1 rounded-lg bg-accent-soft text-fg-accent font-medium hover:opacity-90"
+              >
+                {en ? "Return to panel" : "Thu nhỏ về khung bên"}
+              </button>
+            </div>
+          ) : (
+            outputContent
+          )}
         </div>
+        <StudioExpandedModal
+          open={isExpanded}
+          title={selectedOutput.title}
+          kindLabel={kindLabel}
+          kindIcon={kindIcon}
+          badgeClassName={badgeColor}
+          en={en}
+          onCollapse={() => setIsExpanded(false)}
+          onClose={() => {
+            setIsExpanded(false);
+            setSelectedOutput(null);
+          }}
+          headerExtra={
+            <>
+              {publishToggle}
+              {deleteButton}
+            </>
+          }
+        >
+          {outputContent}
+        </StudioExpandedModal>
       </>
     );
   }

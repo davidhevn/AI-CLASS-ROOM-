@@ -3,8 +3,8 @@ import type { TeacherAvatar } from "./types";
 export const TEACHER_AVATAR_PRESETS: TeacherAvatar[] = [
   {
     id: "avatar-male-hoang",
-    name: "Thầy Đại Hoàng",
-    title: "Giảng viên CNTT & Trí tuệ nhân tạo",
+    name: "Nguyễn Đại Hoàng",
+    title: "Tự Do",
     gender: "male",
     avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
     defaultVoice: "vi-VN-NamMinh",
@@ -34,8 +34,8 @@ export function resolveTeacherAvatar(avatarId: string, customAvatarUrl?: string 
   if (avatarId === "avatar-custom" && customAvatarUrl) {
     return {
       id: "avatar-custom",
-      name: "Giáo viên (Tùy chỉnh)",
-      title: "Giảng viên bộ môn",
+      name: "Nguyễn Đại Hoàng",
+      title: "Tự Do",
       gender: "male",
       avatarUrl: customAvatarUrl,
       defaultVoice: "vi-VN-NamMinh",

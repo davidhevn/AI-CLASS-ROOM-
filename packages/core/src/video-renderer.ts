@@ -10,6 +10,8 @@ export type VideoRenderManifest = {
   outputId: string;
   callbackUrl: string;
   mode?: "standard" | "avatar_lipsync";
+  museTalkWorkerUrl?: string;
+  museTalkWorkerSecret?: string;
   audioUrl: string;
   avatarAssetId?: string;
   avatarNotebookId?: string;

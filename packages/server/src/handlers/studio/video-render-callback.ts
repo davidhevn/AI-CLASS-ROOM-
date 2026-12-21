@@ -4,7 +4,7 @@ import {
   type VideoRenderCallback,
   verifyVideoRendererBody,
 } from "@notebooklm/core/video-renderer";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { PlatformAdapter } from "../../adapter";
 import { findStudioOutputForAccess } from "../../lib/access";
@@ -13,6 +13,8 @@ const CallbackSchema = z.object({
   version: z.literal(1),
   outputId: z.string().uuid(),
   status: z.enum(["ready", "error"]),
+  avatarAssetId: z.string().uuid().optional(),
+  claimId: z.string().uuid().optional(),
   assetUrl: z.string().url().optional(),
   error: z.string().min(1).max(2_000).optional(),
   durationSeconds: z.number().finite().positive().optional(),
@@ -70,6 +72,7 @@ export async function videoRenderCallbackHandler(
     .select({
       id: studioOutputs.id,
       kind: studioOutputs.kind,
+      status: studioOutputs.status,
       content: studioOutputs.content,
     })
     .from(studioOutputs)
@@ -79,6 +82,38 @@ export async function videoRenderCallbackHandler(
     return Response.json({ error: "Video output not found." }, { status: 404 });
   }
 
+  const expectedAvatar = asRecord(asRecord(output.content).render).avatarAssetId;
+  if (callback.avatarAssetId !== expectedAvatar) {
+    return Response.json({ error: "Avatar asset does not match render job." }, { status: 409 });
+  }
+  const renderBinding = asRecord(asRecord(output.content).render);
+  if (renderBinding.atomicAvatar === true) {
+    const result = await adapter.db.execute(sql`
+      SELECT c.claim_id, j.state FROM studio_avatar_inference_start c
+      LEFT JOIN studio_avatar_execution_journal j ON j.output_id = c.output_id AND j.claim_id = c.claim_id
+      WHERE c.output_id = ${output.id} AND c.asset_id = ${expectedAvatar}
+        AND c.asset_version = ${renderBinding.avatarVersion}
+        AND c.sha256 = ${renderBinding.avatarSha256}
+    `);
+    const claims = z.object({ rows: z.array(z.object({ claim_id: z.string().uuid(), state: z.string().nullable() })) }).parse(result).rows;
+    const expectedClaim = claims[0]?.claim_id;
+    if (callback.claimId !== expectedClaim || (callback.status === "ready" && !expectedClaim)) {
+      return Response.json({ error: "Inference claim does not match render job." }, { status: 409 });
+    }
+    if (output.status === "generating" && expectedClaim &&
+        claims[0]?.state !== (callback.status === "ready" ? "SUCCEEDED" : "FAILED")) {
+      return Response.json({ error: "Avatar execution is not terminal." }, { status: 409 });
+    }
+  } else if (callback.claimId) {
+    return Response.json({ error: "Unexpected inference claim." }, { status: 409 });
+  }
+  if (output.status !== "generating") {
+    return Response.json({ ok: true });
+  }
+  const pendingOutput = and(
+    eq(studioOutputs.id, output.id),
+    eq(studioOutputs.status, "generating"),
+  );
   const previousContent = asRecord(output.content);
   if (callback.status === "error") {
     await adapter.db
@@ -91,8 +126,37 @@ export async function videoRenderCallbackHandler(
         },
         progress: null,
       })
-      .where(eq(studioOutputs.id, output.id));
+      .where(pendingOutput);
     return Response.json({ ok: true });
+  }
+
+  const expectedKey = `video-renders/${output.id}.mp4`;
+  if (asRecord(previousContent.render).outputKey !== expectedKey) {
+    return Response.json(
+      { error: "Video render job is not initialized." },
+      { status: 409 },
+    );
+  }
+  const object = await fetch(
+    await adapter.storage.getSignedUrl(expectedKey, 60),
+    {
+      headers: { Range: "bytes=0-11" },
+      signal: AbortSignal.timeout(5000),
+    },
+  ).catch(() => null);
+  if (object?.status !== 206) {
+    await object?.body?.cancel();
+    return Response.json(
+      { error: "Rendered MP4 is not available." },
+      { status: 409 },
+    );
+  }
+  const prefix = Buffer.from(await object.arrayBuffer());
+  if (prefix.length !== 12 || prefix.toString("ascii", 4, 8) !== "ftyp") {
+    return Response.json(
+      { error: "Rendered object is not a valid MP4." },
+      { status: 422 },
+    );
   }
 
   // The application owns the media URL. Do not persist a worker-supplied URL
@@ -118,7 +182,7 @@ export async function videoRenderCallbackHandler(
       },
       progress: null,
     })
-    .where(eq(studioOutputs.id, output.id));
+    .where(pendingOutput);
 
   return Response.json({ ok: true });
 }
@@ -162,11 +226,52 @@ export async function videoAssetHandler(
     .replace(/[^a-zA-Z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .toLowerCase();
-  const signedUrl = download
-    ? await getR2PresignedDownloadUrl(
-        outputKey,
-        `${safeTitle || "video-lecture"}.mp4`,
-      )
-    : await adapter.storage.getSignedUrl(outputKey, 60 * 5);
-  return Response.redirect(signedUrl, 302);
+
+  try {
+    const { body } = await adapter.storage.read(outputKey);
+    const total = body.length;
+    const rangeHeader = req.headers.get("range");
+
+    const baseHeaders: Record<string, string> = {
+      "Content-Type": "video/mp4",
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "private, max-age=3600",
+    };
+
+    if (download) {
+      baseHeaders["Content-Disposition"] = `attachment; filename="${safeTitle || "video-lecture"}.mp4"`;
+    }
+
+    if (rangeHeader) {
+      const parts = rangeHeader.replace(/bytes=/, "").split("-");
+      const start = parseInt(parts[0], 10);
+      const end = parts[1] ? parseInt(parts[1], 10) : total - 1;
+      const chunk = body.subarray(start, end + 1);
+
+      return new Response(new Uint8Array(chunk), {
+        status: 206,
+        headers: {
+          ...baseHeaders,
+          "Content-Range": `bytes ${start}-${end}/${total}`,
+          "Content-Length": String(chunk.length),
+        },
+      });
+    }
+
+    return new Response(new Uint8Array(body), {
+      status: 200,
+      headers: {
+        ...baseHeaders,
+        "Content-Length": String(total),
+      },
+    });
+  } catch {
+    const signedUrl = download
+      ? await getR2PresignedDownloadUrl(
+          outputKey,
+          `${safeTitle || "video-lecture"}.mp4`,
+        )
+      : await adapter.storage.getSignedUrl(outputKey, 60 * 5);
+    return Response.redirect(signedUrl, 302);
+  }
 }

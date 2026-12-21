@@ -1,0 +1,10 @@
+.report-work/
+e2e-evidence/
+*.zip
+*.docx
+*.mp4
+*.png
+Ho_so_*
+apps/musetalk-worker/
+node_modules/
+.git/

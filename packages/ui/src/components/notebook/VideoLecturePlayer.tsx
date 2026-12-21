@@ -11,9 +11,11 @@ import { useLocale } from "../../contexts/locale";
 interface Props {
   content: Record<string, unknown> | null;
   assetUrl?: string | null;
+  videoId?: string;
+  progressNotebookId?: string;
 }
 
-export function VideoLecturePlayer({ content, assetUrl }: Props) {
+export function VideoLecturePlayer({ content, assetUrl, videoId, progressNotebookId }: Props) {
   const { locale } = useLocale();
   const en = locale === "en";
   const containerRef = useRef<HTMLDivElement>(null);
@@ -25,8 +27,8 @@ export function VideoLecturePlayer({ content, assetUrl }: Props) {
     (content?.topic as string) ||
     (en ? "Course lecture" : "Bài giảng học phần");
   const teacher = (content?.teacher as TeacherAvatar) || {
-    name: "Thầy Đại Hoàng",
-    title: en ? "AI Instructor" : "Giảng viên Trí tuệ nhân tạo",
+    name: "Nguyễn Đại Hoàng",
+    title: "Tự Do",
     avatarUrl:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
     bio: en

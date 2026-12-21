@@ -593,10 +593,23 @@ async function initSchema(db: ReturnType<typeof drizzle>) {
     sql`ALTER TABLE "studio_outputs" ADD COLUMN IF NOT EXISTS "progress" jsonb`,
   );
   await db.execute(
+    sql`ALTER TABLE "studio_outputs" ADD COLUMN IF NOT EXISTS "is_published" boolean NOT NULL DEFAULT true`,
+  );
+  await db.execute(
     sql`CREATE INDEX IF NOT EXISTS "studio_outputs_notebook_idx" ON "studio_outputs" ("notebook_id")`,
   );
 
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS video_watch_progress (
+      video_id uuid NOT NULL REFERENCES studio_outputs(id) ON DELETE CASCADE,
+      student_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+      watched jsonb NOT NULL,
+      position_ms integer NOT NULL,
+      PRIMARY KEY (video_id, student_id)
+    )
+  `);
   // ── Notebook research artifacts (cached for studio kinds) ──────
+
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "notebook_research_reports" (
       "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,

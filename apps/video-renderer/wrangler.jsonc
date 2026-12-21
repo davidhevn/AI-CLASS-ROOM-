@@ -3,11 +3,19 @@
   "name": "ai-classroom-video-renderer",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-08",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "observability": {
     "enabled": true,
-    "logs": { "enabled": true, "head_sampling_rate": 1 },
-    "traces": { "enabled": true, "head_sampling_rate": 1 }
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
   },
   "routes": [
     {
@@ -28,13 +36,25 @@
       {
         "name": "VIDEO_RENDER_CONTAINER",
         "class_name": "VideoRenderContainer"
+      },
+      {
+        "name": "STANDARD_RENDER_COORDINATOR",
+        "class_name": "StandardRenderCoordinator"
       }
     ]
   },
   "migrations": [
     {
       "tag": "v1",
-      "new_sqlite_classes": ["VideoRenderContainer"]
+      "new_sqlite_classes": [
+        "VideoRenderContainer"
+      ]
+    },
+    {
+      "tag": "standard-coordinator-v1",
+      "new_sqlite_classes": [
+        "StandardRenderCoordinator"
+      ]
     }
   ],
   "queues": {
@@ -52,5 +72,11 @@
         "dead_letter_queue": "ai-classroom-video-render-dlq"
       }
     ]
-  }
+  },
+  "r2_buckets": [
+    {
+      "binding": "STANDARD_RENDER_MEDIA",
+      "bucket_name": "ai-classroom-media"
+    }
+  ]
 }

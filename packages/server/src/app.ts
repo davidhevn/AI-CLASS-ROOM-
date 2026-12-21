@@ -1,3 +1,5 @@
+import { avatarInferenceClaimHandler } from "./handlers/studio/avatar-inference-claim";
+import { avatarUploadHandler, revokeAvatarHandler } from "./handlers/studio/avatar-assets";
 import { trpcServer } from "@hono/trpc-server";
 // Side-effect import: registers every adapter with the agent harness so
 // `runAgent({ kind, ... }, [{ id: "ai-sdk" }], ctx)` resolves before any
@@ -143,9 +145,15 @@ export function createApp(adapter: PlatformAdapter) {
   app.get("/api/studio/audio-overview", (c) =>
     audioOverviewConfigHandler(c.req.raw, c.var.adapter),
   );
+  app.get("/api/studio/video-lecture", (c) =>
+    videoLectureHandler(c.req.raw, c.var.adapter),
+  );
+  app.delete("/api/studio/avatar-assets", (c) => revokeAvatarHandler(c.req.raw, c.var.adapter));
+  app.post("/api/studio/avatar-assets", (c) => avatarUploadHandler(c.req.raw, c.var.adapter));
   app.post("/api/studio/video-lecture", (c) =>
     videoLectureHandler(c.req.raw, c.var.adapter),
   );
+  app.post("/api/studio/avatar-inference-claim", (c) => avatarInferenceClaimHandler(c.req.raw, c.var.adapter));
   app.post("/api/studio/video-render-callback", (c) =>
     videoRenderCallbackHandler(c.req.raw, c.var.adapter),
   );
